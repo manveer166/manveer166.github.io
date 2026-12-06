@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FoldHome demo</title>
+<style>
+:root{color-scheme:dark;--bg:#0e101e;--card:#1a1d32;--ink:#e8ebff;--muted:#969cc4;--accent:#3d5afe;--good:#6ed6a0;--line:#2c304e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:30px 16px 28px;user-select:none}
+h1{margin:0;font:800 32px/1.1 system-ui,sans-serif;letter-spacing:-.01em}
+.lead{margin:2px 0 18px;color:var(--muted);font-size:16px}
+.card{background:var(--card);border-radius:24px;padding:16px;margin-bottom:14px}
+.muted{color:var(--muted)}
+/* the phone: a cover screen on the back of the left half, an inner screen across both halves */
+.stage{height:270px;display:grid;place-items:center;perspective:900px;cursor:pointer;outline:none;border-radius:16px}
+.stage:focus-visible{box-shadow:0 0 0 3px var(--accent)}
+.dev{position:relative;width:228px;height:246px;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.25,.45,1)}
+.dev.folded{transform:translateX(-57px)}
+.half{position:absolute;top:0;width:114px;height:246px;border-radius:14px;background:#05060b;padding:5px;box-shadow:0 0 0 1.5px #3a3f63}
+.half.r{left:114px;border-radius:0 14px 14px 0;padding-left:0;transition:border-radius .3s}
+.dev.folded .half.r{border-radius:14px;box-shadow:none}
+.flap{position:absolute;left:0;top:0;width:114px;height:246px;transform-origin:100% 50%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.25,.45,1)}
+.dev.folded .flap{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:14px 0 0 14px;background:#05060b;padding:5px 0 5px 5px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 0 0 1.5px #3a3f63}
+.face.back{transform:rotateY(180deg);border-radius:14px;padding:5px}
+.scr{position:relative;width:100%;height:100%;border-radius:10px;overflow:hidden;background:#000}
+.half.r .scr{border-radius:0 10px 10px 0}.face.front .scr{border-radius:10px 0 0 10px}
+.wide{position:absolute;top:0;height:100%;width:218px}
+.half.r .wide{left:-109px}
+.hingeShade{position:absolute;left:113px;top:5px;bottom:5px;width:2px;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(255,255,255,.12),rgba(0,0,0,.35));transform:translateZ(1px);transition:opacity .3s}
+.dev.folded .hingeShade{opacity:0}
+.swap{position:absolute;inset:0;display:grid;place-items:center;background:rgba(5,6,11,.82);color:#fff;font:700 10px/1.2 system-ui,sans-serif;text-align:center;padding:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:3}
+.swap.on{opacity:1}
+.caption{text-align:center;color:var(--muted);font-size:14px;min-height:2.9em;margin:6px 6px 0}
+.foldbtn{display:flex;justify-content:center;margin-top:8px}
+/* the three demo homes */
+.L{position:absolute;inset:0;font-family:system-ui,sans-serif;color:#fff;overflow:hidden}
+.L.grid{background:linear-gradient(160deg,#2b4bd6,#7b3fc4 60%,#e0567a)}
+.L.grid .t{font:300 26px/1 system-ui;text-align:center;margin-top:16px}
+.L.grid .d{font-size:8px;text-align:center;opacity:.85;margin-top:3px}
+.L.grid .apps{display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:9px 8px;padding:16px 10px 0}
+.L.grid .apps i{aspect-ratio:1;border-radius:28%;display:block}
+.L.grid .dockbar{position:absolute;left:8px;right:8px;bottom:8px;display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:8px;padding:6px;border-radius:14px;background:rgba(255,255,255,.18)}
+.L.grid .dockbar i{aspect-ratio:1;border-radius:28%;display:block;background:rgba(255,255,255,.85)}
+.L.list{background:#0b0b0b}
+.L.list .t{font:600 22px/1 system-ui;padding:16px 12px 2px}
+.L.list .d{font-size:8px;color:#9a9a9a;padding:0 12px 10px}
+.L.list ul{list-style:none;margin:0;padding:0 12px;columns:var(--cols,1);column-gap:12px}
+.L.list li{font:500 11px/1 system-ui;padding:5px 0;color:#e8e8e8;break-inside:avoid}
+.L.list li b{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.L.clock{background:radial-gradient(circle at 50% 30%,#3a2a1a,#110b06 70%)}
+.L.clock .t{font:200 44px/1 system-ui;text-align:center;margin-top:52px;color:#ffd9a0;letter-spacing:-.03em}
+.L.clock .d{font-size:9px;text-align:center;color:#c9a679;margin-top:6px}
+.L.clock .row4{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:10px}
+.L.clock .row4 i{width:20px;height:20px;border-radius:50%;background:rgba(255,217,160,.25);display:block}
+/* settings */
+.lc h2,.setup h2{margin:0 0 8px;font:800 19px/1.2 system-ui,sans-serif}
+.lc h2 small{font:400 14px system-ui;color:var(--muted)}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:9px 10px;border-radius:14px;transition:background-color .2s,transform .4s cubic-bezier(.3,1.8,.45,1)}
+.opt:hover{background:rgba(255,255,255,.04)}
+.opt:active{transform:scale(.97)}
+.opt .ic{width:36px;height:36px;border-radius:30%;flex:none}
+.opt span{flex:1;font-weight:600}
+.opt .dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+.opt[aria-checked=true]{background:rgba(61,90,254,.16)}
+.opt[aria-checked=true] .dot{border-color:var(--accent)}
+.opt[aria-checked=true] .dot::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.step{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:0}
+.step .n{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--line);transition:background-color .3s,transform .45s cubic-bezier(.3,1.8,.45,1)}
+.step.done .n{background:var(--good);color:#06281a}
+.step div{flex:1}.step b{display:block}.step p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;min-height:40px;padding:0 16px;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;display:inline-flex;align-items:center;transition:transform .45s cubic-bezier(.3,1.8,.45,1)}
+.btn:active{transform:scale(.9);transition-duration:.08s}
+.btn.ghost{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink)}
+.setup h2.ok{color:var(--good)}
+.foot{padding:6px 4px 0}
+.snd{all:unset;cursor:pointer;color:#8fa2ff;font-weight:700}
+.tip{color:var(--muted);font-size:13px;margin:8px 0 0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;background:#e8ebff;color:#0e101e;padding:10px 16px;border-radius:18px;font-weight:700;font-size:13.5px;transition:opacity .25s,transform .4s cubic-bezier(.3,1.6,.45,1);pointer-events:none;z-index:9;width:max-content;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<h1>FoldHome</h1>
+<p class="lead">One phone, two homes.</p>
+
+<div class="card">
+  <div class="stage" id="stage" role="button" tabindex="0" aria-label="Picture of your phone. Tap to fold or unfold it.">
+    <div class="dev" id="dev">
+      <div class="half r"><div class="scr"><div class="wide" id="innerR"></div><div class="swap" id="swapR"></div></div></div>
+      <div class="flap">
+        <div class="face front"><div class="scr"><div class="wide" id="innerL"></div><div class="swap" id="swapL"></div></div></div>
+        <div class="face back"><div class="scr" id="cover"></div><div class="swap" id="swapC"></div></div>
+      </div>
+      <div class="hingeShade"></div>
+    </div>
+  </div>
+  <p class="caption" id="caption"></p>
+  <div class="foldbtn"><button class="btn" id="foldbtn">Fold</button></div>
+</div>
+
+<div class="card lc"><h2>Folded <small>&nbsp;Cover screen</small></h2><div id="pick-folded" role="radiogroup" aria-label="Launcher for the cover screen"></div></div>
+<div class="card lc"><h2>Unfolded <small>&nbsp;Inner screen</small></h2><div id="pick-unfolded" role="radiogroup" aria-label="Launcher for the inner screen"></div></div>
+<div class="card setup" id="setup"></div>
+
+<div class="foot">
+  <button class="snd" id="snd"></button>
+  <p class="tip">Tip: add the FoldHome tile to Quick Settings. It pauses FoldHome while you rearrange a launcher, then switches it back on.</p>
+  <p class="tip">This is a demo with three made-up launchers. On your Fold, FoldHome lists every launcher you have installed.</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const HOMES = {
+  grid: { name: 'Grid Home', ic: 'linear-gradient(160deg,#2b4bd6,#e0567a)' },
+  list: { name: 'List Home', ic: '#0b0b0b;box-shadow:inset 0 0 0 1.5px #444' },
+  clock: { name: 'Clock Home', ic: 'radial-gradient(circle at 50% 30%,#5a3f22,#110b06)' }
+};
+const KEY = 'foldhome.demo.v1';
+let st = { folded: 'clock', unfolded: 'grid', open: false, steps: [true, false, false, false], sounds: true };
+try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+/* sound and touch */
+let ac = null;
+function note(f, len, vol, type, f2, at){
+  if (!st.sounds) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime + (at || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + len * .7);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .02);
+  } catch (e) {}
+}
+const SND = {
+  open: p => { note(330 * p, .18, .06, 'triangle', 660 * p); note(990 * p, .08, .03, 'sine', 0, .14); },
+  close: p => { note(600 * p, .16, .06, 'triangle', 300 * p); note(160 * p, .1, .07, 'sine', 0, .13); },
+  pop: () => note(620, .12, .06, 'sine', 900),
+  tick: () => note(1700, .03, .03),
+  chime: () => [784, 988, 1319].forEach((f, i) => note(f, .45, .04, 'sine', 0, i * .07)),
+  sparkle: () => [1568, 2093, 2637, 3136].forEach((f, i) => note(f, .25, .03, 'sine', 0, i * .05))
+};
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const springy = el => el.animate([{ transform: 'scale(.88)' }, { transform: 'scale(1.05)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.8,.45,1)' });
+function toast(s){ const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 1900); }
+
+/* a launcher's home screen, drawn small; wide=true for the inner screen */
+const now = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const today = () => new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const APPCOL = ['#ffb74d', '#4fc3f7', '#81c784', '#f06292', '#ba68c8', '#ffd54f', '#4db6ac', '#e57373', '#90a4ae', '#aed581', '#7986cb', '#ff8a65'];
+function home(k, wide){
+  const cols = wide ? 5 : 3;
+  if (k === 'grid') return `<div class="L grid" style="--cols:${cols}"><div class="t">${now()}</div><div class="d">${today()}</div><div class="apps">${APPCOL.slice(0, wide ? 10 : 9).map(c => `<i style="background:${c}"></i>`).join('')}</div><div class="dockbar">${'<i></i>'.repeat(cols)}</div></div>`;
+  if (k === 'list'){ const apps = ['Calendar', 'Camera', 'Maps', 'Messages', 'Music', 'Notes', 'Phone', 'Photos', 'Settings', 'Spindle Pod', 'Weather', 'Life board'];
+    return `<div class="L list" style="--cols:${wide ? 2 : 1}"><div class="t">${now()}</div><div class="d">${today()}</div><ul>${apps.slice(0, wide ? 12 : 9).map((a, i) => `<li><b style="background:${APPCOL[i]}"></b>${a}</li>`).join('')}</ul></div>`; }
+  return `<div class="L clock"><div class="t">${now()}</div><div class="d">${today()}</div><div class="row4"><i></i><i></i><i></i><i></i></div></div>`;
+}
+
+const dev = $('#dev');
+let shown = { cover: st.folded, inner: st.unfolded };
+function paintScreens(){
+  $('#cover').innerHTML = home(shown.cover, false);
+  $('#innerL').innerHTML = $('#innerR').innerHTML = home(shown.inner, true);
+}
+function caption(text){ $('#caption').textContent = text || ((st.open ? 'Unfolded right now' : 'Folded right now') + '  ·  ' + HOMES[st.open ? st.unfolded : st.folded].name); }
+
+// Fold or unfold: the screen you land on opens the launcher picked for it.
+let taps = 0, lastTap = 0;
+function setOpen(open, fromToy){
+  st.open = open; save();
+  dev.classList.toggle('folded', !open);
+  $('#foldbtn').textContent = open ? 'Fold' : 'Unfold';
+  const nowT = Date.now(); taps = fromToy && nowT - lastTap < 1500 ? taps + 1 : 1; lastTap = nowT;
+  (open ? SND.open : SND.close)(.95 + (taps % 5) * .04); buzz(12);
+  const which = open ? 'inner' : 'cover', want = open ? st.unfolded : st.folded, sw = open ? ['#swapL', '#swapR'] : ['#swapC'];
+  if (shown[which] !== want){
+    sw.forEach(s => { $(s).textContent = 'FoldHome → ' + HOMES[want].name; $(s).classList.add('on'); });
+    setTimeout(() => { shown[which] = want; paintScreens(); sw.forEach(s => $(s).classList.remove('on')); }, 520);
+  }
+  if (taps === 12){ caption('Steady on. That hinge is rated for 200,000 folds, but still.'); SND.sparkle(); }
+  else caption();
+}
+$('#stage').addEventListener('click', () => setOpen(!st.open, true));
+$('#stage').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); setOpen(!st.open, true); } });
+$('#foldbtn').addEventListener('click', e => { springy(e.currentTarget); setOpen(!st.open, true); });
+
+function picker(which){
+  const box = $('#pick-' + which);
+  box.innerHTML = Object.entries(HOMES).map(([k, h]) => `<button class="opt" role="radio" data-k="${k}" aria-checked="${st[which] === k}"><i class="ic" style="background:${h.ic}"></i><span>${h.name}</span><i class="dot"></i></button>`).join('');
+  box.onclick = e => {
+    const b = e.target.closest('.opt'); if (!b) return;
+    st[which] = b.dataset.k; st.steps[0] = true; save(); springy(b); SND.tick(); buzz(8);
+    picker(which); renderSetup();
+    // If that screen is the one in use, it switches straight away.
+    if ((which === 'unfolded') === st.open){ const w = st.open ? 'inner' : 'cover'; shown[w] = st[which]; paintScreens(); }
+    caption(); toast((which === 'folded' ? 'Cover screen' : 'Inner screen') + ': ' + HOMES[st[which]].name);
+  };
+}
+
+const STEPS = [
+  ['Pick a launcher for each screen', 'Choose above. Any launcher you have installed will do.', null],
+  ['Make FoldHome your home app', 'It’s invisible: it just hands you to the right launcher.', 'Set'],
+  ['Allow usage access', 'So folding on a home screen switches straight away (FoldHome only checks which app is in front).', 'Open'],
+  ['Allow appear on top', 'Android only lets an app open a launcher from the background if it can appear on top.', 'Open']
+];
+function renderSetup(){
+  const done = st.steps.filter(Boolean).length, box = $('#setup');
+  box.innerHTML = `<h2 class="${done === 4 ? 'ok' : ''}">${done === 4 ? 'All set. Fold away ✦' : 'Setup  ·  ' + done + ' of 4'}</h2>` +
+    STEPS.map(([t, p, b], i) => `<div class="step${st.steps[i] ? ' done' : ''}"><span class="n">${st.steps[i] ? '✓' : i + 1}</span><div><b>${t}</b><p>${p}</p></div>${b && !st.steps[i] ? `<button class="btn ghost" data-i="${i}">${b}</button>` : ''}</div>`).join('');
+}
+$('#setup').addEventListener('click', e => {
+  const b = e.target.closest('[data-i]'); if (!b) return;
+  const i = +b.dataset.i; st.steps[i] = true; save(); renderSetup();
+  const n = document.querySelectorAll('.step .n')[i]; if (n) springy(n);
+  if (st.steps.every(Boolean)){ SND.chime(); buzz([0, 15, 50, 25]); toast('All set. Fold away ✦'); } else { SND.pop(); buzz(10); toast(i === 1 ? 'On your phone this opens Android’s home app chooser' : 'On your phone this opens the Android setting'); }
+});
+
+function renderSnd(){ $('#snd').textContent = (st.sounds ? '♪ Sounds on' : '♪ Sounds off') + '  ·  tap to change'; }
+$('#snd').addEventListener('click', e => { st.sounds = !st.sounds; save(); renderSnd(); springy(e.currentTarget); SND.pop(); });
+
+shown = { cover: st.folded, inner: st.unfolded };
+dev.classList.toggle('folded', !st.open); $('#foldbtn').textContent = st.open ? 'Fold' : 'Unfold';
+paintScreens(); caption(); picker('folded'); picker('unfolded'); renderSetup(); renderSnd();
+setInterval(paintScreens, 30000);
+}
+</script>
+<script>addEventListener('keydown', e => { if (e.key === 'Escape' && parent !== window) parent.postMessage('shelf:close', '*'); });</script>
+</body>
+</html>

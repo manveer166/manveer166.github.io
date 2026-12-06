@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ramble</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,700&display=swap" rel="stylesheet">
+<style>
+/* Ramble for Pixel Watch, as a browser demo. Sized in --u (1% of the round screen). */
+:root{--u:min(1vw,1vh);--coral:#ff8a5c;--coral2:#e8603a;--rec:#ef3b52;--rec2:#b3122c;--ink:#fff;--soft:#c9c3be;--card:#26211e;--amber:#ffc45c;--ok:#8fd694}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;color:var(--ink);font-family:"Roboto Flex",Roboto,system-ui,sans-serif;overflow:hidden;user-select:none}
+#w{position:relative;width:calc(100*var(--u));height:calc(100*var(--u));margin:auto;top:50%;transform:translateY(-50%);overflow:hidden;border-radius:50%;background:#000}
+.time{position:absolute;top:3.2%;left:0;right:0;text-align:center;font-size:calc(5.4*var(--u));font-weight:500;z-index:5;pointer-events:none}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;transition:transform .32s cubic-bezier(.2,.9,.3,1),opacity .25s}
+.screen.off{transform:translateX(100%);opacity:0;pointer-events:none}
+.screen.under{transform:translateX(-22%);opacity:0;pointer-events:none}
+button{all:unset;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:calc(.8*var(--u)) solid #fff;outline-offset:calc(.6*var(--u))}
+
+/* home */
+#home{justify-content:center;gap:calc(4*var(--u))}
+.big{width:calc(43*var(--u));height:calc(43*var(--u));border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,var(--coral),var(--coral2));box-shadow:0 calc(1.5*var(--u)) calc(5*var(--u)) rgba(232,96,58,.35);transition:transform .15s;margin-top:calc(4*var(--u))}
+.big:active{transform:scale(.94)}
+.big svg{width:42%;height:42%}
+.status{font-size:calc(4.4*var(--u));color:var(--soft);text-align:center;min-height:1.3em;max-width:70%}
+.status b{color:var(--ink);font-weight:500}
+.chip{background:var(--card);padding:calc(2.6*var(--u)) calc(5.2*var(--u));border-radius:999px;font-size:calc(4.8*var(--u));font-weight:500}
+.chip:active{filter:brightness(1.3)}
+
+/* recording */
+#rec{justify-content:center;gap:calc(4*var(--u))}
+.ring{position:relative;width:calc(52*var(--u));height:calc(52*var(--u));display:grid;place-items:center;margin-top:calc(6*var(--u))}
+.ring::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:50%;border:calc(1.1*var(--u)) solid #5a1620;transform:scale(var(--lv,1));transition:transform .09s linear}
+.stop{position:relative;width:calc(45*var(--u));height:calc(45*var(--u));border-radius:50%;background:radial-gradient(circle at 50% 30%,var(--rec),var(--rec2));display:grid;place-items:center}
+.stop:active{transform:scale(.95)}
+.stop i{width:calc(9*var(--u));height:calc(9*var(--u));border-radius:calc(1.2*var(--u));background:#fff}
+.clock{display:flex;align-items:center;gap:calc(2*var(--u));font-size:calc(8*var(--u));font-weight:500;font-variant-numeric:tabular-nums}
+.clock::before{content:"";width:calc(2.4*var(--u));height:calc(2.4*var(--u));border-radius:50%;background:var(--rec);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+
+/* lists */
+.list{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:calc(16*var(--u)) calc(9*var(--u)) calc(26*var(--u));scroll-behavior:smooth}
+.list::-webkit-scrollbar{display:none}
+.list h1{font-size:calc(6.2*var(--u));font-weight:500;text-align:center;margin-bottom:calc(4*var(--u))}
+.card{display:flex;align-items:center;gap:calc(3.2*var(--u));width:100%;background:var(--card);border-radius:calc(9*var(--u));padding:calc(3.6*var(--u)) calc(5*var(--u));margin-bottom:calc(2*var(--u));transition:transform .4s,opacity .4s}
+.card:active{filter:brightness(1.25)}
+.card .ic{flex:none;width:calc(8.5*var(--u));height:calc(8.5*var(--u))}
+.card .t{font-size:calc(5.6*var(--u));font-weight:500;line-height:1.15}
+.card .s{font-size:calc(4.6*var(--u));line-height:1.2;margin-top:calc(.4*var(--u))}
+.card.send{background:var(--coral);color:#1d0c04}
+.card.send .s{color:#4a1e0c}
+.s.wait{color:var(--amber)}.s.up{color:#9bd3ff}.s.drive{color:var(--soft)}.s.done{color:var(--ok)}
+.empty{text-align:center;color:var(--soft);font-size:calc(4.6*var(--u));margin-top:calc(6*var(--u))}
+.row{display:flex;justify-content:center;gap:calc(3*var(--u));margin-top:calc(2*var(--u))}
+.small{background:var(--card);border-radius:999px;padding:calc(2.4*var(--u)) calc(4.4*var(--u));font-size:calc(4.4*var(--u))}
+
+/* hub note */
+.note .lbl{font-size:calc(3.9*var(--u));color:var(--soft);text-align:center;margin-bottom:calc(3*var(--u));letter-spacing:.02em}
+.note .said{font-size:calc(5*var(--u));line-height:1.35;background:#141110;border-radius:calc(6*var(--u));padding:calc(4*var(--u)) calc(5*var(--u));margin-bottom:calc(3.5*var(--u))}
+.act{display:flex;gap:calc(3*var(--u));align-items:flex-start;background:var(--card);border-radius:calc(6*var(--u));padding:calc(3.4*var(--u)) calc(4.4*var(--u));margin-bottom:calc(2*var(--u))}
+.act .e{font-size:calc(5.6*var(--u));line-height:1}
+.act .k{font-size:calc(3.8*var(--u));color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
+.act .v{font-size:calc(4.7*var(--u));line-height:1.25;margin-top:calc(.6*var(--u))}
+.prog{display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--u));margin-top:calc(8*var(--u));color:var(--soft);font-size:calc(4.6*var(--u));text-align:center}
+.spin{width:calc(12*var(--u));height:calc(12*var(--u));border-radius:50%;border:calc(1.2*var(--u)) solid #3a322d;border-top-color:var(--coral);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.toast{position:absolute;left:50%;top:13%;transform:translate(-50%,-30%);opacity:0;background:#2f2925;padding:calc(2.4*var(--u)) calc(4.6*var(--u));border-radius:999px;font-size:calc(4.3*var(--u));white-space:nowrap;transition:opacity .25s,transform .25s;z-index:9;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.edge{position:absolute;right:2.4%;top:42%;width:calc(1.6*var(--u));height:calc(12*var(--u));border-radius:9px;background:#555;opacity:0;transition:opacity .3s;z-index:6}
+.edge.on{opacity:.8}
+</style>
+</head>
+<body>
+<div id="w" aria-label="Ramble on a Pixel Watch">
+  <div class="time" id="time">7:20</div>
+
+  <section class="screen" id="home">
+    <button class="big" id="recBtn" aria-label="Start a ramble">
+      <svg viewBox="0 0 24 24" fill="#fff"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
+    </button>
+    <div class="status" id="status">All sent to Drive</div>
+    <button class="chip" id="listBtn">Rambles</button>
+  </section>
+
+  <section class="screen off" id="rec">
+    <div class="ring" id="ring"><button class="stop" id="stopBtn" aria-label="Stop and save"><i></i></button></div>
+    <div class="clock" id="clock">0:00</div>
+  </section>
+
+  <section class="screen off" id="listS"><div class="list" id="list"></div></section>
+  <section class="screen off" id="noteS"><div class="list note" id="note"></div></section>
+
+  <div class="edge" id="edge"></div>
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const KEY = 'ramble.demo.v1';
+const ICON = {
+  up: '<svg class="ic" viewBox="0 0 24 24" fill="#1d0c04"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>',
+  wait: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ffc45c" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>',
+  drive: '<svg class="ic" viewBox="0 0 24 24" fill="#c9c3be"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM10 17l-3.5-3.5 1.41-1.41L10 14.17l5.18-5.18 1.41 1.41L10 17z"/></svg>',
+  done: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#8fd694" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16.2 9.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+// What the hub on the PC makes of each ramble: Whisper's transcript, then what Claude did.
+const SCRIPTS = [
+  { said: 'Book the dentist for Tuesday at ten, and WhatsApp Sam that I’ll bring the projector on Saturday.',
+    acts: [['📅','Calendar','Dentist, Tuesday 10:00'],['💬','WhatsApp to Sam','“I’ll bring the projector on Saturday 👍”']] },
+  { said: 'Idea for Macro Manv: a piece on why the long end keeps selling off even after cuts. Start with the term premium.',
+    acts: [['🗂️','Life board inbox','Macro Manv idea: why the long end sells off after cuts (start with term premium)']] },
+  { said: 'Remind me to renew the car insurance on Friday, and put milk and eggs on the shopping list.',
+    acts: [['✅','Task','Renew the car insurance, due Friday'],['🛒','Shopping list','Milk, eggs']] },
+  { said: 'Email Laurence to say thanks for the call and that I’ll send the curve charts on Monday.',
+    acts: [['✉️','Gmail draft to Laurence','Thanks for the call, charts on Monday'],['📅','Calendar','Send Laurence the curve charts, Monday 09:00']] }
+];
+
+let S;
+function fresh(){
+  const now = Date.now(), m = 60000;
+  return { next: 0, items: [
+    { id: 3, at: now - 18*m, dur: 83, st: 'wait' },
+    { id: 2, at: now - 31*m, dur: 38, st: 'wait' },
+    { id: 1, at: now - 73*m, dur: 245, st: 'done', sc: 1 }
+  ] };
+}
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+if (!S || !Array.isArray(S.items)) S = fresh();
+// Anything left mid-step from a previous visit picks up where it was.
+S.items.forEach(it => { if (it.st === 'up') it.st = 'wait'; if (it.st === 'hub') it.st = 'drive'; });
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
+
+const clock2 = t => { const d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2,'0'); };
+const len = s => Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+function tick(){ const d = new Date(); $('#time').textContent = (d.getHours()%12||12) + ':' + String(d.getMinutes()).padStart(2,'0'); }
+tick(); setInterval(tick, 10000);
+function buzz(p){ try { navigator.vibrate && navigator.vibrate(p); } catch(e) {} }
+let toastT;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800); }
+
+/* navigation: a stack of screens, swipe right or Escape to go back (as on Wear OS) */
+const stack = ['home'];
+function go(id){ const cur = stack[stack.length-1]; $('#'+cur).classList.add('under'); const n = $('#'+id); n.classList.remove('off','under'); stack.push(id); }
+function back(){
+  if (stack.length < 2) { parent.postMessage('shelf:close', '*'); return; }
+  if (stack[stack.length-1] === 'rec') return;  // stop recording with the button
+  const cur = stack.pop(); $('#'+cur).classList.add('off');
+  const prev = stack[stack.length-1]; $('#'+prev).classList.remove('under');
+  if (prev === 'listS') renderList();
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); back(); } });
+let sx = null, sy = 0;
+addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+addEventListener('pointerup', e => { if (sx != null && e.clientX - sx > innerWidth*0.28 && Math.abs(e.clientY - sy) < innerHeight*0.25) back(); sx = null; });
+
+/* home */
+function waiting(){ return S.items.filter(i => i.st === 'wait' || i.st === 'up'); }
+function renderHome(){
+  const w = waiting(), up = S.items.some(i => i.st === 'up');
+  $('#status').innerHTML = up ? 'Sending to Drive…' : w.length ? `<b>${w.length} waiting</b> to send` : 'All sent to Drive';
+}
+$('#listBtn').onclick = () => { renderList(); go('listS'); };
+
+/* recording */
+let recT0 = 0, recTimer = null, levelRaf = null;
+$('#recBtn').onclick = () => {
+  buzz(40); recT0 = Date.now(); go('rec'); $('#clock').textContent = '0:00';
+  recTimer = setInterval(() => { $('#clock').textContent = len(Math.floor((Date.now()-recT0)/1000)); }, 250);
+  let lv = 1;
+  const anim = () => { // a voice-ish level on the ring
+    const t = Date.now()/1000, target = 1 + Math.max(0, Math.sin(t*7.3)*0.05 + Math.sin(t*3.1)*0.05 + (Math.random()-.4)*0.07);
+    lv += (target - lv) * 0.35; $('#ring').style.setProperty('--lv', lv.toFixed(3)); levelRaf = requestAnimationFrame(anim);
+  };
+  anim();
+};
+$('#stopBtn').onclick = () => {
+  const dur = Math.max(1, Math.round((Date.now()-recT0)/1000));
+  clearInterval(recTimer); cancelAnimationFrame(levelRaf); buzz([30,60,30]);
+  const it = { id: Date.now(), at: Date.now(), dur, st: 'wait', sc: (S.next++) % SCRIPTS.length };
+  S.items.unshift(it); save();
+  stack.pop(); $('#rec').classList.add('off'); $('#home').classList.remove('under');
+  toast('Saved'); renderHome(); sendAll();
+};
+
+/* the pipeline: upload when online, then the PC hub picks it up */
+let sending = false;
+function sendAll(){
+  if (sending) return; const q = waiting(); if (!q.length) return;
+  sending = true; q.forEach(i => i.st = 'up'); refresh();
+  setTimeout(() => {
+    q.forEach(i => { i.st = 'drive'; if (i.sc == null) i.sc = (S.next++) % SCRIPTS.length; });
+    sending = false; save(); refresh(); buzz(20);
+    q.forEach((i, k) => setTimeout(() => { i.st = 'hub'; refresh(); setTimeout(() => { i.st = 'done'; save(); refresh(); }, 2600); }, 1400 + k*900));
+  }, 1600 + q.length*500);
+}
+function refresh(){ renderHome(); if (stack[stack.length-1] === 'listS') renderList(); if (stack[stack.length-1] === 'noteS' && openId) renderNote(openId); }
+
+/* list */
+function stLine(i){
+  if (i.st === 'wait') return ['wait', ICON.wait, 'No connection'];
+  if (i.st === 'up') return ['up', ICON.drive, 'Sending…'];
+  if (i.st === 'drive') return ['drive', ICON.drive, 'In Drive'];
+  if (i.st === 'hub') return ['drive', ICON.drive, 'PC is on it…'];
+  const n = SCRIPTS[i.sc ?? 0].acts.length;
+  return ['done', ICON.done, `Done · ${n} thing${n>1?'s':''}`];
+}
+function renderList(){
+  const w = waiting(), L = $('#list');
+  let h = '<h1>Rambles</h1>';
+  if (w.length && !sending) h += `<button class="card send" id="sendNow">${ICON.up}<div><div class="t">Send now</div><div class="s">${w.length} waiting</div></div></button>`;
+  if (!S.items.length) h += '<div class="empty">No rambles yet.<br>Tap the mic to start one.</div>';
+  S.items.forEach(i => { const [c, ic, s] = stLine(i);
+    h += `<button class="card" data-id="${i.id}">${ic}<div><div class="t">${clock2(i.at)} · ${len(i.dur)}</div><div class="s ${c}">${s}</div></div></button>`; });
+  if (S.items.length) h += '<div class="row"><button class="small" id="reset">Start over</button></div>';
+  L.innerHTML = h;
+  const sn = $('#sendNow'); if (sn) sn.onclick = () => { buzz(20); sendAll(); };
+  L.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { openId = +b.dataset.id; renderNote(openId); go('noteS'); $('#note').scrollTop = 0; });
+  const r = $('#reset'); if (r) r.onclick = () => { S = fresh(); save(); renderList(); renderHome(); toast('Back to the start'); };
+}
+
+/* the hub's note for one ramble */
+let openId = null;
+function renderNote(id){
+  const i = S.items.find(x => x.id === id), N = $('#note'); if (!i) return;
+  let h = `<h1>${clock2(i.at)} · ${len(i.dur)}</h1>`;
+  if (i.st !== 'done') {
+    const msg = i.st === 'wait' ? 'Waiting for a connection. It’ll send by itself.' : i.st === 'up' ? 'Sending to Drive…' : 'In Drive. Your PC is turning it into text and handing it to Claude…';
+    h += `<div class="prog">${i.st === 'wait' ? ICON.wait : '<div class="spin"></div>'}<div>${msg}</div></div>`;
+    if (i.st === 'wait') h += '<div class="row" style="margin-top:4%"><button class="small" id="sendOne">Send now</button></div>';
+  } else {
+    const sc = SCRIPTS[i.sc ?? 0];
+    h += `<div class="lbl">FROM YOUR PC · RAMBLE › DONE</div><div class="said">“${sc.said}”</div>`;
+    sc.acts.forEach(a => h += `<div class="act"><div class="e">${a[0]}</div><div><div class="k">${a[1]}</div><div class="v">${a[2]}</div></div></div>`);
+  }
+  N.innerHTML = h;
+  const so = $('#sendOne'); if (so) so.onclick = () => { sendAll(); };
+}
+
+// Scrolling lists show the Wear OS edge indicator, and a mouse wheel acts like the crown.
+document.querySelectorAll('.list').forEach(l => l.addEventListener('scroll', () => { const e = $('#edge'); e.classList.add('on'); clearTimeout(l._t); l._t = setTimeout(() => e.classList.remove('on'), 700); }));
+
+renderHome(); save();
+// On a fresh visit the two waiting rambles send shortly after the watch "finds Wi-Fi".
+if (waiting().length) setTimeout(() => { if (!sending && stack.length === 1) { toast('Back online'); sendAll(); } }, 6000);
+})();
+</script>
+</body>
+</html>

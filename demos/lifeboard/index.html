@@ -1,0 +1,1401 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EDF1EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1915" media="(prefers-color-scheme: dark)">
+<title>Life board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Spectral:ital,wght@0,500;0,600;1,400&display=swap">
+<style>
+:root{
+  --paper:#EDF1EC;--surface:#F8FAF7;--ink:#15352B;--ink-2:#4D6157;--line:#C5D0C9;--track:#DAE3DC;
+  --fill:#2E6B55;--gilt:#B4861A;--late:#9E3626;--focus:#1D5FB4;--on-ink:#F8FAF7;
+  color-scheme:light;box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0E1915;--surface:#14231D;--ink:#E1EAE4;--ink-2:#9CB0A5;--line:#2A3C34;--track:#1D2F28;
+    --fill:#5DAE8C;--gilt:#E2B64F;--late:#EE8B78;--focus:#86B6F2;--on-ink:#0E1915;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0E1915;--surface:#14231D;--ink:#E1EAE4;--ink-2:#9CB0A5;--line:#2A3C34;--track:#1D2F28;
+  --fill:#5DAE8C;--gilt:#E2B64F;--late:#EE8B78;--focus:#86B6F2;--on-ink:#0E1915;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:"Atkinson Hyperlegible","Segoe UI",Roboto,system-ui,sans-serif;font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+[hidden]{display:none !important}
+
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+.top-in{max-width:1200px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-family:Spectral,"Iowan Old Style",Georgia,serif;font-weight:600;font-size:1.45rem;margin:0;line-height:1.2}
+.tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.tabs a{padding:6px 14px;border-radius:999px;color:var(--ink-2);text-decoration:none;font-weight:700;font-size:.95rem}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current="page"]{background:var(--ink);color:var(--on-ink)}
+.tabs .badge{display:inline-block;min-width:1.4em;padding:0 .35em;margin-left:4px;border-radius:999px;background:var(--gilt);color:#1A1405;font-size:.75rem;text-align:center}
+
+.note{max-width:1200px;margin:0 auto;padding:10px 20px 0;color:var(--ink-2);font-weight:700}
+.note:empty{display:none}
+.note.bad{color:var(--late)}
+main{max-width:1200px;margin:0 auto;padding:18px 20px 48px}
+
+.weeknav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.arrow{font:inherit;font-size:1.15rem;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;line-height:1}
+.arrow:disabled{opacity:.35;cursor:default}
+.weeklabel{font-weight:700}
+
+.board{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.85fr);gap:32px;align-items:start}
+@media (max-width:900px){.board{grid-template-columns:1fr}}
+
+.dial{position:relative;width:100%;max-width:660px;margin:0 auto;aspect-ratio:1/1;container-type:inline-size}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.track{fill:var(--track)}
+.fill{fill:var(--fill)}
+.met .fill{fill:var(--gilt)}
+.pace{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-dasharray:2 6;stroke-linecap:round;opacity:.6}
+.wedge{cursor:pointer;outline:none}
+.wedge:hover .track{stroke:var(--ink-2);stroke-width:1.5}
+.wedge.sel .track{stroke:var(--ink);stroke-width:3}
+.wedge:focus-visible .track{stroke:var(--focus);stroke-width:4}
+.lbl{font-family:"Atkinson Hyperlegible",system-ui,sans-serif;font-size:21px;font-weight:700;fill:var(--ink)}
+.cnt{font-family:"Atkinson Hyperlegible",system-ui,sans-serif;font-size:18px;fill:var(--ink-2)}
+.cnt.late{fill:var(--late);font-weight:700}
+.cnt.met{fill:var(--ink);font-weight:700}
+@media (prefers-reduced-motion:no-preference){
+  .intro .fill{animation:grow .9s cubic-bezier(.2,.7,.2,1) both;transform-box:view-box;transform-origin:400px 400px}
+  @keyframes grow{from{transform:scale(.55);opacity:0}}
+}
+.disc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:31%;aspect-ratio:1/1;overflow:hidden;min-height:0;border-radius:50%;border:0;background:var(--ink);color:var(--on-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45em;padding:4.5%;text-align:center;cursor:pointer;font:inherit}
+.disc[aria-pressed="true"]{box-shadow:0 0 0 4px var(--paper),0 0 0 7px var(--gilt)}
+.gtext{font-family:Spectral,"Iowan Old Style",Georgia,serif;font-weight:600;font-size:clamp(13px,2.6cqw,20px);line-height:1.2;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.gtext.empty{font-style:italic;font-weight:500}
+.gby{font-size:clamp(10px,1.65cqw,13px);opacity:.85;line-height:1.25}
+.key{color:var(--ink-2);font-size:.9rem;max-width:60ch;margin:14px auto 0;text-align:center}
+.legend{display:none;list-style:none;margin:14px 0 0;padding:0}
+.legend button{font:inherit;width:100%;display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;text-align:left}
+.legend button[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.legend .ln{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.legend .lc{color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.legend .lc.late{color:var(--late);font-weight:700}
+.legend .lc.met{color:var(--ink);font-weight:700}
+@media (max-width:600px){
+  .lbl,.cnt{display:none}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .dial{max-width:420px;overflow:hidden}
+  .dial svg{inset:auto;left:-24%;top:-24%;width:148%;height:148%}
+  .disc{width:45%}
+  .gtext{font-size:clamp(13px,4cqw,18px)}
+  .gby{font-size:clamp(10px,2.8cqw,12px)}
+}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+@media (min-width:901px){.board .panel{position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px)}}
+.ph{font-family:Spectral,"Iowan Old Style",Georgia,serif;font-weight:600;font-size:1.35rem;margin:0 0 4px;line-height:1.25}
+.sh{font-family:Spectral,"Iowan Old Style",Georgia,serif;font-weight:600;font-size:1.25rem;margin:0 0 6px}
+.hint{color:var(--ink-2);font-size:.92rem;margin:0 0 14px}
+.phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.field{display:block;margin:0 0 14px}
+.flabel{display:block;font-size:.85rem;font-weight:700;color:var(--ink-2);margin-bottom:4px}
+input[type=text],input[type=date],input[type=url],input[type=password],input[type=number],input[type=time],textarea,select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{resize:vertical;min-height:72px;line-height:1.45}
+.check{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--fill);margin:0}
+.btn{font:inherit;font-weight:700;padding:9px 18px;border-radius:999px;border:0;background:var(--ink);color:var(--on-ink);cursor:pointer}
+.btn.quiet{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.link{font:inherit;background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-weight:700}
+.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}
+
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:2px 0 6px}
+.day{font:inherit;display:flex;flex-direction:column;align-items:center;padding:8px 0;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;line-height:1.2}
+.day .dw{font-size:.75rem;color:var(--ink-2)}
+.day .dn{font-weight:700;font-size:1.05rem}
+.day.on{background:var(--fill);border-color:var(--fill);color:var(--on-ink)}
+.day.on .dw{color:inherit;opacity:.85}
+.day.today{box-shadow:inset 0 -3px 0 var(--gilt)}
+.day:disabled{opacity:.4;cursor:default}
+/* game feel */
+.day{transition:background-color .18s,border-color .18s,color .18s,transform .35s cubic-bezier(.3,1.7,.45,1)}
+.day:not(:disabled):active{transform:scale(.9)}
+.day.just{animation:dayPop .45s cubic-bezier(.3,1.8,.45,1)}
+@keyframes dayPop{0%{transform:scale(.8)}55%{transform:scale(1.12)}100%{transform:none}}
+.wedge .fill.grew{animation:grew .55s cubic-bezier(.3,1.6,.45,1);transform-box:view-box;transform-origin:400px 400px}
+@keyframes grew{from{transform:scale(.93)}}
+.wedge.justmet .fill{animation:grew .55s cubic-bezier(.3,1.6,.45,1),shine 1.3s ease-out;transform-box:view-box;transform-origin:400px 400px}
+@keyframes shine{0%{filter:brightness(1)}25%{filter:brightness(1.45) saturate(1.2)}100%{filter:none}}
+.disc{transition:transform .4s cubic-bezier(.3,1.6,.45,1)}.disc:active{transform:translate(-50%,-50%) scale(.95)}
+.disc.cheer{animation:discCheer .7s cubic-bezier(.3,1.6,.45,1)}@keyframes discCheer{40%{transform:translate(-50%,-50%) scale(1.07)}}
+.task.leaving{animation:leave .38s cubic-bezier(.5,0,.75,0) forwards}@keyframes leave{to{opacity:0;transform:translateX(24px) scale(.96)}}
+.task input[type=checkbox]{transition:transform .3s cubic-bezier(.3,1.8,.45,1)}.task input[type=checkbox]:active{transform:scale(.8)}
+.arrow{transition:transform .3s cubic-bezier(.3,1.7,.45,1)}.arrow:not(:disabled):active{transform:scale(.86)}
+.tabs a{transition:background-color .2s,color .2s,transform .3s cubic-bezier(.3,1.7,.45,1)}.tabs a:active{transform:scale(.94)}
+.btn{transition:transform .3s cubic-bezier(.3,1.7,.45,1)}.btn:not(:disabled):active{transform:scale(.95)}
+.cheer-pill{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--on-ink);padding:10px 18px;border-radius:999px;font-weight:700;box-shadow:0 8px 28px rgba(0,0,0,.18);pointer-events:none;max-width:calc(100vw - 32px);text-align:center;animation:pillIn .45s cubic-bezier(.3,1.6,.45,1)}
+.cheer-pill.out{transition:opacity .35s,transform .35s;opacity:0;transform:translateX(-50%) translateY(10px)}
+@keyframes pillIn{from{opacity:0;transform:translateX(-50%) translateY(14px) scale(.9)}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.confetti i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:fall var(--d) cubic-bezier(.25,.6,.5,1) var(--w) forwards}
+@keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
+.empty.happy{font-weight:700;color:var(--fill)}
+@media (prefers-reduced-motion:reduce){.day,.day.just,.wedge .fill.grew,.wedge.justmet .fill,.disc,.disc.cheer,.task.leaving,.arrow,.tabs a,.btn,.cheer-pill{animation:none!important;transition:none!important}.confetti{display:none}}
+.tally{margin:0 0 16px;font-weight:700}
+.tally.late{color:var(--late)}
+
+.sub{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.sub h3{font-size:1rem;margin:0 0 4px}
+.tlist{list-style:none;margin:6px 0 0;padding:0}
+.task{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.tlist .task:first-child{border-top:0}
+.task input[type=checkbox]{width:20px;height:20px;margin:2px 0 0;accent-color:var(--fill)}
+.ttitle{display:block;font-weight:700;overflow-wrap:anywhere}
+.tmeta{display:block;color:var(--ink-2);font-size:.88rem}
+.task.overdue .tmeta{color:var(--late);font-weight:700}
+.task.done .ttitle{text-decoration:line-through;color:var(--ink-2);font-weight:400}
+.tact{grid-column:2;display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{font:inherit;font-size:.8rem;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink-2);cursor:pointer}
+.chip.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.empty{color:var(--ink-2);font-size:.92rem;margin:6px 0 0}
+
+.inbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 16px}
+.inbox h2{font-family:Spectral,"Iowan Old Style",Georgia,serif;font-weight:600;font-size:1.2rem;margin:0 0 2px}
+.capture{display:flex;gap:10px;margin-top:10px}
+.capture input{flex:1}
+.ibitem{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.ibitem:first-child{border-top:0}
+.ibitem .ttitle{flex:1 1 220px}
+.ibitem .tmeta{flex-basis:100%}
+
+.addform{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,.9fr);gap:0 12px;align-items:end;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px 6px}
+.addform .check,.addform .btn{margin-bottom:14px}
+.addform .actions{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+@media (max-width:700px){.addform{grid-template-columns:1fr 1fr}.addform .grow{grid-column:1/-1}}
+.mxbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 6px}
+.mxbar .hint{margin:0}
+.mx{display:grid;grid-template-columns:30px 1fr 1fr;grid-template-rows:auto 1fr 1fr;margin-top:8px}
+.ax{font-size:.85rem;color:var(--ink-2);font-weight:700}
+.ax-top{padding:0 16px 8px}
+.ax-side{writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;align-self:center}
+.q{padding:14px 18px 20px;min-height:190px;min-width:0}
+.q h3{font-family:Spectral,"Iowan Old Style",Georgia,serif;font-weight:600;font-size:1.2rem;margin:0;display:flex;align-items:baseline;gap:8px}
+.q h3 .n{font-family:"Atkinson Hyperlegible",system-ui,sans-serif;font-size:.85rem;color:var(--ink-2);font-weight:700}
+.qsub{color:var(--ink-2);font-size:.9rem;margin:2px 0 4px}
+.q-do{border-right:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.q-schedule{border-bottom:2px solid var(--ink)}
+.q-batch{border-right:2px solid var(--ink)}
+@media (max-width:700px){
+  .mx{display:block}
+  .ax{display:none}
+  .q{border:0 !important;border-top:2px solid var(--ink) !important;padding:14px 0 18px;min-height:0}
+}
+
+.review{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,1fr);gap:32px;align-items:start;margin-top:6px}
+@media (max-width:900px){.review{grid-template-columns:1fr}}
+.score-wrap{overflow-x:auto}
+table.score{border-collapse:collapse;width:100%;min-width:440px;font-variant-numeric:tabular-nums}
+.score th,.score td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line)}
+.score thead th{font-size:.85rem;color:var(--ink-2)}
+.score .c{text-align:center}
+.score tfoot th,.score tfoot td{border-bottom:0;font-weight:700}
+.cell{display:inline-block;min-width:50px;padding:2px 8px;border-radius:6px}
+.cell.full{background:var(--gilt);color:#1A1405;font-weight:700}
+.cell.part{background:var(--track)}
+.cell.none{color:var(--ink-2)}
+details.past{border-top:1px solid var(--line);padding:10px 0}
+details.past summary{cursor:pointer;font-weight:700}
+details.past p{margin:6px 0 0;white-space:pre-wrap}
+details.past .pl{display:block;font-size:.85rem;color:var(--ink-2);font-weight:700;margin-top:8px}
+
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start}
+.copyrow{display:flex;gap:8px;align-items:center}
+.copyrow code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.88rem;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.acts{list-style:none;margin:0;padding:0}
+.acts li{padding:7px 0;border-top:1px solid var(--line);font-size:.92rem;display:flex;gap:10px}
+.acts li:first-child{border-top:0}
+.acts .when{color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.acts .who{font-weight:700}
+.status{font-weight:700}
+
+.outs{list-style:none;margin:6px 0 0;padding:0}
+.out{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.outs .out:first-child{border-top:0}
+.out .oname{font-weight:700}
+.out .oval{font-weight:700;font-size:1.15rem;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.out .ou{font-weight:400;font-size:.88rem;color:var(--ink-2)}
+.out .ometa{grid-column:1/-1;color:var(--ink-2);font-size:.88rem}
+.chg.good{color:var(--fill);font-weight:700}
+.chg.bad{color:var(--late);font-weight:700}
+.spark{grid-column:1/-1;display:block;width:100%;height:28px;color:var(--ink-2)}
+.olog{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.olog input{width:7.5em}
+.nudge{margin:-10px 0 16px;color:var(--late);font-weight:700}
+.mtrow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr);gap:0 10px;padding:12px 0 0;border-top:1px solid var(--line)}
+.mtrow:first-child{border-top:0;padding-top:0}
+.mtrow .field{margin-bottom:10px}
+.mtrow .wide{grid-column:1/-1}
+.mtrow .mtfoot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.subtle{color:var(--ink-2);font-size:.88rem}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <h1 class="brand">Life board</h1>
+    <nav class="tabs" aria-label="Views">
+      <a href="#board">Board</a>
+      <a href="#matrix">Matrix<span class="badge" id="inbox-badge" hidden></span></a>
+      <a href="#review">Review</a>
+      <a href="#settings">Settings</a>
+    </nav>
+  </div>
+</header>
+<p id="note" class="note" role="status" aria-live="polite"></p>
+<main>
+  <section data-view="board" aria-label="Board">
+    <div id="b-weeknav"></div>
+    <div class="board">
+      <div>
+        <div class="dial" id="dial-wrap">
+          <div id="dial"></div>
+          <button id="goal-disc" class="disc" type="button" aria-pressed="true" aria-label="Your goal"></button>
+        </div>
+        <ul class="legend" id="legend"></ul>
+        <p class="key">Each slice fills as you hit its weekly target, and turns gold when you do. The dotted line marks where you need to be by today.</p>
+      </div>
+      <aside class="panel" id="panel"></aside>
+    </div>
+  </section>
+
+  <section data-view="matrix" aria-label="Matrix" hidden>
+    <div class="inbox" id="inbox">
+      <h2>Inbox</h2>
+      <p class="hint" style="margin:0">Things you captured from WhatsApp, Claude, Muse or the share menu. Sort each one into the matrix.</p>
+      <form class="capture" id="capform" autocomplete="off">
+        <label class="sr" for="cap-text" hidden>Capture</label>
+        <input id="cap-text" type="text" maxlength="200" placeholder="Capture something">
+        <button class="btn quiet" type="submit" id="cap-add">Capture</button>
+      </form>
+      <ul class="tlist" id="inbox-list"></ul>
+    </div>
+    <form id="addform" class="addform" autocomplete="off">
+      <label class="field grow"><span class="flabel">Task</span><input id="nt-title" type="text" maxlength="200" placeholder="What needs doing?"></label>
+      <label class="field"><span class="flabel">Area</span><select id="nt-area"></select></label>
+      <label class="field"><span class="flabel">Due</span><input id="nt-due" type="date"></label>
+      <div class="actions">
+        <label class="check"><input id="nt-imp" type="checkbox"> Important: it moves the goal or one of the nine areas</label>
+        <button class="btn" type="submit" id="nt-add">Add task</button>
+      </div>
+    </form>
+    <div class="mxbar">
+      <p class="hint">A task counts as urgent when it’s due within 3 days. Override that on the task if it’s wrong.</p>
+      <label class="check"><input type="checkbox" id="showdone"> Show done</label>
+    </div>
+    <div class="mx">
+      <span></span><span class="ax ax-top">Urgent</span><span class="ax ax-top">Not urgent</span>
+      <span class="ax ax-side">Important</span>
+      <div class="q q-do" id="q-do"><h3>Do now <span class="n"></span></h3><p class="qsub">Important and due within 3 days.</p><ul class="tlist"></ul></div>
+      <div class="q q-schedule" id="q-schedule"><h3>Schedule <span class="n"></span></h3><p class="qsub">Important, not due yet. Give each one a slot in your calendar.</p><ul class="tlist"></ul></div>
+      <span class="ax ax-side">Not important</span>
+      <div class="q q-batch" id="q-batch"><h3>Batch or hand off <span class="n"></span></h3><p class="qsub">Due soon, but doesn’t move the goal. Clear these in one admin block.</p><ul class="tlist"></ul></div>
+      <div class="q q-drop" id="q-drop"><h3>Drop or park <span class="n"></span></h3><p class="qsub">Neither. Delete it, or leave it here and stop carrying it in your head.</p><ul class="tlist"></ul></div>
+    </div>
+  </section>
+
+  <section data-view="review" aria-label="Weekly review" hidden>
+    <div id="r-weeknav"></div>
+    <div class="review">
+      <div>
+        <h2 class="sh">Last four weeks</h2>
+        <p id="r-sum" class="hint"></p>
+        <div class="score-wrap"><table class="score" id="score"></table></div>
+      </div>
+      <div class="panel">
+        <h2 class="sh">Weekly review</h2>
+        <p class="hint">Twenty minutes, once a week. Score the week, name what got in the way, and set next week’s three.</p>
+        <label class="field"><span class="flabel">What moved forward?</span><textarea id="rv-moved" rows="3"></textarea></label>
+        <label class="field"><span class="flabel">What slipped, and what got in the way?</span><textarea id="rv-slipped" rows="3"></textarea></label>
+        <label class="field"><span class="flabel">Next week’s three important, not urgent tasks, one per line</span><textarea id="rv-next" rows="3"></textarea></label>
+        <label class="check"><input type="checkbox" id="rv-add" checked> Add them to Schedule</label>
+        <div class="row"><button class="btn" type="button" id="rv-save">Save review</button><span id="rv-status" class="hint" role="status" style="margin:0"></span></div>
+        <div id="rv-past" style="margin-top:18px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-view="settings" aria-label="Settings" hidden>
+    <div class="settings">
+      <div class="panel">
+        <h2 class="sh">Demo board</h2>
+        <p class="hint">Made-up data, kept in this browser only. Tick days, add tasks and write a review: nothing reaches your real board.</p>
+        <div class="row" style="margin-top:0"><button class="btn quiet" type="button" id="demo-reset">Start over</button></div>
+      </div>
+      <div class="panel" hidden>
+        <h2 class="sh">Connection</h2>
+        <p class="hint">Your board lives on your own Cloudflare server. The setup script printed its address and API key.</p>
+        <form id="connform" autocomplete="off">
+          <label class="field"><span class="flabel">Board address</span><input id="cf-url" type="url" placeholder="https://life-board.yourname.workers.dev" spellcheck="false"></label>
+          <label class="field"><span class="flabel">API key</span><input id="cf-key" type="password" spellcheck="false" autocomplete="off"></label>
+          <div class="row" style="margin-top:0"><button class="btn" type="submit">Connect</button><span id="cf-status" class="hint status" role="status" style="margin:0"></span></div>
+        </form>
+      </div>
+      <div class="panel">
+        <h2 class="sh">Feel</h2>
+        <p class="hint">Soft sounds and taps when you tick a day, finish a task or fill an area. Each tick in a week plays the next note up.</p>
+        <label class="check"><input type="checkbox" id="fx-sound"> Sounds</label>
+        <label class="check"><input type="checkbox" id="fx-haptics"> Haptics</label>
+      </div>
+      <div class="panel" id="hc-panel" hidden>
+        <h2 class="sh">Health Connect</h2>
+        <p class="hint">Ticks areas from your watch and scale: a workout of 20 minutes or more ticks the workout area, a weigh-in ticks the weigh-in area and records the reading in the Weight outcome. Untick by hand if a day doesn’t count.</p>
+        <p id="hc-status" class="status"></p>
+        <label class="field"><span class="flabel">A workout ticks</span><select id="hc-exercise"></select></label>
+        <label class="field"><span class="flabel">A weigh-in ticks</span><select id="hc-weight"></select></label>
+        <div class="row"><button class="btn" type="button" id="hc-connect">Connect Health Connect</button><button class="btn quiet" type="button" id="hc-sync">Check now</button></div>
+      </div>
+      <div class="panel" id="nudge-panel" hidden>
+        <h2 class="sh">Evening nudge</h2>
+        <p class="hint">One check each evening. If an area still needs today, because you missed it yesterday on an every-day habit (never miss twice) or because the week now needs every remaining day, the phone tells you and gives you a button to tick it. When you’re on track it stays silent.</p>
+        <label class="check"><input type="checkbox" id="nd-on"> Nudge me in the evening</label>
+        <label class="field" style="margin:12px 0 0"><span class="flabel">At</span><input type="time" id="nd-time" value="20:00" style="max-width:9em"></label>
+        <p id="nd-status" class="hint status" style="margin:10px 0 0"></p>
+        <div class="row"><button class="btn quiet" type="button" id="nd-test">Check now</button></div>
+      </div>
+      <div class="panel" id="nfc-panel" hidden>
+        <h2 class="sh">NFC tags</h2>
+        <p class="hint">Stick a tag where the habit happens: on the scale, the desk, the gym bag. Tapping the phone on it ticks that area for today, with nothing to open. Any blank NTAG213 or NTAG215 sticker works.</p>
+        <label class="field"><span class="flabel">Area</span><select id="nfc-area"></select></label>
+        <div class="row" style="margin-top:0"><button class="btn" type="button" id="nfc-write">Write a tag</button><button class="btn quiet" type="button" id="nfc-cancel" hidden>Cancel</button></div>
+        <p id="nfc-status" class="hint status" style="margin:10px 0 0"></p>
+      </div>
+      <div class="panel" id="watch-panel" hidden>
+        <h2 class="sh">Pixel Watch</h2>
+        <p class="hint">Install the Life board watch app, then add its tile. The tile lists the areas you haven’t ticked today, the ones behind pace first; tap one to tick it. The watch gets the board address and key from this phone.</p>
+        <p id="w-status" class="hint status" style="margin:0"></p>
+        <div class="row"><button class="btn quiet" type="button" id="w-send">Send settings to the watch</button></div>
+      </div>
+      <div class="panel">
+        <h2 class="sh">Outcomes</h2>
+        <p class="hint">The numbers the habits should move. A reading keeps the latest value for the day (weight); a count adds up over the 12 weeks (interviews booked).</p>
+        <div id="mt-list"></div>
+        <form id="mt-add" class="row" style="margin-top:8px" autocomplete="off">
+          <input type="text" id="mt-name" maxlength="40" placeholder="New outcome, e.g. Applications sent" style="flex:1 1 220px;width:auto">
+          <select id="mt-kind" style="width:auto"><option value="count">Count</option><option value="level">Reading</option></select>
+          <button class="btn quiet" type="submit">Add</button>
+        </form>
+      </div>
+      <div class="panel" hidden>
+        <h2 class="sh">Share progress</h2>
+        <p class="hint">A read-only page with your goal, the dial, the last four weeks and your outcomes. No tasks, inbox or notes. Send it to whoever keeps you accountable, or link it from Meta Manv.</p>
+        <div class="copyrow"><code id="share-url">Connect your board to see this.</code><button class="btn quiet" type="button" data-copy="share-url">Copy</button></div>
+        <p class="hint" style="margin:10px 0 0">Anyone with this link can see the page. To cut off old links, delete SHARE_TOKEN from life-board-credentials.json and run npm run setup again.</p>
+      </div>
+      <div class="panel" hidden>
+        <h2 class="sh">Agents</h2>
+        <p class="hint">In Claude or Muse, add a custom connector with this address and sign in with your board password.</p>
+        <div class="copyrow"><code id="mcp-url"></code><button class="btn quiet" type="button" data-copy="mcp-url">Copy</button></div>
+        <p class="hint" style="margin:14px 0 6px">If an agent asks for an API description instead, give it this and the API key:</p>
+        <div class="copyrow"><code id="openapi-url"></code><button class="btn quiet" type="button" data-copy="openapi-url">Copy</button></div>
+      </div>
+      <div class="panel" hidden>
+        <h2 class="sh">Google Calendar</h2>
+        <p class="hint">Shows every task with a due date as an all-day event, labelled Do now, Schedule or Overdue, so you can see what’s next in your calendar. In Google Calendar on the web: Other calendars → + → From URL, paste this, Add calendar. Google refreshes it every few hours, so a change here can take a while to appear there.</p>
+        <div class="copyrow"><code id="cal-url">Connect your board to see this.</code><button class="btn quiet" type="button" data-copy="cal-url">Copy</button></div>
+        <p class="hint" style="margin:10px 0 0">This address shows your tasks to anyone who has it. Don’t share it.</p>
+      </div>
+      <div class="panel">
+        <h2 class="sh">Recent changes</h2>
+        <p class="hint">Who changed what, including Claude, Muse, Home Assistant and Health Connect.</p>
+        <ul class="acts" id="acts"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="demo-api.js"></script>
+<script>
+(function(){
+'use strict';
+
+const N_DEFAULT = 9;
+const URGENT_DAYS = 3;
+const WEEKDAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const SVGNS = 'http://www.w3.org/2000/svg';
+const VIEWS = ['board','matrix','review','settings'];
+const CFG_KEY = 'lifeboard.cfg';
+const CACHE_KEY = 'lifeboard.cache.v2';
+const NATIVE = window.LifeBoardNative || null;
+/* Feel: soft synthesised sounds, haptics through the app, and small celebrations. Sounds and haptics can be
+   switched off in Settings; motion follows the phone's reduced-motion setting. */
+const FX_KEY = 'lifeboard.fx';
+const FX = {
+  pref: Object.assign({ sound: true, haptics: true }, (() => { try { return JSON.parse(localStorage.getItem(FX_KEY)) || {}; } catch (e) { return {}; } })()),
+  save(){ try { localStorage.setItem(FX_KEY, JSON.stringify(this.pref)); } catch (e) {} },
+  calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  ctx: null,
+  ac(){ if (!this.pref.sound) return null; try { this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { return null; } return this.ctx; },
+  tone(t, f, dur, vol, type, f2){
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur * 0.7);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+  },
+  buzz(kind){ if (!this.pref.haptics) return; if (NATIVE && NATIVE.haptic) { try { NATIVE.haptic(kind); } catch (e) {} } else if (navigator.vibrate) { try { navigator.vibrate(kind === 3 ? [6, 30, 10, 30, 18] : kind === 2 ? [8, 40, 8] : 10); } catch (e) {} } },
+  // Each tick of the week climbs a step of a major scale, so the week sounds like it's going somewhere.
+  tick(n){ this.buzz(1); const c = this.ac(); if (!c) return; const sc = [523, 587, 659, 698, 784, 880, 988, 1047], t = c.currentTime, f = sc[Math.max(0, Math.min(sc.length - 1, n - 1))]; this.tone(t, f * 0.75, 0.09, 0.07, 'sine', f); this.tone(t + 0.01, f * 2, 0.06, 0.012, 'triangle'); },
+  untick(){ this.buzz(0); const c = this.ac(); if (!c) return; this.tone(c.currentTime, 420, 0.1, 0.05, 'sine', 300); },
+  met(){ this.buzz(3); const c = this.ac(); if (!c) return; const t = c.currentTime; [784, 988, 1175, 1568].forEach((f, i) => this.tone(t + i * 0.07, f, 0.35, 0.035, 'triangle')); },
+  done(){ this.buzz(1); const c = this.ac(); if (!c) return; const t = c.currentTime; this.tone(t, 660, 0.08, 0.05, 'sine', 990); this.tone(t + 0.07, 1320, 0.12, 0.02, 'triangle'); },
+  party(){ this.buzz(3); const c = this.ac(); if (c){ const t = c.currentTime; [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => this.tone(t + i * 0.06, f, 0.5, 0.03, i % 2 ? 'triangle' : 'sine')); } this.confetti(); },
+  cheer(text, ms){
+    document.querySelector('.cheer-pill')?.remove();
+    const el = document.createElement('div'); el.className = 'cheer-pill'; el.setAttribute('role', 'status'); el.textContent = text; document.body.append(el);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, ms || 2600);
+  },
+  confetti(){
+    if (this.calm) return;
+    const box = document.createElement('div'); box.className = 'confetti';
+    const cs = getComputedStyle(document.documentElement), cols = ['--fill', '--gilt', '--focus', '--late', '--ink-2'].map(v => cs.getPropertyValue(v).trim());
+    for (let i = 0; i < 70; i++){
+      const p = document.createElement('i');
+      p.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % cols.length]};--x:${(Math.random() - .5) * 220}px;--r:${(Math.random() - .5) * 1080}deg;--d:${1.6 + Math.random() * 1.2}s;--w:${Math.random() * .35}s;border-radius:${i % 3 ? 2 : 50}%`;
+      box.append(p);
+    }
+    document.body.append(box); setTimeout(() => box.remove(), 3400);
+  }
+};
+const CHEERS = ['Nice one', 'Lovely', 'That’s the way', 'Ticked', 'Good stuff', 'Another one', 'Keep rolling'];
+
+const SOURCE = NATIVE ? 'android' : 'web';
+
+const $ = (sel, root) => (root || document).querySelector(sel);
+
+/* ---------- element helpers (text always goes in as text) ---------- */
+function h(tag, props, ...kids){
+  const n = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)){
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k === 'value') n.value = v;
+    else if (k === 'checked') n.checked = !!v;
+    else if (k.slice(0,2) === 'on' && typeof v === 'function') n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const c of kids.flat()){
+    if (c == null || c === false) continue;
+    n.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return n;
+}
+function s(tag, attrs){
+  const n = document.createElementNS(SVGNS, tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) if (v != null) n.setAttribute(k, String(v));
+  return n;
+}
+
+/* ---------- dates ---------- */
+const MS_DAY = 86400000;
+const pad = n => String(n).padStart(2, '0');
+function ymd(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function validYmd(v){ return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v); }
+function parseYmd(v){ const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d); }
+function utc(d){ return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); }
+function dayDiff(a, b){ return Math.round((utc(b) - utc(a)) / MS_DAY); }
+function today(){
+  // The server's calendar (UK time) is the board's calendar, wherever the phone is.
+  if (state.serverToday){
+    const base = parseYmd(state.serverToday);
+    const drift = Math.floor((Date.now() - state.loadedAt) / MS_DAY);
+    return drift > 0 ? addDays(base, drift) : base;
+  }
+  const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+}
+function addDays(d, n){ const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
+function monday(d){ return addDays(d, -((d.getDay() + 6) % 7)); }
+function fmt(d, opts){ return d.toLocaleDateString('en-GB', opts || { day: 'numeric', month: 'short' }); }
+function weekDays(mon){ return Array.from({ length: 7 }, (_, i) => addDays(mon, i)); }
+function weekLabel(mon){ return fmt(mon) + ' – ' + fmt(addDays(mon, 6)); }
+function timeAgo(iso){
+  const t = Date.parse(iso); if (!t) return '';
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const hrs = Math.round(m / 60);
+  if (hrs < 24) return hrs + ' h ago';
+  return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+/* ---------- state ---------- */
+const state = {
+  goal: { text: '', by: '', why: '' },
+  areas: [],             // {id,name,measure,target,next,auto,log:{day:1}}
+  tasks: [], reviews: {}, activity: [], metrics: [],
+  serverToday: '', loadedAt: 0,
+  view: 'board', sel: 'goal', weekOffset: 0, showDone: false,
+  loaded: false, note: '', noteBad: false, introDone: false
+};
+
+function fromServer(d){
+  state.goal = d.goal || { text: '', by: '', why: '' };
+  state.areas = (d.areas || []).map(a => {
+    const log = {}; for (const day of a.ticks || []) log[day] = 1;
+    return { id: a.id, name: a.name || '', measure: a.measure || '', target: a.target || 3, next: a.next || '', auto: a.auto || '', log };
+  });
+  state.tasks = (d.tasks || []).map(t => ({ ...t }));
+  state.reviews = {}; for (const r of d.reviews || []) state.reviews[r.week] = r;
+  state.activity = d.activity || [];
+  state.metrics = d.metrics || [];
+  state.serverToday = d.today || '';
+  state.loadedAt = Date.now();
+  state.loaded = true;
+}
+
+/* ---------- connection ---------- */
+function defaultUrl(){ return /^https?:$/.test(location.protocol) && !/appassets\.androidplatform\.net$/.test(location.host) ? location.origin : ''; }
+function loadCfg(){
+  let c = null;
+  try { c = NATIVE ? JSON.parse(NATIVE.getConfig() || 'null') : JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch (e) {}
+  return { url: (c && c.url) || defaultUrl(), key: (c && c.key) || '' };
+}
+function saveCfg(c){
+  if (NATIVE) NATIVE.setConfig(c.url, c.key);
+  else try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (e) {}
+}
+let cfg = { url: 'demo', key: 'demo' };
+const configured = () => !!(cfg.url && cfg.key);
+
+class ApiError extends Error { constructor(status, msg){ super(msg); this.status = status; } }
+async function api(method, path, body){
+  try { return await window.LifeBoardDemo.call(method, path, body, SOURCE); }
+  catch (e) { throw new ApiError(e.status || 500, e.message || 'Something went wrong.'); }
+}
+
+function setNote(text, bad){ state.note = text || ''; state.noteBad = !!bad; const n = $('#note'); n.textContent = state.note; n.classList.toggle('bad', state.noteBad); }
+function failed(e){
+  if (e && e.status === 401) setNote('The API key was refused. Check it in Settings.', true);
+  else if (e && e.status === 0) setNote('Couldn’t reach your board. Changes didn’t save; try again when you’re online.', true);
+  else setNote((e && e.message) || 'Something went wrong.', true);
+}
+
+let loading = null;
+async function load(opts){
+  if (!configured()){ state.loaded = false; render(); return; }
+  if (loading) return loading;
+  loading = (async () => {
+    try {
+      const d = await api('GET', '/api/state');
+      fromServer(d);
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), d })); } catch (e) {}
+      if (state.noteBad || (opts && opts.clearNote)) setNote('');
+      pushNative();
+    } catch (e) {
+      if (!state.loaded) restoreCache();
+      if (e.status === 0 && state.loaded) setNote('Offline. Showing your board as of ' + cacheAge() + '.', true);
+      else failed(e);
+    } finally { loading = null; render(); }
+  })();
+  return loading;
+}
+function restoreCache(){
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if (c && c.d){ fromServer(c.d); state.loadedAt = c.at; }
+  } catch (e) {}
+}
+function cacheAge(){ try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); return c ? timeAgo(new Date(c.at).toISOString()) : 'earlier'; } catch (e) { return 'earlier'; } }
+
+/* ---------- derived ---------- */
+function viewedMonday(){ return addDays(monday(today()), 7 * state.weekOffset); }
+function hits(a, mon){ let n = 0; for (const d of weekDays(mon)) if (a.log[ymd(d)]) n++; return n; }
+function expectedBy(a, mon){
+  const t = today(), m0 = monday(t);
+  if (utc(mon) < utc(m0)) return a.target;
+  if (utc(mon) > utc(m0)) return 0;
+  return a.target * (((t.getDay() + 6) % 7) + 1) / 7;
+}
+function isBehind(a, mon){ return hits(a, mon) < Math.floor(expectedBy(a, mon) + 1e-9); }
+function isUrgent(t){
+  if (t.urgent === true) return true;
+  if (t.urgent === false) return false;
+  return !!t.due && dayDiff(today(), parseYmd(t.due)) <= URGENT_DAYS;
+}
+function quadrant(t){ if (t.inbox) return 'inbox'; const u = isUrgent(t); return t.important ? (u ? 'do' : 'schedule') : (u ? 'batch' : 'drop'); }
+function dueText(t){
+  if (!t.due) return 'No date';
+  const n = dayDiff(today(), parseYmd(t.due));
+  if (n < -1) return 'Overdue by ' + (-n) + ' days';
+  if (n === -1) return 'Overdue by 1 day';
+  if (n === 0) return 'Due today';
+  if (n === 1) return 'Due tomorrow';
+  return 'Due ' + fmt(parseYmd(t.due), { weekday: 'short', day: 'numeric', month: 'short' });
+}
+function areaById(id){ return state.areas.find(a => a.id === id) || null; }
+function sortTasks(list){
+  return list.slice().sort((x, y) => {
+    if (x.done !== y.done) return x.done ? 1 : -1;
+    if (x.due && y.due && x.due !== y.due) return x.due < y.due ? -1 : 1;
+    if (!!x.due !== !!y.due) return x.due ? -1 : 1;
+    return (x.created_at || '') < (y.created_at || '') ? -1 : 1;
+  });
+}
+function canEdit(){ return state.loaded && configured(); }
+const isoDay = d => ((d.getDay() + 6) % 7) + 1;
+// The same rule the server uses for the evening nudge: only today matters, and only when it would make a difference.
+function nudgeFor(a){
+  const t = today(), mon = monday(t), n = hits(a, mon);
+  if (n >= a.target || a.log[ymd(t)]) return null;
+  const daysLeft = 8 - isoDay(t), needed = a.target - n;
+  if (a.target === 7 && !a.log[ymd(addDays(t, -1))]) return 'second_miss';
+  if (needed === daysLeft) return 'must_today';
+  if (isBehind(a, mon)) return 'behind';
+  return null;
+}
+const NUDGE_TEXT = {
+  second_miss: 'Yesterday slipped by. Today’s a good day to pick it back up.',
+  must_today: 'Every day left this week counts now. Today’s a great place to start.'
+};
+function areaStatus(a, mon){
+  const n = hits(a, mon), met = n >= a.target;
+  const late = !met && (state.weekOffset === 0 ? isBehind(a, mon) : true);
+  return { n, met, late, text: n + ' of ' + a.target + (met ? ', done' : late ? ', behind' : '') };
+}
+
+/* ---------- writes ---------- */
+const timers = new Map();
+function debounced(key, fn, ms){
+  clearTimeout(timers.get(key));
+  timers.set(key, setTimeout(() => { timers.delete(key); fn(); }, ms || 700));
+}
+function pending(){ return timers.size > 0 || inflight > 0; }
+let inflight = 0;
+async function send(method, path, body){
+  inflight++;
+  try { const r = await api(method, path, body); if (state.noteBad) setNote(''); return r; }
+  catch (e) { failed(e); throw e; }
+  finally { inflight--; }
+}
+
+function patchGoal(field, value){
+  state.goal[field] = value;
+  debounced('goal', () => send('PUT', '/api/goal', { text: state.goal.text, by: state.goal.by, why: state.goal.why }).catch(() => {}));
+}
+function patchArea(i, field, value){
+  const a = state.areas[i]; a[field] = value;
+  debounced('area:' + a.id + ':' + field, () => send('PATCH', '/api/areas/' + encodeURIComponent(a.id), { [field]: a[field] }).then(pushNative).catch(() => {}));
+}
+async function toggleDay(i, key){
+  if (!canEdit()) return;
+  const a = state.areas[i], was = !!a.log[key];
+  const mon = viewedMonday(), metBefore = hits(a, mon) >= a.target;
+  if (was) delete a.log[key]; else a.log[key] = 1;
+  state.just = was ? null : { area: i, key };
+  const n = hits(a, mon), metNow = n >= a.target;
+  state.justMet = !was && metNow && !metBefore ? i : null;
+  renderBoard(); pushNative();
+  if (was) FX.untick();
+  else if (state.justMet != null){
+    const all = state.areas.length && state.areas.every(x => hits(x, mon) >= x.target);
+    const wk = 'lifeboard.party.' + ymd(mon);
+    if (all && state.weekOffset === 0 && !localStorage.getItem(wk)){ try { localStorage.setItem(wk, '1'); } catch (e) {} FX.party(); FX.cheer('All nine areas done this week. What a week ✦', 4200); document.querySelector('#goal-disc')?.classList.add('cheer'); }
+    else { FX.met(); FX.cheer((a.name || 'That area') + ': done for the week ✦'); }
+  } else { FX.tick(n); if (Math.random() < 0.35) FX.cheer(CHEERS[Math.floor(Math.random() * CHEERS.length)], 1400); }
+  setTimeout(() => { state.just = null; state.justMet = null; document.querySelector('#goal-disc')?.classList.remove('cheer'); }, 900);
+  try { await send('POST', '/api/ticks', { area: a.id, day: key, on: !was }); }
+  catch (e) { if (was) a.log[key] = 1; else delete a.log[key]; renderBoard(); pushNative(); }
+}
+function upsertTask(t){
+  const i = state.tasks.findIndex(x => x.id === t.id);
+  if (i >= 0) state.tasks[i] = t; else state.tasks.push(t);
+}
+async function saveTask(t, patch){
+  const before = { ...t };
+  upsertTask({ ...t, ...patch, inbox: (patch.important !== undefined || patch.urgent !== undefined || patch.area !== undefined || patch.due !== undefined) ? false : (patch.inbox !== undefined ? patch.inbox : t.inbox) });
+  render(); pushNative();
+  try { upsertTask(await send('PATCH', '/api/tasks/' + encodeURIComponent(t.id), patch)); }
+  catch (e) { upsertTask(before); }
+  render(); pushNative();
+}
+async function deleteTask(id){
+  const before = state.tasks.slice();
+  state.tasks = state.tasks.filter(x => x.id !== id); render(); pushNative();
+  try { await send('DELETE', '/api/tasks/' + encodeURIComponent(id)); }
+  catch (e) { state.tasks = before; render(); }
+}
+async function addTask(fields){
+  try { upsertTask(await send('POST', '/api/tasks', fields)); render(); pushNative(); return true; }
+  catch (e) { return false; }
+}
+
+/* ---------- native bridge (Android widget, shortcuts, Health Connect) ---------- */
+function summaryForNative(){
+  const mon = monday(today());
+  return {
+    today: ymd(today()),
+    goal: state.goal,
+    areas: state.areas.map(a => { const st = areaStatus(a, mon); return { id: a.id, name: a.name || 'Unnamed area', hits: st.n, target: a.target, met: st.met, behind: st.late, ticked_today: !!a.log[ymd(today())], ticked_yesterday: !!a.log[ymd(addDays(today(), -1))], nudge: nudgeFor(a), auto: a.auto }; }),
+    do_now: sortTasks(state.tasks.filter(t => !t.done && quadrant(t) === 'do')).map(t => ({ id: t.id, title: t.title, due: t.due })),
+    inbox: state.tasks.filter(t => !t.done && t.inbox).length
+  };
+}
+function pushNative(){
+  if (!NATIVE || !state.loaded) return;
+  try { NATIVE.onState(JSON.stringify(summaryForNative())); } catch (e) {}
+}
+// Native calls these back.
+window.lifeBoard = {
+  refresh: () => load(),
+  configChanged: () => { cfg = loadCfg(); links = null; load({ clearNote: true }); },
+  healthResult: (json) => {
+    let r = {}; try { r = JSON.parse(json); } catch (e) {}
+    if (r.message) setNote(r.message, !!r.error);
+    renderSettings();
+    if (r.ticked) load();
+  },
+  show: (view) => { location.hash = '#' + view; },
+  nfcResult: (json) => {
+    let r = {}; try { r = JSON.parse(json); } catch (e) {}
+    nfcWaiting = !!r.waiting;
+    $('#nfc-status').textContent = r.message || '';
+    $('#nfc-cancel').hidden = !nfcWaiting;
+    $('#nfc-write').disabled = nfcWaiting || !canEdit();
+  },
+  watchResult: (json) => {
+    let r = {}; try { r = JSON.parse(json); } catch (e) {}
+    watchMsg = r.message || ''; $('#w-status').textContent = watchMsg;
+  },
+  nudgeResult: (json) => {
+    let r = {}; try { r = JSON.parse(json); } catch (e) {}
+    $('#nd-status').textContent = r.message || '';
+    if (r.ticked) load();
+  }
+};
+let nfcWaiting = false, watchMsg = '';
+
+/* ---------- render: shared ---------- */
+function render(){
+  for (const sec of document.querySelectorAll('[data-view]')) sec.hidden = sec.dataset.view !== state.view;
+  for (const a of document.querySelectorAll('.tabs a')){
+    if (a.getAttribute('href') === '#' + state.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  const ib = state.tasks.filter(t => !t.done && t.inbox).length;
+  const badge = $('#inbox-badge'); badge.hidden = !ib; badge.textContent = String(ib);
+  if (!configured() && state.view !== 'settings'){ setNote('Connect your board in Settings to get started.'); }
+  if (state.view === 'board') renderBoard();
+  else if (state.view === 'matrix') renderMatrix();
+  else if (state.view === 'review') renderReview();
+  else renderSettings();
+}
+function weekNav(){
+  const mon = viewedMonday();
+  return h('div', { class: 'weeknav' },
+    h('button', { class: 'arrow', type: 'button', 'aria-label': 'Previous week', onclick: () => { state.weekOffset--; render(); } }, '‹'),
+    h('span', { class: 'weeklabel' }, (state.weekOffset === 0 ? 'This week, ' : 'Week of ') + weekLabel(mon)),
+    h('button', { class: 'arrow', type: 'button', 'aria-label': 'Next week', disabled: state.weekOffset >= 0, onclick: () => { state.weekOffset++; render(); } }, '›'),
+    state.weekOffset < 0 ? h('button', { class: 'link', type: 'button', onclick: () => { state.weekOffset = 0; render(); } }, 'Back to this week') : null
+  );
+}
+function field(label, control){ return h('label', { class: 'field' }, h('span', { class: 'flabel' }, label), control); }
+function focusKeyOf(el){ return el && el.dataset ? el.dataset.fkey || null : null; }
+function restoreFocus(root, key){
+  if (!key) return;
+  const t = root.querySelector('[data-fkey="' + CSS.escape(key) + '"]');
+  if (t) t.focus();
+}
+function isTyping(root){
+  const ae = document.activeElement;
+  return !!(ae && (!root || root.contains(ae)) && ae.matches('input[type=text],input[type=date],input[type=url],input[type=password],textarea,select'));
+}
+
+function taskItem(t, compact){
+  const area = areaById(t.area);
+  const n = t.due ? dayDiff(today(), parseYmd(t.due)) : null;
+  const meta = [area && area.name ? area.name : null, dueText(t), t.source && !['web','android','app','api','claude.ai'].includes(t.source) ? 'from ' + t.source : null].filter(Boolean).join(', ');
+  return h('li', { class: 'task' + (t.done ? ' done' : '') + (n != null && n < 0 && !t.done ? ' overdue' : '') },
+    h('input', { type: 'checkbox', checked: t.done, disabled: !canEdit(), 'data-fkey': 'chk-' + t.id,
+      'aria-label': 'Done: ' + t.title,
+      onchange: e => { const li = e.target.closest('.task'), on = e.target.checked;
+        if (on){ FX.done(); if (!FX.calm && li){ li.classList.add('leaving'); setTimeout(() => saveTask(t, { done: true }), 330); return; } }
+        saveTask(t, { done: on }); } }),
+    h('div', null, h('span', { class: 'ttitle' }, t.title), h('span', { class: 'tmeta' }, meta)),
+    compact ? null : h('div', { class: 'tact' },
+      h('button', { type: 'button', class: 'chip' + (t.important ? ' on' : ''), 'aria-pressed': t.important ? 'true' : 'false', disabled: !canEdit(), 'data-fkey': 'imp-' + t.id,
+        onclick: () => saveTask(t, { important: !t.important }) }, 'Important'),
+      h('button', { type: 'button', class: 'chip' + (t.urgent != null ? ' on' : ''), disabled: !canEdit(), 'data-fkey': 'urg-' + t.id,
+        title: 'Switch between urgency by due date, always urgent, and never urgent',
+        onclick: () => saveTask(t, { urgent: t.urgent == null ? true : t.urgent === true ? false : null }) },
+        t.urgent == null ? 'Urgency by date' : t.urgent ? 'Set urgent' : 'Set not urgent'),
+      h('button', { type: 'button', class: 'chip', disabled: !canEdit(), onclick: () => deleteTask(t.id) }, 'Remove')
+    )
+  );
+}
+
+/* ---------- board ---------- */
+function polar(cx, cy, r, deg){ const a = (deg - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+function sector(cx, cy, r1, r2, a0, a1){
+  const [x0, y0] = polar(cx, cy, r2, a0), [x1, y1] = polar(cx, cy, r2, a1);
+  const [x2, y2] = polar(cx, cy, r1, a1), [x3, y3] = polar(cx, cy, r1, a0);
+  const lg = a1 - a0 > 180 ? 1 : 0;
+  return 'M' + x0 + ' ' + y0 + ' A' + r2 + ' ' + r2 + ' 0 ' + lg + ' 1 ' + x1 + ' ' + y1 +
+         ' L' + x2 + ' ' + y2 + ' A' + r1 + ' ' + r1 + ' 0 ' + lg + ' 0 ' + x3 + ' ' + y3 + ' Z';
+}
+function arcPath(cx, cy, r, a0, a1){
+  const [x0, y0] = polar(cx, cy, r, a0), [x1, y1] = polar(cx, cy, r, a1);
+  return 'M' + x0 + ' ' + y0 + ' A' + r + ' ' + r + ' 0 0 1 ' + x1 + ' ' + y1;
+}
+function shortName(n){ return n.length > 18 ? n.slice(0, 17) + '…' : n; }
+function selectArea(i){
+  state.sel = i;
+  renderBoard();
+  if (window.matchMedia('(max-width:900px)').matches) $('#panel').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function renderDial(){
+  const host = $('#dial');
+  const C = 400, R1 = 132, R2 = 250, RL = 270, GAP = 1.4;
+  const areas = state.areas.length ? state.areas : Array.from({ length: N_DEFAULT }, (_, i) => ({ id: 'x' + i, name: '', target: 3, log: {} }));
+  const STEP = 360 / areas.length;
+  const mon = viewedMonday();
+  const svg = s('svg', { viewBox: '0 0 800 800', role: 'group', 'aria-label': 'Areas around your goal' });
+  if (!state.introDone && state.loaded){ svg.setAttribute('class', 'intro'); state.introDone = true; }
+  const legendItems = [];
+  areas.forEach((a, i) => {
+    const a0 = i * STEP + GAP, a1 = (i + 1) * STEP - GAP, mid = i * STEP + STEP / 2;
+    const st = areaStatus(a, mon);
+    const pct = Math.min(1, st.n / a.target);
+    const name = a.name || (state.loaded ? 'Unnamed area' : '');
+    const g = s('g', { class: 'wedge' + (state.sel === i ? ' sel' : '') + (st.met ? ' met' : '') + (state.justMet === i ? ' justmet' : ''), tabindex: state.loaded ? '0' : '-1', role: 'button',
+      'aria-pressed': state.sel === i ? 'true' : 'false', 'aria-label': name + ': ' + st.text + ' this week' });
+    g.append(s('path', { class: 'track', d: sector(C, C, R1, R2, a0, a1) }));
+    if (pct > 0) g.append(s('path', { class: 'fill' + (state.just && state.just.area === i ? ' grew' : ''), d: sector(C, C, R1, R1 + (R2 - R1) * pct, a0, a1) }));
+    if (state.weekOffset === 0 && !st.met && state.loaded){
+      const e = expectedBy(a, mon) / a.target;
+      if (e > 0 && e < 1) g.append(s('path', { class: 'pace', d: arcPath(C, C, R1 + (R2 - R1) * e, a0 + 3, a1 - 3) }));
+    }
+    if (state.loaded){
+      const [lx, ly] = polar(C, C, RL, mid);
+      const anchor = lx > C + 12 ? 'start' : lx < C - 12 ? 'end' : 'middle';
+      const vy = Math.cos(mid * Math.PI / 180);
+      const y1 = vy > 0.6 ? ly - 22 : vy < -0.6 ? ly + 20 : ly - 4;
+      const t1 = s('text', { x: lx, y: y1, 'text-anchor': anchor, class: 'lbl' }); t1.textContent = shortName(name);
+      const t2 = s('text', { x: lx, y: y1 + 23, 'text-anchor': anchor, class: 'cnt' + (st.met ? ' met' : st.late ? ' late' : '') }); t2.textContent = st.text;
+      g.append(t1, t2);
+      g.addEventListener('click', () => selectArea(i));
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); renderDial.refocus = i; selectArea(i); } });
+      legendItems.push(h('li', null, h('button', { type: 'button', 'aria-pressed': state.sel === i ? 'true' : 'false', onclick: () => selectArea(i) },
+        h('span', { class: 'ln' }, name), h('span', { class: 'lc' + (st.late ? ' late' : st.met ? ' met' : '') }, st.n + '/' + a.target))));
+    }
+    svg.append(g);
+  });
+  host.replaceChildren(svg);
+  $('#legend').replaceChildren(...legendItems);
+  if (renderDial.refocus != null){
+    const w = svg.querySelectorAll('.wedge')[renderDial.refocus];
+    if (w) w.focus();
+    renderDial.refocus = null;
+  }
+}
+renderDial.refocus = null;
+function renderDisc(){
+  const b = $('#goal-disc'), g = state.goal;
+  const kids = [h('span', { class: 'gtext' + (g.text ? '' : ' empty') }, g.text || (state.loaded ? 'Set your goal' : configured() ? 'Loading…' : 'Not connected'))];
+  if (g.by){
+    const d = parseYmd(g.by), n = dayDiff(today(), d);
+    kids.push(h('span', { class: 'gby' }, n >= 0
+      ? n + (n === 1 ? ' day' : ' days') + ' left, by ' + fmt(d, { day: 'numeric', month: 'short', year: 'numeric' })
+      : 'Date passed: ' + fmt(d, { day: 'numeric', month: 'short', year: 'numeric' })));
+  }
+  b.replaceChildren(...kids);
+  b.setAttribute('aria-pressed', state.sel === 'goal' ? 'true' : 'false');
+}
+
+let panelFor = null;
+function renderPanel(){
+  const p = $('#panel');
+  const key = String(state.sel) + '|' + state.weekOffset + '|' + state.loaded + '|' + configured();
+  if (!(panelFor === key && isTyping(p))){
+    const fk = focusKeyOf(p.contains(document.activeElement) ? document.activeElement : null);
+    let body;
+    if (!configured()) body = h('div', null, h('h2', { class: 'ph' }, 'Connect your board'), h('p', { class: 'hint' }, 'Add your board’s address and API key in Settings.'), h('a', { class: 'btn', href: '#settings', style: 'display:inline-block;text-decoration:none' }, 'Open Settings'));
+    else if (!state.loaded) body = h('p', { class: 'hint' }, 'Loading your board…');
+    else if (state.sel === 'goal' || !state.areas[state.sel]) { state.sel = 'goal'; body = goalPanel(); }
+    else body = areaPanel(state.sel);
+    p.replaceChildren(body);
+    panelFor = key;
+    restoreFocus(p, fk);
+  } else if (typeof state.sel === 'number'){
+    updateDayButtons();
+  }
+  fillPanelLists();
+}
+function fillPanelLists(){
+  const oc = $('#outcomes');
+  if (oc && !isTyping(oc)){
+    const fk = focusKeyOf(oc.contains(document.activeElement) ? document.activeElement : null);
+    oc.replaceChildren(state.metrics.length
+      ? h('ul', { class: 'outs' }, state.metrics.map(outcomeItem))
+      : h('p', { class: 'empty' }, 'No outcomes yet. ', h('a', { href: '#settings', class: 'link' }, 'Add one in Settings')));
+    restoreFocus(oc, fk);
+  }
+  const dn = $('#donow');
+  if (dn){
+    const list = sortTasks(state.tasks.filter(t => !t.done && quadrant(t) === 'do'));
+    const sched = state.tasks.filter(t => !t.done && quadrant(t) === 'schedule').length;
+    const ib = state.tasks.filter(t => !t.done && t.inbox).length;
+    dn.replaceChildren(
+      list.length ? h('ul', { class: 'tlist' }, list.map(t => taskItem(t, true))) : h('p', { class: 'empty' }, 'Nothing urgent and important right now.'),
+      h('p', { class: 'hint', style: 'margin:10px 0 0' },
+        sched + (sched === 1 ? ' task' : ' tasks') + ' in Schedule' + (ib ? ', ' + ib + ' in the inbox' : '') + '. ',
+        h('a', { href: '#matrix', class: 'link' }, 'Open the matrix'))
+    );
+  }
+  const at = $('#atasks');
+  if (at && typeof state.sel === 'number' && state.areas[state.sel]){
+    const a = state.areas[state.sel];
+    const list = sortTasks(state.tasks.filter(t => !t.done && t.area === a.id));
+    at.replaceChildren(list.length ? h('ul', { class: 'tlist' }, list.map(t => taskItem(t, true))) : h('p', { class: 'empty' }, 'No open tasks for this area.'));
+  }
+}
+/* ---------- outcomes ---------- */
+const num = v => Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10);
+function sparkline(values){
+  if (!values || values.length < 2) return null;
+  const vs = values.map(v => v.value), min = Math.min(...vs), max = Math.max(...vs), span = max - min || 1;
+  const svg = s('svg', { class: 'spark', viewBox: '0 0 120 28', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+  // Spaced by date, so a gap between weigh-ins shows as a gap in time.
+  const t0 = parseYmd(values[0].day).getTime(), tspan = (parseYmd(values[values.length - 1].day).getTime() - t0) || 1;
+  svg.append(s('polyline', { points: values.map(v => (((parseYmd(v.day).getTime() - t0) / tspan) * 116 + 2).toFixed(1) + ',' + (26 - ((v.value - min) / span) * 22).toFixed(1)).join(' '),
+    fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  return svg;
+}
+function outcomeItem(m){
+  const unit = m.unit ? ' ' + m.unit : '';
+  const val = m.kind === 'count' ? h('span', { class: 'oval' }, String(num(m.total || 0)), h('span', { class: 'ou' }, ' so far'))
+    : m.latest ? h('span', { class: 'oval' }, num(m.latest.value), h('span', { class: 'ou' }, unit)) : h('span', { class: 'oval ou' }, 'No readings');
+  const meta = [];
+  if (m.change_4w != null){
+    const good = m.direction === 'down' ? m.change_4w < 0 : m.change_4w > 0;
+    meta.push(h('span', { class: 'chg' + (m.change_4w === 0 ? '' : good ? ' good' : ' bad') }, (m.change_4w > 0 ? '+' : '') + num(m.change_4w) + unit + ' in 4 weeks'));
+  }
+  if (m.kind === 'count' && m.last_4w) meta.push(m.last_4w + ' in the last 4 weeks');
+  if (m.kind === 'level' && m.latest) meta.push('last ' + fmt(parseYmd(m.latest.day)));
+  if (m.target != null) meta.push('target ' + num(m.target) + unit);
+  if (m.source === 'health-weight' && NATIVE) meta.push('from Health Connect');
+  const metaEl = h('span', { class: 'ometa' }); meta.forEach((x, i) => { if (i) metaEl.append(', '); metaEl.append(x); });
+  let ctl;
+  if (m.kind === 'count'){
+    ctl = h('div', { class: 'olog' },
+      h('button', { type: 'button', class: 'btn quiet', 'data-fkey': 'o-plus-' + m.id, disabled: !canEdit(), 'aria-label': 'Add one to ' + m.name, onclick: () => logOutcome(m, 1) }, '+1 today'),
+      h('button', { type: 'button', class: 'chip', 'data-fkey': 'o-minus-' + m.id, disabled: !canEdit() || !m.total, 'aria-label': 'Take one off ' + m.name, onclick: () => logOutcome(m, -1) }, 'Undo one'));
+  } else {
+    const inp = h('input', { type: 'number', inputmode: 'decimal', step: '0.1', placeholder: m.unit || 'Value', 'data-fkey': 'o-in-' + m.id, 'aria-label': 'Today’s ' + m.name, disabled: !canEdit(),
+      onkeydown: e => { if (e.key === 'Enter'){ e.preventDefault(); go(); } } });
+    const go = async () => { const v = parseFloat(inp.value); if (!isFinite(v)) { inp.focus(); return; } inp.value = ''; inp.blur(); if (!(await logOutcome(m, v))) inp.value = String(v); };
+    ctl = h('div', { class: 'olog' }, inp, h('button', { type: 'button', class: 'btn quiet', disabled: !canEdit(), onclick: go }, 'Log today'));
+  }
+  return h('li', { class: 'out' }, h('span', { class: 'oname' }, m.name), val, m.kind === 'level' ? sparkline(m.values.slice(-60)) : null, metaEl, ctl);
+}
+async function logOutcome(m, value){
+  try {
+    const r = await send('POST', '/api/metrics/' + encodeURIComponent(m.id) + '/values', { value });
+    const i = state.metrics.findIndex(x => x.id === m.id); if (i >= 0) state.metrics[i] = r;
+    fillPanelLists(); pushNative(); return true;
+  } catch (e) { return false; }
+}
+function patchMetric(m, field, value){
+  m[field] = value;
+  debounced('metric:' + m.id + ':' + field, () => send('PATCH', '/api/metrics/' + encodeURIComponent(m.id), { [field]: value }).then(fillPanelLists).catch(() => {}));
+}
+function metricRow(m){
+  return h('div', { class: 'mtrow' },
+    field('Name', h('input', { type: 'text', maxlength: '40', value: m.name, 'data-fkey': 'mt-name-' + m.id, disabled: !canEdit(), oninput: e => { if (e.target.value.trim()) patchMetric(m, 'name', e.target.value.trim()); } })),
+    field('Unit', h('input', { type: 'text', maxlength: '12', value: m.unit, placeholder: 'kg, £, …', 'data-fkey': 'mt-unit-' + m.id, disabled: !canEdit(), oninput: e => patchMetric(m, 'unit', e.target.value.trim()) })),
+    field('Better when', h('select', { 'data-fkey': 'mt-dir-' + m.id, disabled: !canEdit(), onchange: e => patchMetric(m, 'direction', e.target.value) },
+      h('option', { value: 'down', selected: m.direction === 'down' }, 'Lower'), h('option', { value: 'up', selected: m.direction === 'up' }, 'Higher'))),
+    field('Target', h('input', { type: 'number', step: 'any', inputmode: 'decimal', value: m.target == null ? '' : String(m.target), placeholder: 'None', 'data-fkey': 'mt-tgt-' + m.id, disabled: !canEdit(),
+      oninput: e => patchMetric(m, 'target', e.target.value === '' ? null : Number(e.target.value)) })),
+    h('div', { class: 'mtfoot' },
+      h('span', { class: 'subtle' }, (m.kind === 'count' ? 'Count, adds up' : 'Reading, latest each day') + (m.source === 'health-weight' ? ', filled from Health Connect weigh-ins' : '')),
+      h('button', { type: 'button', class: 'chip', disabled: !canEdit(), onclick: () => removeMetric(m) }, 'Remove'))
+  );
+}
+async function removeMetric(m){
+  const before = state.metrics.slice();
+  state.metrics = state.metrics.filter(x => x.id !== m.id); renderSettings();
+  try { await send('DELETE', '/api/metrics/' + encodeURIComponent(m.id)); setNote('Removed ' + m.name + ' and its readings.'); }
+  catch (e) { state.metrics = before; renderSettings(); }
+}
+
+function goalPanel(){
+  const g = state.goal;
+  return h('div', null,
+    h('h2', { class: 'ph' }, 'Your goal'),
+    h('p', { class: 'hint' }, 'One outcome for the next 12 weeks, specific enough that you could prove you’ve done it. The nine areas around it are what you do each week to get there.'),
+    field('Goal', h('textarea', { rows: '3', maxlength: '240', 'data-fkey': 'g-text', value: g.text, disabled: !canEdit(),
+      oninput: e => { patchGoal('text', e.target.value); renderDisc(); } })),
+    field('Done by', h('input', { type: 'date', 'data-fkey': 'g-by', value: g.by, disabled: !canEdit(),
+      onchange: e => { patchGoal('by', validYmd(e.target.value) ? e.target.value : ''); renderDisc(); } })),
+    field('Why it matters', h('textarea', { rows: '3', maxlength: '600', 'data-fkey': 'g-why', value: g.why, disabled: !canEdit(),
+      oninput: e => patchGoal('why', e.target.value) })),
+    h('div', { class: 'sub' }, h('h3', null, 'Outcomes'), h('div', { id: 'outcomes' })),
+    h('div', { class: 'sub' }, h('h3', null, 'Do now'), h('div', { id: 'donow' }))
+  );
+}
+function dayButtons(i){
+  const a = state.areas[i];
+  const mon = viewedMonday(), t = today();
+  return weekDays(mon).map((d, k) => {
+    const key = ymd(d), on = !!a.log[key], future = utc(d) > utc(t);
+    const just = state.just && state.just.area === i && state.just.key === key;
+    return h('button', { type: 'button', class: 'day' + (on ? ' on' : '') + (utc(d) === utc(t) ? ' today' : '') + (just ? ' just' : ''),
+      'aria-pressed': on ? 'true' : 'false', disabled: future || !canEdit(), 'data-fkey': 'day-' + key,
+      'aria-label': fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }),
+      onclick: () => toggleDay(i, key) },
+      h('span', { class: 'dw' }, WEEKDAYS[k]), h('span', { class: 'dn' }, String(d.getDate())));
+  });
+}
+function updateDayButtons(){
+  const box = $('#days'), i = state.sel;
+  if (!box || typeof i !== 'number') return;
+  const fk = focusKeyOf(box.contains(document.activeElement) ? document.activeElement : null);
+  box.replaceChildren(...dayButtons(i));
+  restoreFocus(box, fk);
+  const st = areaStatus(state.areas[i], viewedMonday());
+  const tl = $('#tally'); if (tl){ tl.textContent = st.text; tl.className = 'tally' + (st.late ? ' late' : ''); }
+  const nd = $('#nudge'), nt = state.weekOffset === 0 ? NUDGE_TEXT[nudgeFor(state.areas[i])] : '';
+  if (nd){ nd.textContent = nt || ''; nd.hidden = !nt; }
+}
+function areaPanel(i){
+  const a = state.areas[i];
+  const mon = viewedMonday();
+  const st = areaStatus(a, mon);
+  const targetSel = h('select', { 'data-fkey': 'a-target', disabled: !canEdit(),
+    onchange: e => { patchArea(i, 'target', Math.min(7, Math.max(1, Number(e.target.value) || 3))); renderDial(); updateDayButtons(); } },
+    [1,2,3,4,5,6,7].map(n => h('option', { value: String(n), selected: n === a.target }, n === 7 ? 'Every day' : n + (n === 1 ? ' day a week' : ' days a week'))));
+  return h('div', null,
+    h('div', { class: 'phead' },
+      h('h2', { class: 'ph', style: 'margin:0' }, a.name || 'Unnamed area'),
+      h('button', { class: 'link', type: 'button', onclick: () => { state.sel = 'goal'; renderBoard(); $('#goal-disc').focus(); } }, 'Back to goal')),
+    h('div', { class: 'days', id: 'days', role: 'group', 'aria-label': 'Days hit, ' + weekLabel(mon) }, dayButtons(i)),
+    h('p', { class: 'tally' + (st.late ? ' late' : ''), id: 'tally' }, st.text),
+    state.weekOffset === 0 && NUDGE_TEXT[nudgeFor(a)] ? h('p', { class: 'nudge', id: 'nudge' }, NUDGE_TEXT[nudgeFor(a)]) : null,
+    field('Area name', h('input', { type: 'text', maxlength: '40', placeholder: 'Name this area', 'data-fkey': 'a-name', value: a.name, disabled: !canEdit(),
+      oninput: e => { patchArea(i, 'name', e.target.value); renderDial(); } })),
+    field('What counts as a hit', h('input', { type: 'text', maxlength: '140', placeholder: 'One action you control, done in a day', 'data-fkey': 'a-measure', value: a.measure, disabled: !canEdit(),
+      oninput: e => patchArea(i, 'measure', e.target.value) })),
+    field('Weekly target', targetSel),
+    field('Next action, with when and where', h('input', { type: 'text', maxlength: '200', placeholder: 'e.g. Tue 8am at the desk: …', 'data-fkey': 'a-next', value: a.next, disabled: !canEdit(),
+      oninput: e => patchArea(i, 'next', e.target.value) })),
+    h('div', { class: 'sub' },
+      h('h3', null, 'Open tasks'),
+      h('div', { id: 'atasks' }),
+      h('label', { class: 'field', style: 'margin:12px 0 0' }, h('span', { class: 'flabel' }, 'Add a task to this area'),
+        h('input', { type: 'text', maxlength: '200', placeholder: 'Type and press Enter', 'data-fkey': 'a-add', disabled: !canEdit(),
+          onkeydown: async e => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const v = e.target.value.trim();
+            if (!v) return;
+            e.target.value = '';
+            if (!(await addTask({ title: v, area: a.id, important: true }))) e.target.value = v;
+          } })))
+  );
+}
+function renderBoard(){
+  $('#b-weeknav').replaceChildren(weekNav());
+  renderDial();
+  renderDisc();
+  renderPanel();
+}
+
+/* ---------- matrix ---------- */
+function syncAreaOptions(sel, emptyLabel){
+  if (document.activeElement === sel) return;
+  const cur = sel.value;
+  sel.replaceChildren(h('option', { value: '' }, emptyLabel || 'No area'),
+    ...state.areas.map(a => h('option', { value: a.id }, a.name || 'Unnamed area')));
+  sel.value = state.areas.some(a => a.id === cur) ? cur : '';
+}
+function renderInbox(){
+  const items = sortTasks(state.tasks.filter(t => !t.done && t.inbox));
+  const list = $('#inbox-list');
+  const fk = focusKeyOf(list.contains(document.activeElement) ? document.activeElement : null);
+  list.replaceChildren(...(items.length ? items.map(t => h('li', { class: 'ibitem' },
+    h('span', { class: 'ttitle' }, t.title),
+    h('span', { class: 'tact', style: 'margin:0' },
+      h('button', { type: 'button', class: 'chip', disabled: !canEdit(), 'data-fkey': 'ib-imp-' + t.id, onclick: () => saveTask(t, { important: true }) }, 'Important'),
+      h('button', { type: 'button', class: 'chip', disabled: !canEdit(), 'data-fkey': 'ib-not-' + t.id, onclick: () => saveTask(t, { important: false }) }, 'Not important'),
+      h('button', { type: 'button', class: 'chip', disabled: !canEdit(), onclick: () => deleteTask(t.id) }, 'Remove')),
+    h('span', { class: 'tmeta' }, [t.source && t.source !== SOURCE ? 'From ' + t.source : null, timeAgo(t.created_at)].filter(Boolean).join(', '))
+  )) : [h('li', { class: 'empty happy' }, 'Inbox clear. Lovely ✦')]));
+  restoreFocus(list, fk);
+  $('#cap-add').disabled = !canEdit();
+}
+function renderMatrix(){
+  syncAreaOptions($('#nt-area'));
+  $('#nt-add').disabled = !canEdit();
+  renderInbox();
+  const q = { do: [], schedule: [], batch: [], drop: [] };
+  const weekAgo = ymd(addDays(today(), -7));
+  for (const t of state.tasks){
+    if (t.inbox && !t.done) continue;
+    if (t.done && (!state.showDone || (t.done_at && t.done_at < weekAgo))) continue;
+    const k = t.inbox ? (t.important ? 'schedule' : 'drop') : quadrant(t);
+    q[k].push(t);
+  }
+  for (const k of Object.keys(q)){
+    const box = $('#q-' + k);
+    const fk = focusKeyOf(box.contains(document.activeElement) ? document.activeElement : null);
+    const list = sortTasks(q[k]);
+    const open = list.filter(t => !t.done).length;
+    box.querySelector('.n').textContent = open ? String(open) : '';
+    box.querySelector('.tlist').replaceChildren(...(list.length ? list.map(t => taskItem(t, false))
+      : [h('li', { class: 'empty' + (k === 'do' ? ' happy' : '') }, k === 'do' ? 'All clear. Pick something from Schedule when you’re ready.' : 'Nothing here.')]));
+    restoreFocus(box, fk);
+  }
+}
+
+/* ---------- review ---------- */
+let rvKey = null, rvDirty = false;
+const RV_FIELDS = ['rv-moved', 'rv-slipped', 'rv-next'];
+function renderReview(){
+  $('#r-weeknav').replaceChildren(weekNav());
+  const mon = viewedMonday(), key = ymd(mon);
+  const weeks = [3, 2, 1, 0].map(k => addDays(mon, -7 * k));
+  const totals = weeks.map(w => { let n = 0, t = 0; for (const a of state.areas){ n += Math.min(hits(a, w), a.target); t += a.target; } return [n, t]; });
+  $('#score').replaceChildren(
+    h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Area'), weeks.map(w => h('th', { scope: 'col', class: 'c' }, fmt(w))))),
+    h('tbody', null, state.areas.map(a => h('tr', null,
+      h('th', { scope: 'row' }, a.name || 'Unnamed area'),
+      weeks.map(w => { const n = hits(a, w); return h('td', { class: 'c' }, h('span', { class: 'cell ' + (n >= a.target ? 'full' : n > 0 ? 'part' : 'none') }, n + '/' + a.target)); })
+    ))),
+    h('tfoot', null, h('tr', null, h('th', { scope: 'row' }, 'All areas'),
+      totals.map(([n, t]) => h('td', { class: 'c' }, t ? Math.round(100 * n / t) + '%' : '–'))))
+  );
+  const [n, t] = totals[3];
+  $('#r-sum').textContent = 'Week of ' + weekLabel(mon) + ': ' + n + ' of ' + t + ' target days hit.';
+
+  const r = state.reviews[key];
+  const typing = RV_FIELDS.some(id => document.activeElement && document.activeElement.id === id);
+  if (rvKey !== key || (!rvDirty && !typing)){
+    $('#rv-moved').value = r ? r.moved : '';
+    $('#rv-slipped').value = r ? r.slipped : '';
+    $('#rv-next').value = r ? r.next3 : '';
+    if (rvKey !== key) $('#rv-status').textContent = r && r.saved_at ? 'Saved ' + fmt(new Date(r.saved_at), { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+    rvKey = key; rvDirty = false;
+  }
+  for (const id of RV_FIELDS) $('#' + id).disabled = !canEdit();
+  $('#rv-save').disabled = !canEdit();
+
+  const past = Object.keys(state.reviews).filter(k => k !== key).sort().reverse().slice(0, 6);
+  $('#rv-past').replaceChildren(...(past.length ? [h('h3', { style: 'font-size:1rem;margin:0 0 4px' }, 'Earlier reviews')] : []),
+    ...past.map(k => { const v = state.reviews[k]; return h('details', { class: 'past' },
+      h('summary', null, 'Week of ' + weekLabel(parseYmd(k))),
+      v.moved ? [h('span', { class: 'pl' }, 'Moved forward'), h('p', null, v.moved)] : null,
+      v.slipped ? [h('span', { class: 'pl' }, 'Slipped'), h('p', null, v.slipped)] : null,
+      v.next3 ? [h('span', { class: 'pl' }, 'Next three'), h('p', null, v.next3)] : null); }));
+}
+async function saveReview(){
+  if (!canEdit()) return;
+  const key = ymd(viewedMonday());
+  const body = { moved: $('#rv-moved').value.slice(0, 4000), slipped: $('#rv-slipped').value.slice(0, 4000), next3: $('#rv-next').value.slice(0, 2000), add_next_to_schedule: $('#rv-add').checked };
+  $('#rv-save').disabled = true;
+  try {
+    const r = await send('PUT', '/api/reviews/' + key, body);
+    state.reviews[key] = r.review; rvDirty = false;
+    for (const t of r.added || []) upsertTask(t);
+    $('#rv-status').textContent = 'Review saved' + (r.added && r.added.length ? ', ' + r.added.length + (r.added.length === 1 ? ' task' : ' tasks') + ' added to Schedule' : '');
+  } catch (e) { $('#rv-status').textContent = ''; }
+  $('#rv-save').disabled = false;
+  render(); pushNative();
+}
+
+/* ---------- settings ---------- */
+function renderSettings(){
+  const fs = $('#fx-sound'), fh = $('#fx-haptics');
+  if (fs && !fs.dataset.b){ fs.dataset.b = 1; fs.addEventListener('change', () => { FX.pref.sound = fs.checked; FX.save(); if (fs.checked) FX.tick(5); }); fh.addEventListener('change', () => { FX.pref.haptics = fh.checked; FX.save(); if (fh.checked) FX.buzz(1); }); }
+  if (fs){ fs.checked = FX.pref.sound; fh.checked = FX.pref.haptics; }
+  const url = $('#cf-url'), key = $('#cf-key');
+  if (document.activeElement !== url) url.value = cfg.url;
+  if (document.activeElement !== key && !key.value) key.value = cfg.key;
+  const base = (cfg.url || 'https://your-board').replace(/\/+$/, '');
+  $('#mcp-url').textContent = base + '/mcp';
+  $('#openapi-url').textContent = base + '/openapi.json';
+  $('#cal-url').textContent = links && links.calendar ? links.calendar : configured() ? 'Not set up yet: run npm run setup again to add the calendar address.' : 'Connect your board to see this.';
+  $('#share-url').textContent = links && links.share ? links.share : configured() ? 'Not set up yet: run npm run setup again to add the share page.' : 'Connect your board to see this.';
+
+  const ml = $('#mt-list');
+  if (!isTyping(ml)){
+    const fk = focusKeyOf(ml.contains(document.activeElement) ? document.activeElement : null);
+    ml.replaceChildren(...(state.metrics.length ? state.metrics.map(metricRow) : [h('p', { class: 'empty', style: 'margin:0' }, state.loaded ? 'None yet.' : 'Connect to see these.')]));
+    restoreFocus(ml, fk);
+  }
+  $('#mt-add').querySelector('button').disabled = !canEdit();
+
+  const np = $('#nudge-panel');
+  np.hidden = !(NATIVE && NATIVE.getNudge);
+  if (!np.hidden){
+    let n = {}; try { n = JSON.parse(NATIVE.getNudge() || '{}'); } catch (e) {}
+    $('#nd-on').checked = !!n.enabled;
+    if (document.activeElement !== $('#nd-time') && n.time) $('#nd-time').value = n.time;
+    $('#nd-time').disabled = !n.enabled;
+    if (n.enabled && n.permission === false) $('#nd-status').textContent = 'Notifications are off for Life board. Allow them in Android settings for the nudge to show.';
+    $('#nd-test').disabled = !canEdit();
+  }
+
+  const nf = $('#nfc-panel');
+  nf.hidden = !(NATIVE && NATIVE.nfcStatus);
+  if (!nf.hidden){
+    const st = NATIVE.nfcStatus();
+    syncAreaOptions($('#nfc-area'), 'Choose an area');
+    if (!nfcWaiting) $('#nfc-status').textContent = st === 'unavailable' ? 'This phone has no NFC.' : st === 'off' ? 'NFC is off. Turn it on in Android settings.' : '';
+    $('#nfc-write').disabled = st !== 'ready' || nfcWaiting || !canEdit();
+  }
+
+  const wp = $('#watch-panel');
+  wp.hidden = !(NATIVE && NATIVE.watchStatus);
+  if (!wp.hidden && !watchMsg){ watchMsg = 'Looking for your watch…'; $('#w-status').textContent = watchMsg; NATIVE.watchStatus(); }
+  if (!wp.hidden) $('#w-send').disabled = !configured();
+  if (!links && configured() && !linksLoading) loadLinks();
+
+  const hc = $('#hc-panel');
+  hc.hidden = !(NATIVE && NATIVE.healthStatus);
+  if (!hc.hidden){
+    const status = NATIVE.healthStatus();
+    $('#hc-status').textContent = {
+      unavailable: 'Health Connect isn’t available on this phone.',
+      update_required: 'Health Connect needs updating from the Play Store.',
+      not_connected: 'Not connected yet.',
+      connected: 'Connected. Checks when you open the app and when the widget refreshes.',
+      connected_foreground: 'Connected. Checks when you open the app. Allow background access too so the widget can check.'
+    }[status] || status;
+    $('#hc-connect').textContent = status === 'connected' ? 'Health Connect permissions' : 'Connect Health Connect';
+    $('#hc-sync').disabled = !/^connected/.test(status) || !canEdit();
+    for (const [id, kind] of [['hc-exercise', 'exercise'], ['hc-weight', 'weight']]){
+      const sel = $('#' + id);
+      syncAreaOptions(sel, 'Nothing');
+      if (document.activeElement !== sel){ const a = state.areas.find(x => x.auto === kind); sel.value = a ? a.id : ''; }
+      sel.disabled = !canEdit();
+    }
+  }
+
+  const acts = $('#acts');
+  acts.replaceChildren(...(state.activity.length ? state.activity.slice(0, 25).map(a => h('li', null,
+    h('span', { class: 'when' }, timeAgo(a.at)),
+    h('span', null, h('span', { class: 'who' }, a.source), ' ', a.action, a.detail ? ': ' + a.detail : '')
+  )) : [h('li', { class: 'empty' }, state.loaded ? 'Nothing yet.' : 'Connect to see changes.')]));
+}
+let links = null, linksLoading = false;
+async function loadLinks(){
+  linksLoading = true;
+  try { links = await api('GET', '/api/links'); } catch (e) {}
+  linksLoading = false;
+  if (links && state.view === 'settings') renderSettings();
+}
+async function setAuto(kind, areaId){
+  const cur = state.areas.find(a => a.auto === kind);
+  try {
+    if (areaId) await send('PATCH', '/api/areas/' + encodeURIComponent(areaId), { auto: kind });
+    else if (cur) await send('PATCH', '/api/areas/' + encodeURIComponent(cur.id), { auto: '' });
+    await load();
+  } catch (e) {}
+}
+
+/* ---------- wiring ---------- */
+function route(){
+  const v = (location.hash || '').replace('#', '');
+  state.view = VIEWS.indexOf(v) >= 0 ? v : 'board';
+  render();
+}
+$('#goal-disc').addEventListener('click', () => { if (state.loaded){ state.sel = 'goal'; renderBoard(); } });
+$('#addform').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!canEdit()) return;
+  const titleEl = $('#nt-title');
+  const title = titleEl.value.trim();
+  if (!title){ titleEl.focus(); return; }
+  const due = $('#nt-due').value;
+  const ok = await addTask({ title: title.slice(0, 200), area: $('#nt-area').value, due: validYmd(due) ? due : '', important: $('#nt-imp').checked });
+  if (ok){ titleEl.value = ''; $('#nt-due').value = ''; $('#nt-imp').checked = false; titleEl.focus(); }
+});
+$('#capform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const inp = $('#cap-text'), v = inp.value.trim();
+  if (!v || !canEdit()) return;
+  inp.value = '';
+  try { for (const t of await send('POST', '/api/inbox', { text: v })) upsertTask(t); render(); pushNative(); }
+  catch (err) { inp.value = v; }
+});
+$('#showdone').addEventListener('change', e => { state.showDone = e.target.checked; renderMatrix(); });
+for (const id of RV_FIELDS) $('#' + id).addEventListener('input', () => { rvDirty = true; $('#rv-status').textContent = ''; });
+$('#rv-save').addEventListener('click', saveReview);
+$('#connform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const next = { url: $('#cf-url').value.trim().replace(/\/+$/, ''), key: $('#cf-key').value.trim() };
+  const st = $('#cf-status');
+  if (!/^https?:\/\//.test(next.url) || !next.key){ st.textContent = 'Add the board address and API key.'; return; }
+  st.textContent = 'Checking…';
+  const prev = cfg; cfg = next;
+  try {
+    await api('GET', '/api/summary');
+    saveCfg(next); links = null; st.textContent = 'Connected.'; setNote('');
+    await load({ clearNote: true });
+  } catch (err) {
+    cfg = prev;
+    st.textContent = err.status === 401 ? 'That API key was refused.' : err.status === 0 ? 'Couldn’t reach that address.' : err.message;
+  }
+});
+for (const b of document.querySelectorAll('[data-copy]')){
+  b.addEventListener('click', async () => {
+    const text = $('#' + b.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); }
+    catch (e) { if (NATIVE && NATIVE.copy) { NATIVE.copy(text); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); } }
+  });
+}
+$('#mt-add').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('#mt-name').value.trim();
+  if (!name || !canEdit()) { $('#mt-name').focus(); return; }
+  const kind = $('#mt-kind').value;
+  try {
+    await send('POST', '/api/metrics', { name, kind, direction: 'up' });
+    $('#mt-name').value = '';
+    await load();
+  } catch (err) {}
+});
+function saveNudge(){ if (NATIVE && NATIVE.setNudge) NATIVE.setNudge($('#nd-on').checked, $('#nd-time').value || '20:00'); renderSettings(); }
+$('#nd-on').addEventListener('change', saveNudge);
+$('#nd-time').addEventListener('change', saveNudge);
+$('#nd-test').addEventListener('click', () => { if (NATIVE && NATIVE.nudgeNow){ $('#nd-status').textContent = 'Checking…'; NATIVE.nudgeNow(); } });
+$('#nfc-write').addEventListener('click', () => {
+  const id = $('#nfc-area').value, a = areaById(id);
+  if (!a){ $('#nfc-status').textContent = 'Choose the area this tag should tick.'; return; }
+  if (NATIVE && NATIVE.writeNfcTag) NATIVE.writeNfcTag(a.id, a.name || 'area');
+});
+$('#nfc-cancel').addEventListener('click', () => { if (NATIVE && NATIVE.cancelNfc) NATIVE.cancelNfc(); });
+$('#w-send').addEventListener('click', () => { if (NATIVE && NATIVE.sendToWatch){ $('#w-status').textContent = 'Sending…'; NATIVE.sendToWatch(); } });
+$('#hc-connect').addEventListener('click', () => { if (NATIVE) NATIVE.healthConnect(); });
+$('#hc-sync').addEventListener('click', () => { if (NATIVE) NATIVE.healthSync(); });
+$('#hc-exercise').addEventListener('change', e => setAuto('exercise', e.target.value));
+$('#hc-weight').addEventListener('change', e => setAuto('weight', e.target.value));
+window.addEventListener('hashchange', route);
+
+// Keep in step with changes from agents, Home Assistant and other devices.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !pending() && !isTyping()) load(); });
+setInterval(() => { if (document.visibilityState === 'visible' && !pending() && !isTyping()) load(); }, 60000);
+
+restoreCache();
+route();
+load();
+document.getElementById('demo-reset').addEventListener('click', () => { window.LifeBoardDemo.reset(); location.hash = '#board'; location.reload(); });
+})();
+</script>
+<script>addEventListener('keydown', e => { if (e.key === 'Escape' && parent !== window) parent.postMessage('shelf:close', '*'); });</script>
+</body>
+</html>

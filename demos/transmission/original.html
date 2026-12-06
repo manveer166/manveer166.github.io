@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transmission demo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0f24;--ink:#f3efe6;--mute:#a8aec8;--gold:#e0a63c;--panel:#161c3b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Nunito Sans",system-ui,sans-serif;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 14px;font:800 15px/1 Nunito,sans-serif}
+.bar .dot{width:9px;height:9px;border-radius:50%;background:#ff5d5d;box-shadow:0 0 0 3px rgba(255,93,93,.18)}
+.bar small{margin-left:auto;font:600 13px/1 "Nunito Sans",sans-serif;color:var(--mute)}
+.call{position:relative;flex:1;min-height:200px;margin:0 12px;border-radius:18px;overflow:hidden;background:#000}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pip{position:absolute;right:10px;bottom:10px;font:700 12px/1 "Nunito Sans",sans-serif;background:rgba(0,0,0,.5);padding:6px 9px;border-radius:8px;color:#d9ffe6}
+.say{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(10,12,30,.72);padding:8px 14px;border-radius:999px;font:700 14px/1.2 "Nunito Sans",sans-serif;opacity:0;transition:opacity .3s;white-space:nowrap}
+.say.on{opacity:1}
+.moves{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+.mv{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:9px 14px;border-radius:14px;background:var(--panel);transition:transform .35s cubic-bezier(.3,1.7,.45,1),background-color .2s;min-height:44px;justify-content:center}
+.mv:hover{background:#202853}
+.mv:active{transform:scale(.93);transition-duration:.08s}
+.mv b{font:800 15px/1.1 Nunito,sans-serif}
+.mv span{font-size:12px;color:var(--mute)}
+.mv kbd{font:700 11px/1 "Nunito Sans",sans-serif;color:var(--gold)}
+.mv.on{background:var(--gold);color:#1a1205}.mv.on span,.mv.on kbd{color:#3b2b08}
+.note{padding:0 14px 12px;color:var(--mute);font-size:12.5px}
+@media (max-width:600px){.moves{gap:6px;padding:8px}.mv{padding:7px 11px}.mv span{font-size:11px}.note{font-size:11.5px}.bar small{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"><span class="dot"></span>Transmission · on a call<small>The room stays live; only you change</small></div>
+<div class="call"><canvas id="cv" aria-label="A video-call picture of a person at a desk"></canvas><div class="say" id="say"></div><div class="pip" id="pip">● Live</div></div>
+<div class="moves" id="moves">
+  <button class="mv" data-m="vanish"><b>Vanish</b><span>Two fingers to the forehead</span><kbd>1</kbd></button>
+  <button class="mv" data-m="aura"><b>Power up</b><span>Both fists, held</span><kbd>2</kbd></button>
+  <button class="mv" data-m="flash"><b>Flash and move</b><span>Hands over the eyes</span><kbd>3</kbd></button>
+  <button class="mv" data-m="ball"><b>Energy ball</b><span>Both hands up, then throw</span><kbd>4</kbd></button>
+  <button class="mv" data-m="hair"><b>Hair colour</b><span>Tap the head</span><kbd>5</kbd></button>
+  <button class="mv" data-m="title"><b>Title card</b><span>The m key</span><kbd>6</kbd></button>
+</div>
+<p class="note">A demo with a drawn stand-in for you: this page can't use your camera. The real Transmission runs on your Mac and sends this to Zoom, Meet or Teams through OBS Virtual Camera.</p>
+<script>
+{
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+const say = document.getElementById('say');
+const S = { x: 0.5, vanish: 0, vanishing: 0, aura: 0, auraOn: false, flash: 0, ball: null, hair: 0, title: 0, titleOn: false, arms: 0, t: 0 };
+const HAIR = ['#2b1d16', '#f2c94c', '#3fa9f5', '#e0567a', '#7be0a0', '#f3efe6'];
+let ctx = null;
+const strips = Array.from({ length: 48 }, () => Math.random());
+
+function tone(f, len, vol, type, f2){
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + len * .8);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len + .02);
+  } catch (e) {}
+}
+function tell(s){ say.textContent = s; say.classList.add('on'); clearTimeout(tell.t); tell.t = setTimeout(() => say.classList.remove('on'), 1800); }
+
+function size(){ const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
+const ro = new ResizeObserver(size); ro.observe(cv); size();
+
+// The room: wall, window at dusk, shelf, lamp, desk. Drawn the same every frame, so it stays "live" while you change.
+function room(W, H, t){
+  const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3a3552'); g.addColorStop(1, '#262238');
+  cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  // window
+  const wx = W * .07, wy = H * .12, ww = W * .26, wh = H * .42;
+  const sky = cx.createLinearGradient(0, wy, 0, wy + wh); sky.addColorStop(0, '#f4a261'); sky.addColorStop(.6, '#e76f8a'); sky.addColorStop(1, '#6d4c8d');
+  cx.fillStyle = '#1c1a2b'; cx.fillRect(wx - 8, wy - 8, ww + 16, wh + 16);
+  cx.fillStyle = sky; cx.fillRect(wx, wy, ww, wh);
+  cx.fillStyle = 'rgba(30,20,50,.55)';
+  for (let i = 0; i < 6; i++){ const bx = wx + i * ww / 6, bh = wh * (.18 + ((i * 37) % 10) / 40); cx.fillRect(bx + 2, wy + wh - bh, ww / 6 - 4, bh); }
+  cx.fillStyle = '#1c1a2b'; cx.fillRect(wx + ww / 2 - 3, wy, 6, wh); cx.fillRect(wx, wy + wh / 2 - 3, ww, 6);
+  // shelf with books
+  const sx = W * .66, sy = H * .2, sw = W * .28;
+  cx.fillStyle = '#5b3f2e'; cx.fillRect(sx, sy + H * .14, sw, H * .02); cx.fillRect(sx, sy + H * .32, sw, H * .02);
+  const books = ['#e0a63c', '#4f7cac', '#c45b5b', '#7aa874', '#d9c7a7', '#8f6fb0', '#e07a5f'];
+  let bx = sx + 6;
+  for (let i = 0; bx < sx + sw - 12; i++){ const bw = W * (.012 + (i % 3) * .004), bh = H * (.09 + (i % 4) * .012); cx.fillStyle = books[i % books.length]; cx.fillRect(bx, sy + H * .14 - bh, bw, bh); bx += bw + 3; }
+  bx = sx + 10;
+  for (let i = 3; bx < sx + sw - 30; i++){ const bw = W * (.014 + (i % 2) * .005), bh = H * (.1 + (i % 3) * .01); cx.fillStyle = books[i % books.length]; cx.fillRect(bx, sy + H * .32 - bh, bw, bh); bx += bw + 3; }
+  // lamp glow, breathing slightly like a live picture
+  const lx = W * .9, ly = H * .62, glow = cx.createRadialGradient(lx, ly, 4, lx, ly, W * .22);
+  glow.addColorStop(0, `rgba(255,214,150,${.32 + .02 * Math.sin(t * 2.1)})`); glow.addColorStop(1, 'rgba(255,214,150,0)');
+  cx.fillStyle = glow; cx.fillRect(0, 0, W, H);
+  cx.fillStyle = '#f0d9a8'; cx.beginPath(); cx.moveTo(lx - 28, ly); cx.lineTo(lx + 28, ly); cx.lineTo(lx + 16, ly - 34); cx.lineTo(lx - 16, ly - 34); cx.fill();
+  // desk
+  cx.fillStyle = '#4a3427'; cx.fillRect(0, H * .82, W, H * .18);
+  cx.fillStyle = '#5d4334'; cx.fillRect(0, H * .82, W, H * .02);
+  // camera grain
+  cx.fillStyle = 'rgba(255,255,255,.025)';
+  for (let i = 0; i < 90; i++) cx.fillRect(Math.random() * W, Math.random() * H, 2, 2);
+}
+
+// You: head, hair, shoulders. Drawn on its own layer so effects touch only you.
+const you = document.createElement('canvas'), yx = you.getContext('2d');
+function person(W, H, t){
+  you.width = W; you.height = H; yx.clearRect(0, 0, W, H);
+  const px = W * S.x, base = H * .84, s = H / 600;
+  const bob = Math.sin(t * 1.4) * 2 * s;
+  // shoulders and jumper
+  yx.fillStyle = '#2f5d8a';
+  yx.beginPath(); yx.moveTo(px - 150 * s, base); yx.quadraticCurveTo(px - 140 * s, base - 120 * s + bob, px - 60 * s, base - 140 * s + bob);
+  yx.lineTo(px + 60 * s, base - 140 * s + bob); yx.quadraticCurveTo(px + 140 * s, base - 120 * s + bob, px + 150 * s, base); yx.fill();
+  yx.fillStyle = '#d9a27a'; yx.fillRect(px - 22 * s, base - 170 * s + bob, 44 * s, 40 * s);
+  // arms up for the energy ball
+  if (S.arms > 0){
+    yx.strokeStyle = '#2f5d8a'; yx.lineWidth = 34 * s; yx.lineCap = 'round';
+    const up = S.arms;
+    for (const d of [-1, 1]){ yx.beginPath(); yx.moveTo(px + d * 110 * s, base - 110 * s); yx.lineTo(px + d * (90 - 40 * up) * s, base - (110 + 190 * up) * s); yx.stroke(); }
+    yx.fillStyle = '#d9a27a';
+    for (const d of [-1, 1]){ yx.beginPath(); yx.arc(px + d * (90 - 40 * up) * s, base - (122 + 190 * up) * s, 18 * s, 0, Math.PI * 2); yx.fill(); }
+  }
+  // head
+  const hy = base - 225 * s + bob;
+  yx.fillStyle = '#e0ad86'; yx.beginPath(); yx.ellipse(px, hy, 58 * s, 70 * s, 0, 0, Math.PI * 2); yx.fill();
+  // hair, spikier while powered up
+  yx.fillStyle = HAIR[S.hair % HAIR.length];
+  yx.beginPath(); yx.moveTo(px - 62 * s, hy - 5 * s);
+  const spikes = 7, lift = 18 + 26 * S.aura;
+  for (let i = 0; i <= spikes; i++){ const a = Math.PI + (i / spikes) * Math.PI, r = 66 * s; const x = px + Math.cos(a) * r, y = hy - 12 * s + Math.sin(a) * r * 1.05; yx.lineTo(x, y - (i % 2 ? lift : 4) * s); }
+  yx.lineTo(px + 62 * s, hy - 5 * s); yx.quadraticCurveTo(px, hy - 40 * s, px - 62 * s, hy - 5 * s); yx.fill();
+  // face
+  yx.fillStyle = '#2a1d17'; yx.beginPath(); yx.arc(px - 20 * s, hy + 6 * s, 5 * s, 0, 7); yx.arc(px + 20 * s, hy + 6 * s, 5 * s, 0, 7); yx.fill();
+  yx.strokeStyle = '#8a4b3a'; yx.lineWidth = 3 * s; yx.beginPath(); yx.arc(px, hy + 24 * s, 14 * s, .15 * Math.PI, .85 * Math.PI); yx.stroke();
+  return { px, hy, s, base };
+}
+
+function frame(ms){
+  const t = ms / 1000; S.t = t;
+  const W = cv.width, H = cv.height;
+  room(W, H, t);
+  const p = person(W, H, t);
+  // aura behind you
+  if (S.aura > .01){
+    const a = S.aura;
+    cx.save(); cx.globalCompositeOperation = 'lighter';
+    const gl = cx.createRadialGradient(p.px, p.hy + 80 * p.s, 20 * p.s, p.px, p.hy + 80 * p.s, 260 * p.s);
+    gl.addColorStop(0, `rgba(255,200,90,${.35 * a})`); gl.addColorStop(1, 'rgba(255,200,90,0)');
+    cx.fillStyle = gl; cx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 26; i++){
+      const ang = (i / 26) * Math.PI * 2 + t * .6, flick = .7 + .3 * Math.sin(t * 9 + i * 1.7);
+      const r1 = 90 * p.s, r2 = (170 + 70 * flick) * p.s;
+      cx.strokeStyle = `rgba(255,${190 + (i % 3) * 20},80,${.22 * a})`; cx.lineWidth = 16 * p.s;
+      cx.beginPath(); cx.moveTo(p.px + Math.cos(ang) * r1, p.hy + 80 * p.s + Math.sin(ang) * r1 * 1.4); cx.lineTo(p.px + Math.cos(ang) * r2, p.hy + 80 * p.s + Math.sin(ang) * r2 * 1.4); cx.stroke();
+    }
+    cx.restore();
+  }
+  // you, through the vanish strips
+  if (S.vanish < 1){
+    const n = strips.length, sw = W / n;
+    for (let i = 0; i < n; i++){
+      const edge = strips[i];                     // each strip has its own moment to go
+      let vis = S.vanish <= 0 ? 1 : S.vanish < edge ? 1 : 0;
+      if (S.vanish > 0 && Math.abs(S.vanish - edge) < .18) vis = Math.random() < .5 ? 1 : 0;   // the flicker
+      if (vis) cx.drawImage(you, i * sw, 0, sw + 1, H, i * sw, 0, sw + 1, H);
+    }
+  }
+  // energy ball
+  if (S.ball){
+    const b = S.ball, r = b.r * p.s;
+    const bx = b.thrown ? b.x * W : p.px, by = b.thrown ? b.y * H : p.hy - 135 * p.s;
+    const g = cx.createRadialGradient(bx, by, 2, bx, by, r * 2.2);
+    g.addColorStop(0, 'rgba(255,255,240,.95)'); g.addColorStop(.35, 'rgba(255,190,90,.85)'); g.addColorStop(1, 'rgba(255,120,40,0)');
+    cx.save(); cx.globalCompositeOperation = 'lighter'; cx.fillStyle = g; cx.beginPath(); cx.arc(bx, by, r * 2.2, 0, 7); cx.fill(); cx.restore();
+  }
+  // flash
+  if (S.flash > 0){ cx.fillStyle = `rgba(255,255,250,${S.flash})`; cx.fillRect(0, 0, W, H); }
+  // title card
+  if (S.title > .01){
+    const a = S.title, x = W * .05, y = H * .68, w = Math.min(W * .5, 420 * p.s * 1.4), h = 74 * p.s * 1.2;
+    cx.save(); cx.globalAlpha = a; cx.translate(-(1 - a) * 40, 0);
+    cx.fillStyle = 'rgba(10,14,40,.82)'; cx.beginPath(); cx.roundRect(x, y, w, h, 14 * p.s); cx.fill();
+    cx.fillStyle = '#e0a63c'; cx.fillRect(x, y, 6 * p.s, h);
+    cx.fillStyle = '#f3efe6'; cx.font = `800 ${Math.round(26 * p.s * 1.2)}px Nunito, sans-serif`; cx.fillText('Manveer Sahota', x + 22 * p.s, y + h * .46);
+    cx.fillStyle = '#cfd3e8'; cx.font = `600 ${Math.round(16 * p.s * 1.2)}px "Nunito Sans", sans-serif`; cx.fillText('Rates and macro · Macro Manv', x + 22 * p.s, y + h * .8);
+    cx.restore();
+  }
+  const dt = frame.last ? Math.min(.05, (ms - frame.last) / 1000) : 1 / 60; frame.last = ms;
+  step(dt || 1 / 60);
+  requestAnimationFrame(frame);
+}
+
+function step(dt){
+  if (S.vanishing === 1) S.vanish = Math.min(1.2, S.vanish + dt / .9);
+  if (S.vanishing === -1) S.vanish = Math.max(0, S.vanish - dt / .9);
+  S.aura += ((S.auraOn ? 1 : 0) - S.aura) * Math.min(1, dt * 4);
+  S.title += ((S.titleOn ? 1 : 0) - S.title) * Math.min(1, dt * 6);
+  if (S.flash > 0) S.flash = Math.max(0, S.flash - dt * 1.4);
+  if (S.ball){
+    const b = S.ball;
+    if (!b.thrown){ b.r = Math.min(70, b.r + dt * 60); S.arms = Math.min(1, S.arms + dt * 3); if (b.r >= 70){ b.thrown = true; b.x = S.x; b.y = .84 - 360 / 600; tone(220, .5, .08, 'sawtooth', 70); } }
+    else { b.x += dt * 1.4; b.y -= dt * .25; S.arms = Math.max(0, S.arms - dt * 3); if (b.x > 1.3) S.ball = null; }
+  }
+}
+
+const MOVES = {
+  vanish(){
+    if (S.vanishing === 1 || S.vanish >= 1){ S.vanishing = -1; tone(500, .4, .05, 'triangle', 1200); tell('Back again'); }
+    else { strips.forEach((_, i) => strips[i] = Math.random()); S.vanishing = 1; tone(1400, .5, .05, 'triangle', 300); tell('Gone, in flickering lines'); }
+  },
+  aura(){ S.auraOn = !S.auraOn; tone(S.auraOn ? 160 : 400, .7, .07, 'sawtooth', S.auraOn ? 420 : 140); tell(S.auraOn ? 'Powering up' : 'Powered down'); },
+  flash(){ S.flash = 1; tone(1800, .35, .05, 'sine', 900); setTimeout(() => { S.x = S.x > .5 ? .3 : .68; }, 120); tell('Flash, and somewhere else'); },
+  ball(){ if (S.ball) return; S.ball = { r: 14, thrown: false }; tone(300, 1, .05, 'triangle', 900); tell('Charging…'); },
+  hair(){ S.hair++; tone(660 + (S.hair % 6) * 80, .15, .06); tell('New hair'); },
+  title(){ S.titleOn = !S.titleOn; tone(S.titleOn ? 880 : 520, .18, .05); }
+};
+const buttons = [...document.querySelectorAll('.mv')];
+function run(m){
+  MOVES[m]();
+  const b = buttons.find(x => x.dataset.m === m);
+  if (b) b.classList.toggle('on', m === 'aura' ? S.auraOn : m === 'title' ? S.titleOn : m === 'vanish' ? S.vanishing === 1 : false);
+}
+document.getElementById('moves').addEventListener('click', e => { const b = e.target.closest('.mv'); if (b) run(b.dataset.m); });
+addEventListener('keydown', e => { const k = ['vanish', 'aura', 'flash', 'ball', 'hair', 'title'][+e.key - 1]; if (k) run(k); if (e.key === 'm') run('title'); });
+requestAnimationFrame(frame);
+}
+</script>
+<script>addEventListener('keydown', e => { if (e.key === 'Escape' && parent !== window) parent.postMessage('shelf:close', '*'); });</script>
+</body>
+</html>

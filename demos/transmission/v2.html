@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transmission 2.0 demo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0f24;--ink:#f3efe6;--mute:#a8aec8;--gold:#e0a63c;--green:#4cd987;--panel:#161c3b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Nunito Sans",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.mac{position:relative;flex:1;min-height:240px;margin:12px 12px 0;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#2b3a7a,#5c3f8f 55%,#d17a6b);cursor:none}
+.zoom{position:absolute;inset:0;transition:transform .5s cubic-bezier(.3,1.3,.45,1);transform-origin:50% 50%}
+.menubar{position:absolute;left:0;right:0;top:0;height:26px;background:rgba(20,20,35,.55);backdrop-filter:blur(10px);display:flex;align-items:center;gap:14px;padding:0 12px;font:700 12.5px/1 "Nunito Sans",sans-serif;z-index:5}
+.menubar .sp{flex:1}
+.aura{width:18px;height:18px}
+.win{position:absolute;border-radius:12px;background:#f7f5f0;color:#1d1d24;box-shadow:0 18px 40px rgba(0,0,0,.35);overflow:hidden;transition:left .45s cubic-bezier(.3,1.3,.45,1),top .45s cubic-bezier(.3,1.3,.45,1),width .45s cubic-bezier(.3,1.3,.45,1),height .45s cubic-bezier(.3,1.3,.45,1),box-shadow .2s}
+.win.front{z-index:3;box-shadow:0 22px 50px rgba(0,0,0,.45),0 0 0 2px rgba(224,166,60,.6)}
+.win.drag{transition:none}
+.win .tb{height:28px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#e9e6df;font:700 12px/1 "Nunito Sans",sans-serif;color:#555}
+.win .tb i{width:10px;height:10px;border-radius:50%;background:#ff5f57}.win .tb i+i{background:#febc2e}.win .tb i+i+i{background:#28c840}
+.win .tb span{margin-left:8px}
+.win .body{position:absolute;inset:28px 0 0;overflow:hidden;padding:12px 14px;font-size:13px;line-height:1.5}
+.win .scroll{transition:transform .6s cubic-bezier(.3,1.1,.45,1)}
+#notes .body{font-family:"Nunito Sans",sans-serif}
+#notes .caret{display:inline-block;width:2px;height:1em;background:#e0a63c;vertical-align:-2px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.dict{position:absolute;left:50%;top:36px;transform:translateX(-50%) translateY(-60px);background:#111;color:#fff;border-radius:999px;padding:6px 14px;font:700 12px/1 "Nunito Sans",sans-serif;display:flex;gap:8px;align-items:center;transition:transform .4s cubic-bezier(.3,1.5,.45,1);z-index:6}
+.dict.on{transform:translateX(-50%) translateY(0)}
+.dict b{width:8px;height:8px;border-radius:50%;background:#ff5d5d;animation:blink .8s steps(2) infinite}
+.stop{position:absolute;right:10px;top:34px;z-index:6;background:rgba(15,15,25,.82);border-radius:10px;padding:6px 9px;font:700 11px/1.2 "Nunito Sans",sans-serif;display:flex;align-items:center;gap:6px;cursor:pointer;border:0;color:#fff}
+.stop i{width:9px;height:9px;border-radius:2px;background:#ff5d5d}.stop.off i{border-radius:0;width:0;height:0;border-left:9px solid var(--green);border-top:5px solid transparent;border-bottom:5px solid transparent;background:none}
+.card{position:absolute;right:10px;bottom:34px;z-index:6;background:rgba(12,14,30,.72);backdrop-filter:blur(8px);border-radius:12px;padding:9px 12px;font:600 11.5px/1.55 "Nunito Sans",sans-serif;min-width:200px;transition:opacity .4s,transform .4s}
+.card.faded{opacity:.12;transform:translateY(6px)}
+.card h4{margin:0 0 3px;font:800 12px/1.3 Nunito,sans-serif;color:var(--gold)}
+.card div{display:flex;justify-content:space-between;gap:12px}.card em{font-style:normal;color:var(--green)}
+.hint{position:absolute;left:0;right:0;bottom:0;height:24px;z-index:6;background:rgba(10,10,20,.55);font:700 12px/24px "Nunito Sans",sans-serif;text-align:center;color:#e9e6ff}
+.circle{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;border:3px solid var(--gold);box-shadow:0 0 0 3px rgba(224,166,60,.25),inset 0 0 12px rgba(224,166,60,.35);z-index:8;pointer-events:none;transition:opacity .25s,transform .15s}
+.circle.hidden{opacity:0}
+.ripple{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid var(--gold);z-index:8;pointer-events:none;animation:rip .5s ease-out forwards}
+@keyframes rip{to{transform:scale(3.4);opacity:0}}
+.switcher{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;z-index:9;background:rgba(30,30,40,.78);backdrop-filter:blur(14px);border-radius:18px;padding:14px;display:flex;gap:10px;transition:opacity .2s,transform .3s cubic-bezier(.3,1.5,.45,1);pointer-events:none}
+.switcher.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.switcher span{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;font:900 22px/1 Nunito,sans-serif;color:#fff}
+.switcher span.sel{box-shadow:0 0 0 3px #fff}
+.count{position:absolute;left:50%;top:50%;width:90px;height:90px;margin:-45px 0 0 -45px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}
+.count.on{opacity:1}
+.count circle{fill:none;stroke-width:8}
+.paused .win{filter:saturate(.7)}
+.dock{display:flex;flex-wrap:wrap;gap:7px;padding:10px 12px 12px}
+.g{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:13px;background:var(--panel);transition:transform .35s cubic-bezier(.3,1.7,.45,1),background-color .2s;min-height:44px;justify-content:center}
+.g:hover{background:#202853}.g:active{transform:scale(.93);transition-duration:.08s}
+.g b{font:800 14px/1.1 Nunito,sans-serif}.g span{font-size:11.5px;color:var(--mute)}
+.g.on{background:var(--gold);color:#1a1205}.g.on span{color:#3b2b08}
+.note{padding:0 14px 10px;color:var(--mute);font-size:12px;margin:0}
+@media (max-width:600px){.card{display:none}.stop{top:32px}.dock{gap:5px;padding:8px}.g{padding:6px 10px;min-height:40px}.g span{display:none}.note{font-size:11.5px}.hint{font-size:11px}.win .body{font-size:12px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="mac" id="mac">
+  <div class="zoom" id="zoom">
+    <div class="win" id="read" style="left:6%;top:14%;width:44%;height:62%"><div class="tb"><i></i><i></i><i></i><span>Reading · Weekly rates note</span></div>
+      <div class="body"><div class="scroll" id="scroll">
+        <p><b>Curves this week.</b> The front end did most of the work as the market pulled forward the first cut; 2s10s steepened by eight basis points and the long end barely moved.</p>
+        <p><b>Volatility.</b> Implied vol on the 1y10y point fell back to its summer range, which makes paying convexity cheaper than it has been since August.</p>
+        <p><b>Carry and roll.</b> The 5y sector still offers the best carry plus rolldown per unit of risk on the curve, and the ranking hasn't changed in three weeks.</p>
+        <p><b>Positioning.</b> Survey data shows real money back to neutral duration after a month of being short; that removes one source of selling into strength.</p>
+        <p><b>What to watch.</b> Payrolls on Friday, then the auction calendar. A soft print would test the steepener; a strong one would test the cut pricing instead.</p>
+        <p><b>Trades.</b> Keep the 2s10s steepener; add a small 5y receiver against 10y payer as a carry-positive hedge.</p>
+      </div></div></div>
+    <div class="win front" id="notes" style="left:54%;top:20%;width:38%;height:44%"><div class="tb"><i></i><i></i><i></i><span>Notes</span></div>
+      <div class="body" id="notesBody">Things for the weekend:<br>· Book the cleaner<br>· Reply to Phil<br><span id="typed"></span><span class="caret"></span></div></div>
+  </div>
+  <div class="menubar"><b>Notes</b><span>File</span><span>Edit</span><span>View</span><span class="sp"></span><svg class="aura" id="auraIcon" viewBox="0 0 24 24" fill="none" stroke="#e0a63c" stroke-width="1.8"><path id="auraPath" d="M12 2l1.6 3.4L17 4l-1 3.6 3.6 1-2.6 2.7 2.6 2.7-3.6 1 1 3.6-3.4-1.4L12 22l-1.6-3.4L7 20l1-3.6-3.6-1L7 12.7 4.4 10l3.6-1L7 5.4l3.4 1.4z"/><circle id="auraDot" cx="12" cy="12" r="2.2" fill="#e0a63c"/></svg><span id="clock"></span></div>
+  <div class="dict" id="dict"><b></b>Dictating…</div>
+  <button class="stop" id="stopBtn"><i></i><span>Stop<br><small>Transmission ⌥9</small></span></button>
+  <div class="card" id="card">
+    <h4 id="cardHead">Gestures on · both hands</h4>
+    <div><span>Point, then thumbs up</span><span>click</span></div>
+    <div><span>Right pinch</span><span>zoom</span></div>
+    <div><span>Right V</span><span>scroll</span></div>
+    <div><span>Left thumbs down</span><span>dictate</span></div>
+    <div><span>Right fist</span><span>switch apps</span></div>
+    <div><span>Left fist</span><span>move a window</span></div>
+    <div><span>Both palms or a clap</span><em>⌃⌥0</em></div>
+    <div><span>Rock sign: one hand</span><em>⌃⌥L / R</em></div>
+  </div>
+  <div class="hint" id="hint">Point with your right index finger. The circle follows it.</div>
+  <div class="switcher" id="switcher"></div>
+  <svg class="count" id="count" viewBox="0 0 90 90"><circle cx="45" cy="45" r="38" stroke="rgba(76,217,135,.25)"/><circle id="countArc" cx="45" cy="45" r="38" stroke="#4cd987" stroke-dasharray="239" stroke-dashoffset="239" transform="rotate(-90 45 45)"/></svg>
+  <div class="circle" id="circle" style="left:50%;top:50%"></div>
+</div>
+<div class="dock" id="dock">
+  <button class="g on" data-g="point"><b>Point</b><span>Right index · the circle follows</span></button>
+  <button class="g" data-g="click"><b>Thumbs up</b><span>Click where the circle is</span></button>
+  <button class="g" data-g="pinch"><b>Pinch</b><span>Zoom in or out</span></button>
+  <button class="g" data-g="v"><b>V</b><span>Scroll the window</span></button>
+  <button class="g" data-g="dictate"><b>Left thumbs down</b><span>Dictate</span></button>
+  <button class="g" data-g="fist"><b>Right fist</b><span>App switcher</span></button>
+  <button class="g" data-g="move"><b>Left fist</b><span>Move, then snap a window</span></button>
+  <button class="g" data-g="palms"><b>Both palms</b><span>1.5 s: gestures off / on</span></button>
+  <button class="g" data-g="rock"><b>Rock sign</b><span>One hand / both</span></button>
+</div>
+<p class="note">A demo: move your mouse over the desktop as if it were your finger, then tap a gesture. The real Transmission 2.0 sits in your Mac's menu bar and reads your hands from the camera.</p>
+<script>
+{
+const $ = s => document.querySelector(s);
+const mac = $('#mac'), circle = $('#circle'), hint = $('#hint'), zoom = $('#zoom');
+const ST = { x: .5, y: .5, point: true, zoomed: false, paused: false, stopped: false, hand: 'both', moving: null, sw: null, scroll: 0 };
+let actx = null;
+function tone(f, len, vol, type, f2){
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + len * .8);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + len + .02);
+  } catch (e) {}
+}
+const tick = () => tone(1700, .03, .03);
+function say(s){ hint.textContent = s; hint.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 250 }); }
+function clock(){ $('#clock').textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+clock(); setInterval(clock, 20000);
+
+function place(){ circle.style.left = ST.x * 100 + '%'; circle.style.top = ST.y * 100 + '%'; }
+mac.addEventListener('pointermove', e => {
+  const r = mac.getBoundingClientRect();
+  ST.x = (e.clientX - r.left) / r.width; ST.y = (e.clientY - r.top) / r.height;
+  if (ST.point && !ST.paused && !ST.stopped) place();
+  if (ST.moving){ const w = ST.moving; w.style.left = (ST.x * 100 - 18) + '%'; w.style.top = (ST.y * 100 - 4) + '%'; }
+});
+function winAt(){
+  const r = mac.getBoundingClientRect(), px = r.left + ST.x * r.width, py = r.top + ST.y * r.height;
+  return [...document.querySelectorAll('.win')].reverse().find(w => { const b = w.getBoundingClientRect(); return px >= b.left && px <= b.right && py >= b.top && py <= b.bottom; });
+}
+function front(w){ for (const x of document.querySelectorAll('.win')) x.classList.toggle('front', x === w); }
+function ripple(){ const d = document.createElement('div'); d.className = 'ripple'; d.style.left = ST.x * 100 + '%'; d.style.top = ST.y * 100 + '%'; mac.append(d); setTimeout(() => d.remove(), 520); }
+function blocked(){ if (ST.stopped){ say('Stopped: press Start to turn the camera back on.'); tone(200, .12, .05); return true; } if (ST.paused){ say('Gestures are off. Both palms again, or a clap, turns them back on.'); tone(220, .12, .05); return true; } return false; }
+
+const G = {
+  point(){ ST.point = !ST.point; circle.classList.toggle('hidden', !ST.point); tick(); say(ST.point ? 'Pointing. The circle follows your finger.' : 'Hand down. The circle hides.'); },
+  click(){
+    if (ST.sw){ return pickApp(); }
+    ripple(); tone(900, .07, .06, 'sine', 1300);
+    const w = winAt(); if (w){ front(w); say('Clicked ' + w.querySelector('.tb span').textContent.split(' · ')[0] + '.'); } else say('Clicked the desktop.');
+  },
+  pinch(){
+    ST.zoomed = !ST.zoomed; tone(ST.zoomed ? 500 : 800, .2, .05, 'triangle', ST.zoomed ? 800 : 500);
+    zoom.style.transformOrigin = ST.x * 100 + '% ' + ST.y * 100 + '%'; zoom.style.transform = ST.zoomed ? 'scale(1.6)' : 'none';
+    say(ST.zoomed ? 'Pinch: zoomed in where you point.' : 'Pinch: back out.');
+  },
+  v(){
+    const sc = $('#scroll'); ST.scroll = ST.scroll >= 260 ? 0 : ST.scroll + 130; sc.style.transform = `translateY(${-ST.scroll}px)`;
+    for (let i = 0; i < 5; i++) setTimeout(tick, i * 60); front($('#read')); say(ST.scroll ? 'V: scrolling the reading window.' : 'V: back to the top.');
+  },
+  dictate(){
+    if (ST.hand === 'R'){ say('Right hand only: the left thumbs down is ignored. A rock sign switches back.'); return; }
+    const d = $('#dict'), out = $('#typed'), text = '· Ask Alexa to set the heating to 19 degrees';
+    if (d.classList.contains('on')) return;
+    front($('#notes')); d.classList.add('on'); tone(660, .12, .05); tone(990, .14, .04);
+    let i = 0; out.textContent = '';
+    const timer = setInterval(() => { out.innerHTML = '<br>' + text.slice(0, ++i).replace(/&/g, '&amp;').replace(/</g, '&lt;'); if (i >= text.length){ clearInterval(timer); setTimeout(() => { d.classList.remove('on'); tone(990, .1, .04, 'sine', 660); }, 500); } }, 45);
+    say('Left thumbs down: dictating into Notes.');
+  },
+  fist(){
+    if (ST.hand === 'L'){ say('Left hand only: the right fist is ignored.'); return; }
+    const box = $('#switcher');
+    if (ST.sw){ ST.sw.i = (ST.sw.i + 1) % ST.sw.apps.length; drawSw(); tick(); say('Fist moved right: along to ' + ST.sw.apps[ST.sw.i][0] + '. Thumbs up switches.'); return; }
+    ST.sw = { i: 1, apps: [['Notes', '#e0a63c'], ['Reading', '#4f7cac'], ['Spotify', '#1db954'], ['Mail', '#3b82f6'], ['Terminal', '#333']] };
+    drawSw(); box.classList.add('on'); tone(520, .1, .05); say('Right fist held: the app switcher. Tap Right fist again to move along, Thumbs up to pick.');
+  },
+  move(){
+    if (ST.hand === 'R'){ say('Right hand only: the left fist is ignored.'); return; }
+    if (ST.moving){ const w = ST.moving; ST.moving = null; w.classList.remove('drag'); const left = ST.x < .5; w.style.left = left ? '1%' : '50.5%'; w.style.top = '6%'; w.style.width = '48.5%'; w.style.height = '86%'; tone(700, .12, .05, 'triangle', 1000); say('Snapped to the ' + (left ? 'left' : 'right') + ' half.'); return; }
+    const w = winAt(); if (!w){ say('Left fist: point at a window first.'); tone(220, .12, .05); return; }
+    ST.moving = w; front(w); w.classList.add('drag'); tone(400, .1, .05); say('Left fist: the window follows. Tap Left fist again to let go and snap it.');
+  },
+  palms(){
+    const arc = $('#countArc'), c = $('#count'); c.classList.add('on');
+    arc.style.transition = 'none'; arc.style.strokeDashoffset = 239; void arc.getBoundingClientRect();
+    arc.style.transition = 'stroke-dashoffset 1.5s linear'; arc.style.strokeDashoffset = 0;
+    say('Both palms up: hold for the green countdown…');
+    setTimeout(() => { c.classList.remove('on'); ST.paused = !ST.paused; mac.classList.toggle('paused', ST.paused); $('#card').classList.toggle('faded', ST.paused); circle.classList.toggle('hidden', ST.paused || !ST.point); tone(ST.paused ? 600 : 400, .25, .05, 'triangle', ST.paused ? 300 : 800); setAura(); say(ST.paused ? 'Gestures off. Both palms again turns them on.' : 'Gestures back on.'); }, 1500);
+  },
+  rock(){
+    ST.hand = ST.hand === 'both' ? 'R' : ST.hand === 'R' ? 'L' : 'both'; tone(880, .1, .05); tone(1320, .1, .04);
+    $('#cardHead').textContent = 'Gestures on · ' + (ST.hand === 'both' ? 'both hands' : ST.hand === 'R' ? 'right hand only (R)' : 'left hand only (L)');
+    say(ST.hand === 'both' ? 'Rock sign: both hands again.' : 'Rock sign held 1.5 s: ' + (ST.hand === 'R' ? 'right' : 'left') + ' hand only.');
+  }
+};
+function drawSw(){ $('#switcher').innerHTML = ST.sw.apps.map(([n, c], i) => `<span style="background:${c}" class="${i === ST.sw.i ? 'sel' : ''}">${n[0]}</span>`).join(''); }
+function pickApp(){
+  const app = ST.sw.apps[ST.sw.i][0]; ST.sw = null; $('#switcher').classList.remove('on'); tone(900, .08, .06, 'sine', 1300);
+  if (app === 'Notes') front($('#notes')); else if (app === 'Reading') front($('#read'));
+  document.querySelector('.menubar b').textContent = app; say('Thumbs up: switched to ' + app + '.');
+}
+function setAura(){
+  $('#auraDot').setAttribute('fill', ST.stopped ? 'none' : ST.paused ? 'none' : '#e0a63c');
+  $('#auraPath').setAttribute('d', ST.stopped ? 'M12 3a9 9 0 1 0 0.01 0z' : 'M12 2l1.6 3.4L17 4l-1 3.6 3.6 1-2.6 2.7 2.6 2.7-3.6 1 1 3.6-3.4-1.4L12 22l-1.6-3.4L7 20l1-3.6-3.6-1L7 12.7 4.4 10l3.6-1L7 5.4l3.4 1.4z');
+}
+$('#stopBtn').addEventListener('click', () => {
+  ST.stopped = !ST.stopped; const b = $('#stopBtn'); b.classList.toggle('off', ST.stopped);
+  b.querySelector('span').innerHTML = (ST.stopped ? 'Start' : 'Stop') + '<br><small>Transmission ⌥9</small>';
+  $('#card').classList.toggle('faded', ST.stopped || ST.paused); circle.classList.toggle('hidden', ST.stopped || ST.paused || !ST.point); setAura();
+  tone(ST.stopped ? 500 : 700, .15, .05, 'triangle', ST.stopped ? 250 : 1000); say(ST.stopped ? 'Stopped: camera and microphone off.' : 'Started: watching for your hands again.');
+});
+$('#dock').addEventListener('click', e => {
+  const b = e.target.closest('.g'); if (!b) return;
+  const g = b.dataset.g;
+  if (g !== 'palms' && g !== 'point' && blocked()) return;
+  G[g]();
+  b.animate([{ transform: 'scale(.9)' }, { transform: 'scale(1.05)' }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.3,1.7,.45,1)' });
+  $('#dock .g[data-g="point"]').classList.toggle('on', ST.point);
+});
+place();
+}
+</script>
+<script>addEventListener('keydown', e => { if (e.key === 'Escape' && parent !== window) parent.postMessage('shelf:close', '*'); });</script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+// hsreader: finds the GeForce NOW window, reports where the game picture sits on screen,
+// and reads the text on it with Vision. One JSON object per line on stdout.
+// Commands on stdin: "read on|off", "always on|off", "interval <s>", "quit".
+import Foundation
+import CoreGraphics
+import ApplicationServices
+import Vision
+import ImageIO
+import CoreImage
+
+setvbuf(stdout, nil, _IOLBF, 0)
+
+let VERSION = "1.6.0"
+var interval: Double = 0.6
+var once = false
+var reading = true
+var always = false
+var selfNames: Set<String> = ["Claude"]
+var accFailedAt = 0.0
+var snapPath: String? = nil   // set by "snap <path>": save the next game frame there as a JPEG
+var wantAccurate = false   // fast + clean-up by default; accurate is opt-in and falls back to fast if it fails
+var imagePath: String? = nil
+let lock = NSLock()
+
+var argv = CommandLine.arguments.dropFirst().makeIterator()
+while let a = argv.next() {
+    switch a {
+    case "--interval": if let v = argv.next(), let d = Double(v) { interval = max(0.2, d) }
+    case "--once": once = true
+    case "--no-read": reading = false
+    case "--accurate": wantAccurate = true
+    case "--self": if let v = argv.next() { for s in v.split(separator: ",") { selfNames.insert(String(s)) } }
+    case "--version": print(VERSION); exit(0)
+    case "--image": imagePath = argv.next(); once = true
+    case "--prompt-ax":
+        let o = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        print(AXIsProcessTrustedWithOptions(o) ? "granted" : "asked"); exit(0)
+    case "--prompt-sr":
+        print(CGPreflightScreenCaptureAccess() ? "granted" : (CGRequestScreenCaptureAccess() ? "granted" : "asked")); exit(0)
+    default: break
+    }
+}
+
+let outLock = NSLock()
+func emit(_ o: [String: Any]) {
+    guard let d = try? JSONSerialization.data(withJSONObject: o), let s = String(data: d, encoding: .utf8) else { return }
+    outLock.lock(); print(s); fflush(stdout); outLock.unlock()
+}
+func r3(_ v: CGFloat) -> Double { (Double(v) * 1000).rounded() / 1000 }
+func arr(_ r: CGRect) -> [Double] { [Double(r.minX).rounded(), Double(r.minY).rounded(), Double(r.width).rounded(), Double(r.height).rounded()] }
+
+if !once {
+    Thread.detachNewThread {
+        while let line = readLine() {
+            let p = line.split(separator: " ").map(String.init)
+            lock.lock()
+            switch p.first ?? "" {
+            case "read": reading = p.count > 1 && p[1] == "on"
+            case "always": always = p.count > 1 && p[1] == "on"
+            case "interval": if p.count > 1, let d = Double(p[1]) { interval = max(0.2, d) }
+            case "snap": if p.count > 1 { snapPath = p.dropFirst().joined(separator: " ") }
+            case "level": wantAccurate = p.count > 1 && p[1] == "accurate"; accFailedAt = 0
+            case "quit": exit(0)
+            default: break
+            }
+            lock.unlock()
+        }
+        exit(0) // parent went away
+    }
+}
+
+struct Win { let id: Int; let pid: pid_t; let owner: String; let rect: CGRect }
+
+let browsers: Set<String> = ["Google Chrome", "Google Chrome Canary", "Chromium", "Safari", "Safari Technology Preview",
+                             "Arc", "Microsoft Edge", "Brave Browser", "Firefox", "Opera", "Vivaldi", "Orion", "Zen", "GeForce NOW"]
+let gamePattern = "GeForce NOW|Hearthstone"
+
+func displays() -> [CGRect] {
+    var n: UInt32 = 0
+    CGGetActiveDisplayList(0, nil, &n)
+    var ids = [CGDirectDisplayID](repeating: 0, count: Int(n))
+    CGGetActiveDisplayList(n, &ids, &n)
+    return ids.map { CGDisplayBounds($0) }
+}
+
+// The game counts as visible when other windows above it cover little of it; on another
+// display, or beside it, they don't matter.
+func findWindow() -> (Win?, [CGRect], Bool) {
+    guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
+        return (nil, [], false)
+    }
+    var best: Win? = nil
+    var bestAbove: [CGRect] = []
+    var titles = false
+    var above: [CGRect] = []
+    for w in list {
+        if (w[kCGWindowLayer as String] as? Int ?? 0) != 0 { continue }
+        let owner = w[kCGWindowOwnerName as String] as? String ?? ""
+        let title = w[kCGWindowName as String] as? String ?? ""
+        if !title.isEmpty { titles = true }
+        if selfNames.contains(owner) { continue }
+        let id = w[kCGWindowNumber as String] as? Int ?? 0
+        let b = w[kCGWindowBounds as String] as? [String: Any] ?? [:]
+        let r = CGRect(x: b["X"] as? Double ?? 0, y: b["Y"] as? Double ?? 0,
+                       width: b["Width"] as? Double ?? 0, height: b["Height"] as? Double ?? 0)
+        if r.width < 200 || r.height < 150 { continue }
+        if (w[kCGWindowAlpha as String] as? Double ?? 1) < 0.05 { continue }
+        defer { above.append(r) }
+        guard browsers.contains(owner), r.width >= 480, r.height >= 300 else { continue }
+        let isGame = owner == "GeForce NOW" || title.range(of: gamePattern, options: [.regularExpression, .caseInsensitive]) != nil
+        if !isGame { continue }
+        let pid = w[kCGWindowOwnerPID as String] as? Int32 ?? 0
+        if best == nil || r.width * r.height > best!.rect.width * best!.rect.height {
+            best = Win(id: id, pid: pid, owner: owner, rect: r)
+            bestAbove = above
+        }
+    }
+    return (best, bestAbove, titles)
+}
+func covered(_ g: CGRect, _ above: [CGRect]) -> Double {
+    let area = Double(g.width * g.height)
+    if area <= 0 { return 1 }
+    var sum = 0.0
+    for r in above { let i = r.intersection(g); if !i.isNull { sum += Double(i.width * i.height) } }
+    return min(1, sum / area)
+}
+
+// Accessibility: the browser's web area is exactly where the page (and so the stream) is drawn.
+func axAttr(_ e: AXUIElement, _ a: String) -> CFTypeRef? {
+    var v: CFTypeRef?
+    return AXUIElementCopyAttributeValue(e, a as CFString, &v) == .success ? v : nil
+}
+func axFrame(_ e: AXUIElement) -> CGRect? {
+    guard let p = axAttr(e, kAXPositionAttribute as String), let s = axAttr(e, kAXSizeAttribute as String) else { return nil }
+    var pt = CGPoint.zero, sz = CGSize.zero
+    AXValueGetValue(p as! AXValue, .cgPoint, &pt)
+    AXValueGetValue(s as! AXValue, .cgSize, &sz)
+    return CGRect(origin: pt, size: sz)
+}
+var axPrimed = Set<pid_t>()
+func webArea(_ w: Win) -> CGRect? {
+    guard AXIsProcessTrusted() else { return nil }
+    let app = AXUIElementCreateApplication(w.pid)
+    if !axPrimed.contains(w.pid) {
+        AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+        axPrimed.insert(w.pid)
+    }
+    guard let ws = axAttr(app, kAXWindowsAttribute as String) as? [AXUIElement] else { return nil }
+    var target: AXUIElement? = nil
+    for x in ws {
+        if let f = axFrame(x), abs(f.minX - w.rect.minX) < 8, abs(f.minY - w.rect.minY) < 8, abs(f.width - w.rect.width) < 16 { target = x; break }
+    }
+    guard let win = target else { return nil }
+    var q: [(AXUIElement, Int)] = [(win, 0)]
+    var i = 0
+    var best: CGRect? = nil
+    while i < q.count && i < 5000 {
+        let (e, d) = q[i]; i += 1
+        if (axAttr(e, kAXRoleAttribute as String) as? String) == "AXWebArea" {
+            if let f = axFrame(e), f.width > 300, f.height > 200, best == nil || f.width * f.height > best!.width * best!.height { best = f }
+            continue
+        }
+        if d < 16, let kids = axAttr(e, kAXChildrenAttribute as String) as? [AXUIElement] { for k in kids { q.append((k, d + 1)) } }
+    }
+    return best
+}
+
+func estimate(_ w: Win) -> CGRect {
+    if displays().contains(where: { abs($0.width - w.rect.width) < 2 && abs($0.height - w.rect.height) < 2 }) { return w.rect }
+    let top: CGFloat = w.owner == "GeForce NOW" ? 28 : (w.owner == "Safari" ? 52 : 88)
+    return CGRect(x: w.rect.minX, y: w.rect.minY + top, width: w.rect.width, height: w.rect.height - top)
+}
+func fit169(_ r: CGRect) -> CGRect {
+    let ar: CGFloat = 16.0 / 9.0
+    var w = r.width, h = r.height
+    if w / h > ar { w = h * ar } else { h = w / ar }
+    return CGRect(x: r.midX - w / 2, y: r.midY - h / 2, width: w, height: h)
+}
+
+let tmp = (NSTemporaryDirectory() as NSString).appendingPathComponent("cdt-frame-\(getpid()).jpg")
+func capture(_ id: Int) -> CGImage? {
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+    p.arguments = ["-x", "-o", "-l", "\(id)", "-t", "jpg", tmp]
+    p.standardError = FileHandle.nullDevice
+    p.standardOutput = FileHandle.nullDevice
+    do { try p.run() } catch { return nil }
+    p.waitUntilExit()
+    guard p.terminationStatus == 0,
+          let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: tmp) as CFURL, nil),
+          let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
+    return img
+}
+
+// Trim GeForce NOW's black letterbox bars so the rect matches the game picture itself.
+func trimBars(_ img: CGImage) -> CGRect {
+    let W = 192, H = 108
+    var px = [UInt8](repeating: 0, count: W * H)
+    guard let ctx = CGContext(data: &px, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W,
+                              space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else {
+        return CGRect(x: 0, y: 0, width: 1, height: 1)
+    }
+    ctx.interpolationQuality = .low
+    ctx.draw(img, in: CGRect(x: 0, y: 0, width: W, height: H))
+    // A bar row or column is almost all near-black; a few bright pixels (GeForce NOW's own
+    // notices, JPEG noise) don't stop the trim.
+    func rowDark(_ y: Int) -> Bool { var n = 0; for x in 0..<W where px[y * W + x] > 28 { n += 1 }; return n * 100 < W * 12 }
+    func colDark(_ x: Int) -> Bool { var n = 0; for y in 0..<H where px[y * W + x] > 28 { n += 1 }; return n * 100 < H * 12 }
+    var t = 0, b = H - 1, l = 0, r = W - 1
+    while t < H / 3 && rowDark(t) { t += 1 }
+    while b > H * 2 / 3 && rowDark(b) { b -= 1 }
+    while l < W / 3 && colDark(l) { l += 1 }
+    while r > W * 2 / 3 && colDark(r) { r -= 1 }
+    return CGRect(x: Double(l) / Double(W), y: Double(t) / Double(H), width: Double(r - l + 1) / Double(W), height: Double(b - t + 1) / Double(H))
+}
+
+// Fast recognition reads game text well once the frame is greyed, given more contrast and
+// doubled in size. Accurate recognition is better but takes 30-70 s to load in a new process
+// and fails on some systems, so it is opt-in and drops back to fast on any error.
+let ciContext = CIContext()
+func prepared(_ img: CGImage) -> CGImage {
+    var ci = CIImage(cgImage: img)
+    ci = ci.applyingFilter("CIColorControls", parameters: ["inputSaturation": 0, "inputContrast": 1.4])
+    if img.width < 2400 { ci = ci.applyingFilter("CILanczosScaleTransform", parameters: ["inputScale": 2, "inputAspectRatio": 1]) }
+    return ciContext.createCGImage(ci, from: ci.extent) ?? img
+}
+func recognise(_ img: CGImage, accurate: Bool) throws -> [[Any]] {
+    let r = VNRecognizeTextRequest()
+    r.recognitionLevel = accurate ? .accurate : .fast
+    r.usesLanguageCorrection = false
+    try VNImageRequestHandler(cgImage: accurate ? img : prepared(img), options: [:]).perform([r])
+    var lines: [[Any]] = []
+    for o in r.results ?? [] {
+        guard let c = o.topCandidates(1).first else { continue }
+        let bb = o.boundingBox
+        lines.append([c.string, r3(CGFloat(c.confidence)), r3(bb.minX), r3(1 - bb.maxY), r3(bb.width), r3(bb.height)])
+    }
+    return lines
+}
+func saveJPEG(_ img: CGImage, _ path: String) {
+    var out = img
+    let maxW = 1600
+    if img.width > maxW {
+        let w = maxW, h = Int(Double(img.height) * Double(maxW) / Double(img.width))
+        if let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                               bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) {
+            ctx.interpolationQuality = .high
+            ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+            if let scaled = ctx.makeImage() { out = scaled }
+        }
+    }
+    guard let d = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL, "public.jpeg" as CFString, 1, nil) else { return }
+    CGImageDestinationAddImage(d, out, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
+    CGImageDestinationFinalize(d)
+}
+var lastAccurate = false
+func ocrLines(_ gi: CGImage) -> [[Any]] {
+    lock.lock(); let tryAcc = wantAccurate && (accFailedAt == 0 || Date().timeIntervalSince1970 - accFailedAt > 300); lock.unlock()
+    if tryAcc {
+        do { let l = try recognise(gi, accurate: true); lastAccurate = true; return l }
+        catch { lock.lock(); accFailedAt = Date().timeIntervalSince1970; lock.unlock(); emit(["t": "err", "m": "accurate: \(error)"]) }
+    }
+    lastAccurate = false
+    do { return try recognise(gi, accurate: false) } catch { emit(["t": "err", "m": "fast: \(error)"]); return [] }
+}
+
+if let ip = imagePath {
+    guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: ip) as CFURL, nil),
+          let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { emit(["t": "err", "m": "image"]); exit(1) }
+    for i in 0..<3 {
+        let t1 = Date(); let l = ocrLines(img); _ = i
+        emit(["t": "ocr", "ms": Int(Date().timeIntervalSince(t1) * 1000), "px": [img.width, img.height], "l": l])
+    }
+    exit(0)
+}
+
+let ocrQueue = DispatchQueue(label: "ocr")
+var ocrBusy = false
+var refined: [String: CGRect] = [:]   // content rect key -> game rect after trimming letterbox bars
+var firstRead = true
+
+func readFrame(_ w: Win, _ content: CGRect, _ key: String) {
+    defer { lock.lock(); ocrBusy = false; lock.unlock() }
+    guard let img = capture(w.id) else { emit(["t": "err", "m": "capture"]); return }
+    let scale = CGFloat(img.width) / w.rect.width
+    let bounds = CGRect(x: 0, y: 0, width: img.width, height: img.height)
+    let cpx = CGRect(x: (content.minX - w.rect.minX) * scale, y: (content.minY - w.rect.minY) * scale,
+                     width: content.width * scale, height: content.height * scale).intersection(bounds).integral
+    guard let c = img.cropping(to: cpx) else { return }
+    var game = fit169(content)
+    let tb = trimBars(c)
+    let g = CGRect(x: content.minX + tb.minX * content.width, y: content.minY + tb.minY * content.height,
+                   width: tb.width * content.width, height: tb.height * content.height)
+    let ar = g.width / max(g.height, 1)
+    if ar > 1.3 && ar < 2.5 && g.width > 300 { game = g }
+    lock.lock(); refined[key] = game; lock.unlock()
+    let gpx = CGRect(x: (game.minX - w.rect.minX) * scale, y: (game.minY - w.rect.minY) * scale,
+                     width: game.width * scale, height: game.height * scale).intersection(bounds).integral
+    guard let gi = img.cropping(to: gpx) else { return }
+    lock.lock(); let sp = snapPath; snapPath = nil; lock.unlock()
+    if let sp = sp { saveJPEG(gi, sp); emit(["t": "snap", "path": sp]) }
+    let t1 = Date()
+    let lines = ocrLines(gi)
+    emit(["t": "ocr", "ms": Int(Date().timeIntervalSince(t1) * 1000), "px": [gi.width, gi.height], "acc": lastAccurate, "g": arr(game), "l": lines])
+    if firstRead { firstRead = false; emit(["t": "ready"]) }
+}
+
+var webKey = ""
+var webRect: CGRect? = nil
+var webTime = 0.0
+
+repeat {
+    let t0 = Date()
+    lock.lock(); let doRead = reading, doAlways = always, gap = interval, wantSnap = snapPath != nil; lock.unlock()
+    let (found, above, titles) = findWindow()
+    if let w = found {
+        let key = "\(w.id)|\(arr(w.rect))"
+        if key != webKey || t0.timeIntervalSince1970 - webTime > 5 {
+            webRect = webArea(w); webKey = key; webTime = t0.timeIntervalSince1970
+        }
+        let content = webRect ?? estimate(w)
+        let ckey = "\(arr(content))"
+        lock.lock(); let game = refined[ckey] ?? fit169(content); lock.unlock()
+        let cover = covered(game, above)
+        let front = cover < 0.2
+        emit(["t": "win", "id": w.id, "owner": w.owner, "front": front, "cover": (cover * 100).rounded() / 100, "titles": titles,
+              "win": arr(w.rect), "content": arr(content), "game": arr(game), "src": webRect != nil ? "ax" : "est",
+              "ax": AXIsProcessTrusted(), "sr": CGPreflightScreenCaptureAccess(), "loading": firstRead && wantAccurate,
+              "screens": displays().map { arr($0) }])
+        if (doRead && (front || doAlways || once)) || wantSnap {
+            lock.lock(); let busy = ocrBusy; if !busy { ocrBusy = true }; lock.unlock()
+            if !busy {
+                if once { ocrQueue.sync { readFrame(w, content, ckey) } }
+                else { ocrQueue.async { readFrame(w, content, ckey) } }
+            }
+        }
+    } else {
+        lock.lock(); if snapPath != nil { snapPath = nil; lock.unlock(); emit(["t": "snap", "path": "", "error": "no game window"]) } else { lock.unlock() }
+        emit(["t": "win", "id": 0, "titles": titles, "ax": AXIsProcessTrusted(), "sr": CGPreflightScreenCaptureAccess(), "screens": displays().map { arr($0) }])
+    }
+    if once { break }
+    let dt = Date().timeIntervalSince(t0)
+    if dt < gap { Thread.sleep(forTimeInterval: gap - dt) }
+} while true
+try? FileManager.default.removeItem(atPath: tmp)

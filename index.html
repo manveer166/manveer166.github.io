@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M's App Shelf</title>
+<meta name="description" content="Every app Manveer Sahota has built, each with a demo you can play in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
+<style>
+/* VOICE  everyday, playful but tidy: a home screen for one person's own apps
+   IDEA   a games-console home menu: a row of chunky app tiles, the chosen one opens as a big channel banner
+   PICTURE the channel banner, drawn in each app's own colours with its icon large, plus the tile row
+   COLOUR white ground (night #0d0f14), ink #14161f; each app brings its own field colour; selection ring in that colour
+   TYPE   Nunito 900 for names, Nunito Sans for text
+   LAYOUT laptop: title bar, banner (picture + details side by side), tile row beneath; phone: title, banner stacked, tiles scroll sideways */
+:root{color-scheme:light dark;--base:light-dark(#ffffff,#0d0f14);--tint:#050505;--bg:color-mix(in srgb,var(--tint) 40%,var(--base));--ink:light-dark(#14161f,#eef0f6);--mute:light-dark(#5d6172,#a3a8bb);--line:light-dark(#e6e8ef,#262a36);--panel:light-dark(rgba(255,255,255,.6),rgba(0,0,0,.28));--app:#3d5afe;--app2:#fff;--appInk:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);transition:background-color .6s ease;color:var(--ink);min-height:100vh;font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Nunito,"Nunito Sans",system-ui,sans-serif;margin:0;line-height:1.05;letter-spacing:-.02em}
+button,a{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:18px max(5vw,16px) 6px;max-width:1240px;margin:0 auto}
+.top h1{font-size:clamp(30px,4vw,40px);font-weight:900}
+.top .clock{margin-left:auto;font:800 20px/1 Nunito,sans-serif;color:var(--ink);opacity:.7;font-variant-numeric:tabular-nums}
+.top .snd{width:44px;height:44px;border-radius:50%;border:0;background:var(--panel);cursor:pointer;display:grid;place-items:center;transition:transform .35s cubic-bezier(.3,1.7,.45,1)}
+.top .snd:active{transform:scale(.88)}
+.top .snd svg{width:20px;height:20px}
+.top .snd[aria-pressed=false] .on{display:none}.top .snd[aria-pressed=true] .off{display:none}
+</style>
+<header class="top">
+  <h1>M's App Shelf</h1>
+  <span class="clock" id="clock" aria-label="Time"></span>
+  <button class="snd" id="snd" aria-pressed="true" aria-label="Sounds">
+    <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+    <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+  </button>
+</header>
+
+<style>
+.stage{max-width:1240px;margin:0 auto;padding:10px max(5vw,16px) 0}
+.banner{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);border-radius:34px;overflow:hidden;background:var(--app);color:var(--appInk);min-height:420px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.banner.swap{animation:swap .5s cubic-bezier(.3,1.35,.45,1)}
+@keyframes swap{from{transform:translateY(14px) scale(.985);opacity:.4}}
+.art{position:relative;min-height:300px}
+.art>svg{position:absolute;inset:0;width:100%;height:100%}
+.art .big{position:absolute;left:50%;top:46%;width:min(46%,210px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:24%;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.14);animation:bob 4.5s ease-in-out infinite}
+.art .big svg,.art .big img{width:100%;height:100%;display:block}
+.art .shadow{position:absolute;left:50%;top:calc(46% + min(23%,105px) + 18px);width:min(34%,150px);height:12px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.34),rgba(0,0,0,0));animation:shade 4.5s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(-50%,calc(-50% - 8px))}}
+@keyframes shade{50%{transform:translateX(-50%) scale(.84)}}
+.info{padding:clamp(24px,3.4vw,44px);display:flex;flex-direction:column;gap:14px;justify-content:center}
+.info .ver{font:700 14px/1 "Nunito Sans",sans-serif;opacity:.8}
+.info h2{font-size:clamp(36px,5vw,52px);font-weight:900}
+.info .pitch{font-size:18px;max-width:34ch;margin:0}
+.info ul{margin:0;padding-left:1.1em;max-width:46ch;font-size:16px}
+.info li{margin:3px 0}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.btn{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 22px;border-radius:999px;border:0;cursor:pointer;text-decoration:none;font:800 16px/1 Nunito,sans-serif;background:var(--app2);color:var(--app);transition:transform .35s cubic-bezier(.3,1.7,.45,1),filter .2s}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:scale(.94);transition-duration:.08s}
+.btn.ghost{background:transparent;color:var(--appInk);box-shadow:inset 0 0 0 2px currentColor}
+.btn svg{width:18px;height:18px}
+.note{font-size:14px;opacity:.85;max-width:52ch;margin:0}
+.state{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.18);align-self:flex-start}
+.state i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.8}
+@media(max-width:760px){.banner{grid-template-columns:1fr;min-height:0;border-radius:28px}.art{min-height:230px}.art .big{width:min(40%,170px)}}
+</style>
+<div class="layout">
+<nav class="shelf" aria-label="Apps">
+  <ul class="tiles" id="tiles"></ul>
+</nav>
+<main class="stage">
+  <section class="banner" id="banner" aria-live="polite">
+    <div class="art" id="art"></div>
+    <div class="info">
+      <span class="ver" id="ver"></span>
+      <h2 id="name"></h2>
+      <p class="pitch" id="pitch"></p>
+      <span class="state" id="state"><i></i><span></span></span>
+      <ul id="news"></ul>
+      <div class="acts" id="acts"></div>
+      <p class="note" id="note"></p>
+    </div>
+  </section>
+</main>
+</div>
+
+<style>
+.shelf{max-width:1240px;margin:0 auto;padding:22px max(5vw,16px) 12px}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;list-style:none;margin:0;padding:6px 2px 10px}
+.tiles li{display:flex}
+.tile{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 8px 14px;border-radius:26px;background:var(--panel);transition:transform .4s cubic-bezier(.3,1.7,.45,1),box-shadow .25s;outline:none;text-align:center}
+.tile:hover{transform:translateY(-3px)}
+.tile:active{transform:scale(.93);transition-duration:.08s}
+.tile[aria-current=true]{box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--ring)}
+.tile:focus-visible{box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--ring)}
+.tile .ic{width:min(96px,18vw);aspect-ratio:1;border-radius:24%;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.14)}
+.tile .ic svg,.tile .ic img{width:100%;height:100%;display:block}
+.tile b{font:800 16px/1.1 Nunito,sans-serif}
+.tile small{font-size:13px;color:var(--ink);opacity:.65}
+.tile.bop{animation:bop .45s cubic-bezier(.3,1.8,.45,1)}
+@keyframes bop{0%{transform:scale(.86)}60%{transform:scale(1.06)}100%{transform:none}}
+@media(min-width:641px) and (max-width:900px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.shelf{padding-top:8px;padding-bottom:6px}.tiles{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding:12px 12px 14px;margin-inline:-12px}.tiles li{flex:none}.tile{width:96px;padding:12px 6px 10px;border-radius:22px;scroll-snap-align:start}.tile .ic{width:60px}.tile b{font-size:14px}.tile small{display:none}}
+.layout{display:flex;flex-direction:column}
+.layout>.shelf,.layout>.stage{width:100%}
+@media(min-width:641px){.shelf{order:2}}
+.foot{max-width:1240px;margin:0 auto;padding:10px max(5vw,16px) 40px;color:var(--ink);opacity:.75;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 22px}
+.note .plink{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.foot a{color:inherit;font-weight:700}
+.foot kbd{font:700 13px/1 "Nunito Sans",sans-serif;padding:3px 7px;border-radius:6px;border:1px solid var(--line);background:var(--panel)}
+</style>
+
+<footer class="foot">
+  <span>Every app has a demo that runs right here; demos keep their changes in this browser only.</span>
+  <span>Android install buttons open M’s test builds in Google Drive and need his sign-in; the apps are on their way to Google Play. Lastly’s app and both Transmissions download for anyone.</span>
+  <span><a href="privacy/">Privacy policies</a> · Made by Manveer Sahota · <a href="https://github.com/manveer166/manveer166.github.io">Source on GitHub</a></span>
+  <span><kbd>←</kbd> <kbd>→</kbd> to browse, <kbd>Enter</kbd> to try the app</span>
+</footer>
+
+<style>
+.player{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:rgba(6,7,10,.72);padding:16px}
+.player.open{display:grid;animation:fade .25s ease-out}
+.player>.close{position:fixed;top:16px;right:16px;z-index:2}
+@keyframes fade{from{opacity:0}}
+.phone{position:relative;width:min(400px,92vw);height:min(840px,86vh);border-radius:46px;background:#050505;padding:12px;box-shadow:0 0 0 2px #2a2a2e,0 30px 80px rgba(0,0,0,.6);animation:rise .5s cubic-bezier(.3,1.4,.45,1)}
+@keyframes rise{from{transform:translateY(40px) scale(.94);opacity:0}}
+.phone iframe{width:100%;height:100%;border:0;border-radius:36px;background:var(--glass,#000)}
+.laptop{position:relative;width:min(1120px,94vw);display:none;flex-direction:column;align-items:center;animation:rise .5s cubic-bezier(.3,1.4,.45,1)}
+.laptop .lid{width:100%;height:min(700px,calc(86vh - 70px));border-radius:22px 22px 8px 8px;background:#0c0d10;padding:14px 14px 18px;box-shadow:0 0 0 2px #2c2d33,0 30px 80px rgba(0,0,0,.6)}
+.laptop iframe{width:100%;height:100%;border:0;border-radius:8px;background:#0b0f24}
+.laptop .base{width:112%;max-width:calc(100vw - 8px);height:16px;border-radius:0 0 18px 18px;background:linear-gradient(#c9cbd1,#8d9098);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.laptop .base::before{content:"";display:block;width:16%;height:6px;margin:0 auto;border-radius:0 0 8px 8px;background:#7a7d85}
+.player.mac .phone{display:none}.player.mac .laptop{display:flex}.player.web .vers{display:none}
+.wrist{display:none;position:relative;flex-direction:column;align-items:center;animation:rise .5s cubic-bezier(.3,1.4,.45,1);--d:min(400px,82vw,58vh)}
+.player.watch .phone,.player.watch .laptop{display:none}.player.watch .wrist{display:flex}
+.wrist .strap{width:calc(var(--d)*.56);height:calc(var(--d)*.32);background:linear-gradient(90deg,#1c1c1f,#2c2c30 50%,#1c1c1f);box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
+.wrist .strap.t{border-radius:22px 22px 6px 6px;margin-bottom:-8px}.wrist .strap.b{border-radius:6px 6px 22px 22px;margin-top:-8px}
+.wrist .case{position:relative;z-index:1;width:var(--d);height:var(--d);border-radius:50%;padding:calc(var(--d)*.045);background:radial-gradient(circle at 35% 30%,#5b5d63,#2a2b2f 55%,#141416);box-shadow:0 0 0 2px #0d0d0f,0 30px 80px rgba(0,0,0,.6)}
+.wrist .case::after{content:"";position:absolute;right:calc(var(--d)*-.035);top:42%;width:calc(var(--d)*.05);height:16%;border-radius:6px;background:linear-gradient(90deg,#3c3d42,#77797f)}
+.wrist iframe{width:100%;height:100%;border:0;border-radius:50%;background:#000;display:block}
+.vers{position:absolute;top:-52px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(20,22,30,.9);box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.vers button{all:unset;cursor:pointer;padding:9px 16px;border-radius:999px;font:800 14px/1 Nunito,sans-serif;color:#d9dbe6;transition:background-color .2s,color .2s}
+.vers button[aria-pressed=true]{background:#e0a63c;color:#1a1205}
+.vers button:focus-visible{outline:2px solid #e0a63c;outline-offset:2px}
+@media(max-width:640px){.laptop .lid{height:calc(86vh - 70px);padding:8px 8px 10px;border-radius:14px 14px 6px 6px}.laptop .base{width:100%}}
+.close{position:absolute;top:-14px;right:-14px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#000;cursor:pointer;font:900 22px/1 Nunito,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+</style>
+<div class="player" id="player" role="dialog" aria-modal="true" aria-label="Spindle Pod in the browser">
+  <button class="close" id="close" aria-label="Close">×</button>
+  <div class="phone"><iframe id="frame" title="Spindle Pod" allow="autoplay"></iframe></div>
+  <div class="laptop"><div class="vers" role="group" aria-label="Which version"><button data-v="original">Original</button><button data-v="v2">2.0</button></div><div class="lid"><iframe id="macframe" title="Transmission demo"></iframe></div><div class="base"></div></div>
+  <div class="wrist"><div class="strap t"></div><div class="case"><iframe id="watchframe" title="Watch demo"></iframe></div><div class="strap b"></div></div>
+</div>
+
+<script>
+{
+const PRIVACY = { spindle:'https://manveer166.github.io/spindle/', lastly:'https://manveer166.github.io/lastly/privacy.html', gratitudejar:'https://gratefuljar.netlify.app/privacy',
+  insync:'privacy/insync/', foldhome:'privacy/foldhome/', lifeboard:'privacy/lifeboard/', ramble:'privacy/ramble/', echocan:'privacy/echocan/', ringway:'privacy/ringway/' };
+const DRIVE = id => 'https://drive.google.com/file/d/' + id + '/view';
+const LASTLY_URL = 'https://script.google.com/macros/s/AKfycbx-hWLDnJhzmAhbBT8YlEzB5ik58GySgbYL6NokUuOJOsVOV5NNU9TOHXqxPNjkAKk/exec';
+const DEMOS = { spindle: 'demos/spindle/index.html', lifeboard: 'demos/lifeboard/index.html', insync: 'demos/insync/index.html', foldhome: 'demos/foldhome/index.html', lastly: 'demos/lastly/index.html', gratitudejar: 'demos/gratitudejar/index.html', flowmind: 'demos/flowmind/index.html', donutwars: 'demos/donutwars/index.html', dailyfloor: 'demos/dailyfloor/index.html', ringway: 'demos/ringway/index.html', decktracker: 'demos/decktracker/index.html', ramble: 'demos/ramble/index.html', echocan: 'demos/echocan/index.html' };
+const IDS = {  spindle: '1CtzFxKD_rSx11VoPImMhjb5JuqlVaCw_', lifeboard: '1Nnvgo8lIfF8TNxBpypzRiOACAMF9E8gJ', lbwatch: '1UIjCaC31I6KTb6J9GHhiAwB5Voz920v1', insync: '1btgyt0ucy200txK1DqxpV_zpW-zc40LD', foldhome: '1mivbuebxg4HQW5JzZnambCvhvvVkhxju' };
+
+const ICONS = {
+  spindle: '<img src="demos/spindle/icons/icon-192.png" alt="">',
+  lifeboard: '<svg viewBox="0 0 108 108"><rect width="108" height="108" fill="#EDF1EC"/><g transform="translate(54 54) scale(1.32) translate(-54 -54)"><circle cx="54" cy="54" r="31" fill="#DAE3DC"/><path fill="#B4861A" d="M54.81,23.01A31,31 0 0,1 73.3,29.74L65.83,39.13A19,19 0 0,0 54.5,35.01Z"/><path fill="#2E6B55" d="M79.91,50.13A26.2,26.2 0 0,1 77.03,66.5L70.7,63.07A19,19 0 0,0 72.79,51.19Z"/><path fill="#2E6B55" d="M63.27,81.69A29.2,29.2 0 0,1 44.73,81.69L47.97,72.02A19,19 0 0,0 60.03,72.02Z"/><path fill="#2E6B55" d="M33.08,65.36A23.8,23.8 0 0,1 30.46,50.48L35.21,51.19A19,19 0 0,0 37.3,63.07Z"/><path fill="#B4861A" d="M23.62,47.82A31,31 0 0,1 33.46,30.78L41.41,39.77A19,19 0 0,0 35.38,50.21Z"/><circle cx="54" cy="54" r="17" fill="#15352B"/></g></svg>',
+  insync: '<svg viewBox="0 0 108 108"><rect width="108" height="108" fill="#14110F"/><path fill="#F5A3A6" d="M54,25c-9.8,-11.8 -30.5,-6.6 -30.5,12.4c0,19.8 21.1,31.9 30.5,45.6c9.4,-13.7 30.5,-25.8 30.5,-45.6c0,-19 -20.7,-24.2 -30.5,-12.4z"/><path d="M35,54c8,-7.2 16.1,-7.2 24.2,0c5.5,4.9 11,5.3 16.8,1.2" fill="none" stroke="#FFF8F1" stroke-opacity=".78" stroke-width="5" stroke-linecap="round"/></svg>',
+  foldhome: '<svg viewBox="0 0 108 108"><rect width="108" height="108" fill="#3d5afe"/><g transform="translate(54 54) scale(1.25) translate(-54 -54)"><path fill="#fff" d="M34,30H49A4,4 0,0 1,53 34V74A4,4 0,0 1,49 78H34A4,4 0,0 1,30 74V34A4,4 0,0 1,34 30Z"/><path fill="#d6ddff" d="M59,30H74A4,4 0,0 1,78 34V74A4,4 0,0 1,74 78H59A4,4 0,0 1,55 74V34A4,4 0,0 1,59 30Z"/><path fill="#3d5afe" d="M54,40L68,52H64V67H57V59H51V67H44V52H40Z"/></g></svg>',
+  transmission: '<img src="demos/transmission/icon-192.png" alt="">',
+  lastly: '<svg viewBox="0 0 108 108"><rect width="108" height="108" fill="#0f1f21"/><path fill="#efe8dc" d="M65.35 80.85H63.39L58.72 78.03H35.65L35.69 73.14H61.58L57.48 75.02L66.18 60.87L68.85 61.25ZM41.15 31.25V78.03H25V75.96L30.83 73.93V31.25L25 29.18V27.15H46.98V29.18Z"/><path fill="#c9a35b" d="M77.05 67.04Q79.69 67.04 81.34 68.72Q83 70.39 83 72.88Q83 75.4 81.34 77.07Q79.69 78.75 77.05 78.75Q74.46 78.75 72.78 77.07Q71.11 75.4 71.11 72.88Q71.11 70.39 72.78 68.72Q74.46 67.04 77.05 67.04Z"/></svg>',
+  gratitudejar: '<img src="demos/gratitudejar/icon-192.png" alt="">',
+  flowmind: '<svg viewBox="0 0 108 108"><rect width="108" height="108" fill="#0b0c10"/><circle cx="54" cy="54" r="31" fill="none" stroke="#252836" stroke-width="3"/><path fill="#f0a500" d="M54 24C57 46 62 51 84 54C62 57 57 62 54 84C51 62 46 57 24 54C46 51 51 46 54 24Z"/><circle cx="79" cy="31" r="5.5" fill="#5ce0c4"/><circle cx="29" cy="77" r="5.5" fill="#7c6cf8"/><circle cx="31" cy="30" r="3.5" fill="#e05c5c"/></svg>',
+  donutwars: '<svg viewBox="0 0 108 108"><rect width="108" height="108" fill="#2a0f3d"/><circle cx="54" cy="57" r="33" fill="#9a5424"/><circle cx="54" cy="53" r="31" fill="#f5a623"/><path d="M27 60c6 6 10-2 15 4s9-1 13 4 9-3 13 2 10-4 14-6" fill="none" stroke="#f5a623" stroke-width="7" stroke-linecap="round"/><circle cx="54" cy="53" r="12" fill="#2a0f3d"/><circle cx="54" cy="53" r="12" fill="none" stroke="#c97b3e" stroke-width="3"/><g stroke-width="4" stroke-linecap="round"><path d="M36 34l5 3" stroke="#ff6b9d"/><path d="M60 29l6-1" stroke="#47d3ff"/><path d="M75 42l2 5" stroke="#c4f135"/><path d="M73 64l-4 4" stroke="#ff6b9d"/><path d="M33 52l1 6" stroke="#ffec47"/><path d="M48 73l5 1" stroke="#47d3ff"/><path d="M44 30l3-3" stroke="#c4f135"/></g><ellipse cx="42" cy="37" rx="9" ry="4" fill="#fff" opacity=".35" transform="rotate(-25 42 37)"/></svg>',
+  dailyfloor: '<svg viewBox="0 0 108 108"><rect width="108" height="108" fill="#f1ede4"/><g fill="#1d1b16"><rect x="26" y="29" width="14" height="14" rx="4"/><rect x="26" y="47" width="14" height="14" rx="4"/><rect x="47" y="33" width="35" height="6" rx="3" opacity=".85"/><rect x="47" y="51" width="28" height="6" rx="3" opacity=".85"/><rect x="47" y="69" width="31" height="6" rx="3" opacity=".3"/></g><rect x="27.5" y="66.5" width="11" height="11" rx="3" fill="none" stroke="#1d1b16" stroke-width="3"/><path d="M29.5 36l3 3 5-6M29.5 54l3 3 5-6" fill="none" stroke="#f1ede4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  ringway: '<svg viewBox="0 0 108 108"><rect width="108" height="108" fill="#151a24"/><rect y="80" width="108" height="28" fill="#232a38"/><rect x="8" y="92" width="14" height="3" fill="#ffd84a" opacity=".6"/><rect x="38" y="92" width="14" height="3" fill="#ffd84a" opacity=".6"/><rect x="68" y="92" width="14" height="3" fill="#ffd84a" opacity=".6"/><rect x="74" y="84" width="16" height="7" rx="2" fill="#e0453a"/><g fill="#3b7bff" transform="translate(4 4)"><path d="M34 18h32v8H34zM34 18h8v56h-8zM58 26h8v16h-8zM42 42h24v8H42zM50 50h8v8h-8zM58 58h8v16h-8z"/></g><g fill="#ffd84a"><path d="M34 18h32v8H34zM34 18h8v56h-8zM58 26h8v16h-8zM42 42h24v8H42zM50 50h8v8h-8zM58 58h8v16h-8z"/></g></svg>',
+  decktracker: '<svg viewBox="0 0 108 108"><rect width="108" height="108" fill="#1d140f"/><rect x="40" y="22" width="40" height="58" rx="6" fill="#2b1d15" stroke="#8a6a3a" stroke-width="2.5" transform="rotate(12 60 51)"/><rect x="30" y="26" width="40" height="58" rx="6" fill="#33231a" stroke="#e8b04a" stroke-width="3"/><path d="M50 40l10 15-10 15-10-15z" fill="#e8b04a"/><path d="M50 40l10 15H40z" fill="#f6d488"/><circle cx="37" cy="33" r="3" fill="#e8b04a"/><circle cx="63" cy="77" r="3" fill="#e8b04a"/></svg>',
+  ramble: '<svg viewBox="0 0 108 108"><defs><linearGradient id="rbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a6a"/><stop offset="1" stop-color="#e0512b"/></linearGradient></defs><rect width="108" height="108" fill="url(#rbg)"/><g transform="translate(27 25) scale(2.25)" fill="#fff"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></g></svg>',
+  echocan: '<svg viewBox="0 0 108 108"><defs><radialGradient id="ebg" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#16425a"/><stop offset="1" stop-color="#050d13"/></radialGradient><linearGradient id="erg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8be6ff"/><stop offset=".45" stop-color="#3fd0ff"/><stop offset="1" stop-color="#1a8fd6"/></linearGradient></defs><rect width="108" height="108" fill="url(#ebg)"/><circle cx="54" cy="54" r="32" fill="none" stroke="url(#erg)" stroke-width="5"/><g transform="translate(36 35) scale(1.5)" fill="#fff"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></g></svg>'
+};
+
+const APPS = [
+  { key:'spindle', name:'Spindle Pod', ver:'4.2 · Android', tag:'Music', bg:'#050505', fg:'#f2efe8', btnBg:'#f2efe8', btnInk:'#050505', ring:'#f2efe8',
+    pitch:'A rotary-dial music player on a pure black screen, for your own music offline plus Spotify and Apple Music.',
+    news:['Soft clicks that rise in pitch as you travel down a list','Lists bump at the ends, and OK gives a little pop','A startup chime and greeting once a day','Play-count milestones, and something if you spin the dial very fast'],
+    state:'Not on Google Play yet',
+    acts:[['Play in the browser','#demo'],['Install on Android','spindle']],
+    note:'Installs over 4.1 and keeps your settings, playlists and play counts. Sounds stay off until you switch them on in Settings.' },
+  { key:'lifeboard', name:'Life board', ver:'1.2 · Android, Wear OS', tag:'Goals', bg:'#2E6B55', fg:'#ffffff', btnBg:'#F3C969', btnInk:'#15352B', ring:'#2E6B55',
+    pitch:'One goal, nine areas and an Eisenhower matrix, reachable from your phone, widget, watch, NFC tags and Claude.',
+    news:['Each tick in a week plays the next note up a scale','An area turns gold with a chime when it’s done for the week','All nine done: confetti, once a week','Kinder evening nudges, and a springier watch app'],
+    state:'Not on Google Play yet',
+    acts:[['Try it in the browser','#demo'],['Install on Android','lifeboard'],['Watch app','lbwatch']],
+    note:'Installs over 1.1. The watch app installs from your Mac with adb, or through Google Play once it’s listed.' },
+  { key:'insync', name:'InSync', ver:'2.0.1 · Android live wallpaper', tag:'Notes', bg:'#F5A3A6', fg:'#14110F', btnBg:'#14110F', btnInk:'#FFF8F1', ring:'#F5A3A6',
+    pitch:'Draw on the wallpaper of the people who let you. Your note draws itself on their screen: no notification, nothing for them to open.',
+    news:['It’s a live wallpaper: a new note draws itself the moment they unlock, or straight away if they’re on their home screen','Your wallpaper or any photo becomes the canvas','Pen, marker, neon, highlighter, a hearts brush and an eraser, with a colour slider','Text in six styles, stickers and emoji you can drag, pinch, turn or throw in the bin'],
+    state:'Not on Google Play yet',
+    acts:[['Try it in the browser','#demo'],['Install on Android','insync']],
+    note:'Installs over 1.0 and 2.0. Until its server is online, the app shows the same pretend people as this demo. Find people by @username, email or phone; each of you chooses who can draw on yours.' },
+  { key:'foldhome', name:'FoldHome', ver:'1.0 · Android 12+', tag:'Launcher', bg:'#3d5afe', fg:'#ffffff', btnBg:'#ffffff', btnInk:'#2335c9', ring:'#3d5afe',
+    pitch:'One phone, two homes: a different launcher for the cover screen and the inner screen of your Fold.',
+    news:['A little animated phone that folds and unfolds with you','Launcher cards with each app’s icon','A setup checklist that ticks itself off','Kinder notification text, and a joke if you fold the drawing a lot'],
+    state:'Not on Google Play yet',
+    acts:[['Try it in the browser','#demo'],['Install on Android','foldhome']],
+    note:'Needs usage access and “appear on top”; the setup screen walks you through both.' },
+  { key:'lastly', name:'Lastly', ver:'4.0 · Android, and the website', tag:'Check-in', bg:'#0f1f21', fg:'#efe8dc', btnBg:'#c9a35b', btnInk:'#1b1508', ring:'#c9a35b',
+    pitch:'A letter, your photos and your files, each kept for the person it’s meant for. Check in now and then; if you stop, Lastly asks the people you trust, and only then passes everything on.',
+    news:['The Android app is now the same Lastly as the website: sign in with Google and everything is there','Reminders and a quick-settings tile to say “I’m alive”','Last wishes open to the people you chose as soon as a death is reported, and close again if it was a mistake','Your letters, wishes and boxes stay in your own Google Drive, and it starts in test mode'],
+    state:'Not on Google Play yet',
+    acts:[['Try it in the browser','#demo'],['Get the Android app','https://manveer166.github.io/lastly/Lastly.apk'],['Open Lastly','@lastly'],['Home page','https://manveer166.github.io/lastly/']],
+    note:'The demo runs Lastly’s real code with a made-up person, so nothing reaches anyone. Google shows “hasn’t verified this app” on sign-in until Lastly is verified: Advanced, then Go to Lastly.' },
+  { key:'transmission', name:'Transmission', ver:'Original and 2.0 · macOS', tag:'Mac', bg:'#1d2353', fg:'#f3efe6', btnBg:'#e0a63c', btnInk:'#1a1205', ring:'#e0a63c',
+    pitch:'Your hands run the show. The original adds effects you trigger on video calls; 2.0 lives in the menu bar and drives your Mac.',
+    news:['Original: vanish in flickering lines while the room stays live, a power-up aura, flash to another spot, an energy ball','Original: hair colour on a tap, and a title card for calls, out through OBS Virtual Camera','2.0: point to move a circle, thumbs up to click, pinch to zoom, V to scroll, a left thumbs down to dictate','2.0: fists for the app switcher and moving windows; both palms or a clap pauses, ⌥9 stops it'],
+    state:'Mac only · not on the App Store',
+    acts:[['Try 2.0','#tx:v2'],['Try the original','#tx:original'],['Download 2.0 for Mac','https://github.com/manveer166/manveer166.github.io/releases/download/transmission-2.0/Transmission-2.0-mac.zip'],['Download the original','https://github.com/manveer166/manveer166.github.io/releases/download/transmission-1.0/Transmission-1.0-mac.zip']],
+    note:'For Macs with Apple silicon and macOS 13 or later (downloads of about 430 MB for 2.0 and 490 MB for the original). It isn’t from the App Store, so the first time, open it, then go to System Settings › Privacy & Security and click Open Anyway. It asks for the camera, the microphone and Accessibility, so it can move the pointer. The demos here use a drawn stand-in and your mouse, because this page can’t use your camera.' },
+  { key:'gratitudejar', name:'Gratitude Jar', ver:'Web, iPhone and Android', tag:'Gratitude', bg:'#1c1645', fg:'#f5e9c8', btnBg:'#f5c843', btnInk:'#1a1205', ring:'#f5c843',
+    pitch:'Every good moment becomes a glowing star in your jar. Tap one to read it again, send one to a friend, and keep the streak going.',
+    news:['A star for every gratitude, in a jar that fills and glows','Streak rewards, from Sprouting at three days and One Week at seven up to Legend','Send a star to a friend, or a rose from a secret admirer','Jar styles and colour schemes in the store'],
+    state:'Live at gratefuljar.netlify.app',
+    acts:[['Try it in the browser','#demo'],['Open Gratitude Jar','https://gratefuljar.netlify.app/']],
+    note:'The demo runs the live app as a guest, with a made-up week of stars and pretend friends. Add one today and the One Week reward pops.' },
+  { key:'flowmind', name:'FlowMind', ver:'Web · React', tag:'Planner', bg:'#0b0c10', fg:'#e8e9f0', btnBg:'#f0a500', btnInk:'#0b0c10', ring:'#f0a500',
+    pitch:'Motion-style auto-scheduling and Taskade-style projects in one place, with an AI brain beside your day and TickTick, Notion and Google Calendar alongside.',
+    news:['Your day laid out in time blocks from your tasks','Ask it to schedule the day, pick your top three or map a project','Tap the date for the month, with tasks and calendar events','The 🙏 button opens Gratitude Jar'],
+    state:'Prototype · not online yet',
+    acts:[['Try it in the browser','#web']],
+    note:'In the demo the AI is a scripted stand-in and the sync is pretend; the real FlowMind asks Claude.' },
+  { key:'donutwars', name:'Donut Wars', ver:'Web game', tag:'Game', bg:'#2a0f3d', fg:'#fff5e0', btnBg:'#f5a623', btnInk:'#2a0f3d', ring:'#f5a623',
+    pitch:'Tap your donut from baby size to the size of the world, 50 taps a day. Step into the arena and other donuts can eat you, or you them.',
+    news:['Eleven sizes, from Baby Donut to World Size','Arena fights: the bigger donut usually wins, never always','Pick a topping to attack and one to defend; each beats one other','Shields, AI rivals, and a bite out of your donut when you lose'],
+    state:'Not published',
+    acts:[['Play in the browser','#demo']],
+    note:'This is the build from midway through its chat. The newest one, with Chomp, Glaze and Crunch, the rest bonus and the weekly league, is only the download in that chat; save it to Downloads and it takes this one’s place.' },
+  { key:'dailyfloor', name:'Daily Floor', ver:'Web app', tag:'Habits', bg:'#f1ede4', fg:'#1d1b16', btnBg:'#1d1b16', btnInk:'#f1ede4', ring:'#1d1b16',
+    pitch:'The minimum you do every day, ticked off in seconds, with your four training sessions a week beside it.',
+    news:['Day and week streaks for every habit','A five-week grid, and charts for sessions, tonnage and weight','A readiness card worked out from your training load','Log a session with its type, minutes and effort'],
+    state:'Runs on claude.ai',
+    acts:[['Try it in the browser','#demo']],
+    note:'The demo starts with example history and keeps changes in this browser; your real log stays in Daily Floor.' },
+  { key:'ringway', name:'Ringway', ver:'Web, Android soon', tag:'Game', bg:'#151a24', fg:'#ffd84a', btnBg:'#ffd84a', btnInk:'#151a24', ring:'#ffd84a',
+    pitch:'A GTA 1-style top-down game on real UK streets, in pixel art, starting in Coventry.',
+    news:['The built-in Coventry map, with real street names','Start at any UK postcode and the streets stream in','Phone-box missions, police, garages and safe houses','Multiplayer for up to four'],
+    state:'Not on Google Play yet',
+    acts:[['Play in the browser','#web']],
+    note:'Play with the keyboard or a gamepad. Streaming other postcodes needs the internet, which this page can’t always reach, so the built-in Coventry map is the sure thing.' },
+  { key:'decktracker', name:'Cloud Deck Tracker', ver:'Mac, and the web', tag:'Hearthstone', bg:'#1d140f', fg:'#f3e6cf', btnBg:'#e8b04a', btnInk:'#1d140f', ring:'#e8b04a',
+    pitch:'A Battlegrounds companion for Hearthstone over GeForce NOW: it reads the game window, logs your rounds and tells you what to buy and when to level.',
+    news:['A coach you can ask: what do I buy, level now, which comp','A tier list of Battlegrounds minions to browse','Rounds and on-screen cards in the installed app','Floats over the game on the Mac'],
+    state:'Mac · not on the App Store',
+    acts:[['Try it in the browser','#web']],
+    note:'In the browser it’s the tier list; the coach answers inside the Claude app, and reading the screen needs the installed Mac app.' },
+  { key:'ramble', name:'Ramble', ver:'Pixel Watch · Wear OS', tag:'Voice notes', bg:'#2a1610', fg:'#fff1ea', btnBg:'#ff8a5c', btnInk:'#2a1610', ring:'#ff8a5c',
+    pitch:'One tap on your watch and you’re talking. The recording goes to Drive, your PC turns it into text, and Claude acts on it: calendar, WhatsApps, tasks. Anything else lands in your Life board inbox.',
+    news:['Records from a tile, the watch face or the app, screen off, for up to an hour','Works offline: rambles wait on the watch and send themselves when it’s back online','Your PC transcribes for free with Whisper, then Claude does what you asked','A note in Drive for every ramble, saying what was done'],
+    state:'Built · not on the watch yet',
+    acts:[['Try it on the watch','#watch']],
+    note:'In the demo, the recording and your PC’s part are acted out. Tap a ramble in the list to see what Claude did with it.' },
+  { key:'echocan', name:'EchoCan', ver:'Pixel Watch · Wear OS', tag:'Alexa', bg:'#071722', fg:'#e6f6ff', btnBg:'#3fd0ff', btnInk:'#04202d', ring:'#3fd0ff',
+    pitch:'Alexa on your wrist. Tap, say what you want, and it runs on whichever Echo you pick, as if you’d said it in the room. Alexa’s answer comes back to the watch and is read out.',
+    news:['Pick any Echo in the house','A “Say again” list of recent commands','Talks to Amazon straight from the watch, with no phone or PC in the middle','A tile and a watch-face shortcut'],
+    state:'Built · not on the watch yet',
+    acts:[['Try it on the watch','#watch']],
+    note:'In the demo, tap a suggestion or type a command; Alexa’s answers are acted out. The real app listens with the watch’s speech recogniser.' },
+];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sel = 0, ctx = null, muted = false;
+try { muted = localStorage.getItem('shelf.muted') === '1'; } catch (e) {}
+
+function tone(freqs, gap, len, vol){
+  if (muted) return;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    const t = ctx.currentTime;
+    freqs.forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), at = t + i * gap;
+      o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.setValueAtTime(f * .78, at); o.frequency.exponentialRampToValueAtTime(f, at + .04);
+      g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + .008); g.gain.exponentialRampToValueAtTime(.0001, at + len);
+      o.connect(g).connect(ctx.destination); o.start(at); o.stop(at + len + .02);
+    });
+  } catch (e) {}
+}
+const NOTES = [523, 587, 659, 784, 880];
+const pop = i => tone([NOTES[i % NOTES.length]], 0, .12, .06);
+const chime = () => tone([784, 988, 1175], .07, .35, .035);
+
+// The banner's picture: the app's icon large on its own colour, with soft rings and floating shapes.
+function art(a){
+  const shapes = { spindle:'circle', lifeboard:'circle', insync:'heart', foldhome:'rect', lastly:'circle', transmission:'line', gratitudejar:'circle', flowmind:'line', donutwars:'circle', dailyfloor:'rect', ringway:'rect', decktracker:'rect', ramble:'circle', echocan:'circle' }[a.key];
+  let s = 7 + a.key.length * 131, deco = '';
+  const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 14; i++){
+    const x = 6 + rnd() * 88, y = 6 + rnd() * 88, r = .5 + rnd() * 1.5, o = (.1 + rnd() * .2).toFixed(2);
+    deco += shapes === 'heart'
+      ? `<path transform="translate(${x} ${y}) scale(${r / 6})" d="M0 3C-6-2-3-8 0-4C3-8 6-2 0 3Z" fill="${a.fg}" opacity="${o}"/>`
+      : shapes === 'line' ? `<rect x="${x}" y="${y}" width="${r * .5}" height="${r * 5}" rx="${r * .25}" fill="${a.fg}" opacity="${o}"/>`
+      : shapes === 'rect' ? `<rect x="${x}" y="${y}" width="${r * 1.6}" height="${r * 2.4}" rx="${r * .4}" fill="${a.fg}" opacity="${o}"/>`
+      : `<circle cx="${x}" cy="${y}" r="${r}" fill="${a.fg}" opacity="${o}"/>`;
+  }
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><radialGradient id="glow" cx="50%" cy="46%" r="60%"><stop offset="0" stop-color="${a.fg}" stop-opacity=".22"/><stop offset="1" stop-color="${a.fg}" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="100" height="100" fill="url(#glow)"/>
+    <circle cx="50" cy="46" r="34" fill="none" stroke="${a.fg}" stroke-opacity=".10" stroke-width=".6"/>
+    <circle cx="50" cy="46" r="42" fill="none" stroke="${a.fg}" stroke-opacity=".07" stroke-width=".6"/>
+    ${deco}
+  </svg><span class="shadow"></span><span class="big">${ICONS[a.key]}</span>`;
+}
+
+function show(i, how){
+  sel = (i + APPS.length) % APPS.length;
+  const a = APPS[sel], b = $('#banner');
+  document.documentElement.style.setProperty('--tint', a.bg);
+  b.style.setProperty('--app', a.bg); b.style.setProperty('--appInk', a.fg); b.style.setProperty('--app2', a.btnBg);
+  b.style.background = a.bg; b.style.color = a.fg;
+  $('#art').innerHTML = art(a);
+  $('#ver').textContent = a.ver;
+  $('#name').textContent = a.name;
+  $('#pitch').textContent = a.pitch;
+  $('#state span').textContent = a.state;
+  $('#news').innerHTML = a.news.map(n => '<li>' + esc(n) + '</li>').join('');
+  $('#note').innerHTML = esc(a.note) + (PRIVACY[a.key] ? ` <a class="plink" href="${PRIVACY[a.key]}" target="_blank" rel="noopener">Privacy policy</a>` : '');
+  $('#acts').innerHTML = a.acts.map(([label, k], j) => {
+    const cls = 'btn' + (j ? ' ghost' : ''), style = j ? '' : ` style="background:${a.btnBg};color:${a.btnInk}"`;
+    const play = j ? '' : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
+    if (k === '#demo') return `<button class="${cls}" data-demo${style}>${play}${esc(label)}</button>`;
+    if (k === '#watch') return `<button class="${cls}" data-watch${style}>${play}${esc(label)}</button>`;
+    if (k === '#web') return `<button class="${cls}" data-web${style}>${play}${esc(label)}</button>`;
+    if (k.startsWith('#tx:')) return `<button class="${cls}" data-tx="${k.slice(4)}"${style}>${play}${esc(label)}</button>`;
+    const href = k === '@lastly' ? LASTLY_URL : /^https:\/\//.test(k) ? k : IDS[k] && !IDS[k].startsWith('__') ? DRIVE(IDS[k]) : '#';
+    return `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener" data-go${style}>${j ? '' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>'}${esc(label)}</a>`;
+  }).join('');
+  if (how !== 'quiet'){ b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap'); }
+  for (const t of document.querySelectorAll('.tile')) t.setAttribute('aria-current', String(+t.dataset.i === sel));
+  try { localStorage.setItem('shelf.sel', a.key); } catch (e) {}
+  if (location.hash !== '#' + a.key) history.replaceState(null, '', '#' + a.key);
+}
+
+$('#tiles').innerHTML = APPS.map((a, i) => `<li><button class="tile" data-i="${i}" style="--ring:${a.ring}" aria-label="${esc(a.name)}"><span class="ic">${ICONS[a.key]}</span><b>${esc(a.name)}</b><small>${esc(a.tag)}</small></button></li>`).join('');
+
+$('#tiles').addEventListener('click', e => {
+  const t = e.target.closest('.tile'); if (!t) return;
+  const i = +t.dataset.i;
+  t.classList.remove('bop'); void t.offsetWidth; t.classList.add('bop');
+  pop(i); if (i !== sel) show(i);
+});
+$('#acts').addEventListener('click', e => {
+  if (e.target.closest('[data-demo]')){ openPlayer(APPS[sel]); return; }
+  if (e.target.closest('[data-web]')){ openWeb(APPS[sel]); return; }
+  if (e.target.closest('[data-watch]')){ openWatch(APPS[sel]); return; }
+  const tx = e.target.closest('[data-tx]'); if (tx){ openMac(tx.dataset.tx); return; }
+  if (e.target.closest('[data-go]')) chime();
+});
+document.addEventListener('keydown', e => {
+  if ($('#player').classList.contains('open')){ if (e.key === 'Escape') closePlayer(); return; }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
+    const i = sel + (e.key === 'ArrowRight' ? 1 : -1);
+    show(i); pop((i + APPS.length) % APPS.length);
+    document.querySelector(`.tile[data-i="${sel}"]`).focus({ preventScroll: true });
+  } else if (e.key === 'Enter' && !e.target.closest('button,a')){ const a = $('#acts a,#acts button'); if (a) a.click(); }
+});
+
+// Phone apps open in a phone frame; each keeps its own changes in this browser.
+function openPlayer(a){
+  const f = $('#frame'), src = DEMOS[a.key];
+  if (f.dataset.src !== src){ f.dataset.src = src; f.src = src; }
+  f.title = a.name;
+  const p = $('#player'); p.classList.remove('mac', 'web', 'watch'); p.setAttribute('aria-label', a.name + ' in the browser');
+  $('.phone').style.setProperty('--glass', a.key === 'spindle' ? '#000' : a.bg);
+  p.classList.add('open'); chime(); $('#close').focus();
+}
+// Transmission: one laptop, two demos. The switch on top flips between them without closing.
+function macVersion(v){
+  const f = $('#macframe'), src = 'demos/transmission/' + v + '.html';
+  if (!f.src.endsWith(src)) f.src = src;
+  f.title = v === 'v2' ? 'Transmission 2.0 demo' : 'Transmission demo';
+  for (const b of document.querySelectorAll('.vers button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
+  $('#player').setAttribute('aria-label', f.title);
+}
+// Watch apps open on a Pixel Watch: the demo fills the round screen.
+function openWatch(a){
+  const f = $('#watchframe'), src = DEMOS[a.key];
+  if (f.dataset.src !== src){ f.dataset.src = src; f.src = src; }
+  f.title = a.name;
+  const p = $('#player'); p.classList.remove('mac', 'web'); p.classList.add('watch'); p.setAttribute('aria-label', a.name + ' on a watch');
+  p.classList.add('open'); chime(); $('#close').focus();
+}
+// Web apps (FlowMind, Ringway, the tracker) open on the same laptop, without the version switch.
+function openWeb(a){
+  const f = $('#macframe'), src = DEMOS[a.key];
+  if (!f.src.endsWith(src)) f.src = src;
+  f.title = a.name;
+  const p = $('#player'); p.classList.remove('watch'); p.classList.add('mac', 'web'); p.setAttribute('aria-label', a.name + ' in the browser');
+  p.classList.add('open'); chime(); $('#close').focus();
+}
+function openMac(v){
+  const p = $('#player'); p.classList.remove('web', 'watch'); p.classList.add('mac'); macVersion(v);
+  p.classList.add('open'); chime(); $('#close').focus();
+}
+$('.vers').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.getAttribute('aria-pressed') !== 'true'){ macVersion(b.dataset.v); pop(b.dataset.v === 'v2' ? 3 : 1); } });
+function closePlayer(){ $('#player').classList.remove('open'); pop(0); }
+$('#close').addEventListener('click', closePlayer);
+// Escape pressed inside a demo closes it too.
+addEventListener('message', e => {
+  if (e.data === 'shelf:close' && $('#player').classList.contains('open')) closePlayer();
+  // One demo opening another (FlowMind's 🙏 opens Gratitude Jar).
+  if (e.data && e.data.type === 'shelf:open'){
+    const i = APPS.findIndex(a => a.key === e.data.key); if (i < 0) return;
+    show(i, 'quiet'); const a = APPS[i];
+    if (a.acts.some(x => x[1] === '#web')) openWeb(a); else if (a.acts.some(x => x[1] === '#watch')) openWatch(a); else openPlayer(a);
+  }
+});
+$('#player').addEventListener('click', e => { if (e.target.id === 'player') closePlayer(); });
+
+$('#snd').setAttribute('aria-pressed', String(!muted));
+$('#snd').addEventListener('click', () => {
+  muted = !muted; $('#snd').setAttribute('aria-pressed', String(!muted));
+  try { localStorage.setItem('shelf.muted', muted ? '1' : '0'); } catch (e) {}
+  if (!muted) pop(2);
+});
+
+function tickClock(){ const d = new Date(); $('#clock').textContent = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+tickClock(); setInterval(tickClock, 15000);
+
+const fromHash = () => APPS.findIndex(a => '#' + a.key === (location.hash === '#deadbox' ? '#lastly' : location.hash));
+let start = fromHash();
+if (start < 0){ try { start = APPS.findIndex(a => a.key === localStorage.getItem('shelf.sel')); } catch (e) {} }
+show(start < 0 ? 0 : start, 'quiet');
+addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0 && i !== sel) show(i); });
+}
+</script>
+</body>
+</html>

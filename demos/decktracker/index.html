@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloud Deck Tracker</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay","full-access","shortcuts"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet tavern companion: glanceable mid-game, never in the way
+   IDEA: Hearthstone's own deck tray: mana gems, card tiles tinted by class, counts at the edge
+   PICTURE: the live panels themselves, floating on the game; in a browser, the same panels side by side
+   COLOUR and TYPE: walnut glass, parchment ink, mana blue, gold only for legendaries; Grenze for numbers, Alegreya Sans for names
+   LAYOUT: HDT-style: yours down the right edge, theirs down the left; two columns in a browser */
+:root{color-scheme:light dark;--wal:24,16,11;--a:.88;--ink:#f3e7d0;--mute:#bba88f;--line:rgba(255,226,180,.15);--mana:#2f7ef0;--mana2:#8cc2ff;--gold:#e6b955;--warn:#e86a4f;--ok:#62c374;--fs:13px;--pw:250px;--tile:28px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:#1a120d;color:var(--ink);font:var(--fs)/1.35 "Alegreya Sans",system-ui,sans-serif;overflow:hidden}
+body.float,html.float{background:transparent!important;background-color:transparent!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.num,.gem,.ct{font-family:Grenze,Georgia,serif;font-weight:700}
+.glass{background:rgba(var(--wal),var(--a));border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+
+/* panels */
+.panel{position:absolute;width:var(--pw);display:flex;flex-direction:column;max-height:80vh;z-index:5}
+.ph{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 10px;border-bottom:1px solid var(--line);cursor:grab;user-select:none;touch-action:none}
+.ph b{font-size:1.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph .sp{flex:1}
+.ph .num{font-size:1.25em;color:var(--mana2)}
+.ib{all:unset;cursor:pointer;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;color:var(--mute)}
+.ib:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+.ib:focus-visible,.btn:focus-visible,.tile:focus-visible{outline:2px solid var(--mana2);outline-offset:1px}
+.pb{flex:1;min-height:0;overflow:auto;padding:6px;scrollbar-width:thin}
+.panel.min .pb,.panel.min .pd{display:none}
+.pd{border-top:1px solid var(--line);padding:6px 9px;font-size:.92em;color:var(--mute);min-height:2.6em}
+.pd b{color:var(--ink)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.tile{all:unset;box-sizing:border-box;display:grid;grid-template-columns:24px minmax(0,1fr) auto 22px;align-items:center;gap:7px;width:100%;min-height:var(--tile);padding:2px 6px 2px 4px;border-radius:6px;cursor:pointer;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 46%,rgba(var(--wal),.9)) 0%,rgba(var(--wal),.55) 78%);border:1px solid rgba(255,255,255,.06)}
+.tile:hover{border-color:rgba(255,230,190,.35)}
+.tile.out{opacity:.34;filter:saturate(.25)}
+.tile.flash{animation:fl 1.2s ease-out}
+@keyframes fl{0%{box-shadow:0 0 0 2px var(--mana2)}100%{box-shadow:0 0 0 0 transparent}}
+.gem{width:22px;height:22px;display:grid;place-items:center;font-size:1.05em;color:#fff;text-shadow:0 1px 2px #000;
+  background:linear-gradient(160deg,#9bd0ff,var(--mana) 48%,#1747a8);clip-path:polygon(50% 0,100% 36%,84% 100%,16% 100%,0 36%)}
+.nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px rgba(0,0,0,.6)}
+.nm i{font-style:normal;font-weight:500;color:var(--mana2);font-size:.85em;margin-left:4px}
+.pct{font-size:.88em;color:var(--mute);font-variant-numeric:tabular-nums}
+.ct{justify-self:end;min-width:20px;height:20px;display:grid;place-items:center;border-radius:5px;background:rgba(0,0,0,.4);font-size:1em}
+.r4 .ct{color:var(--gold)}
+.sum{display:flex;align-items:flex-end;gap:8px;padding:2px 2px 6px}
+.curve{flex:1;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;align-items:end;height:30px}
+.curve div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:9px;color:var(--mute)}
+.curve span{display:block;width:100%;background:linear-gradient(var(--mana2),var(--mana));border-radius:2px 2px 0 0;min-height:1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:3px 7px;font-size:.88em;color:var(--mute)}
+.seg button.on{background:var(--mana);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}
+.chips:empty{display:none}
+.chip{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;background:rgba(47,126,240,.22);border:1px solid rgba(140,194,255,.5);font-size:.9em}
+.chip.off{opacity:.4;text-decoration:line-through}
+.chip.opp{background:rgba(232,106,79,.18);border-color:rgba(232,106,79,.55)}
+.chip x{opacity:.6}
+.box{border:1px dashed rgba(140,194,255,.5);border-radius:8px;padding:6px;margin:0 0 6px;font-size:.92em}
+.box p{margin:0 0 5px;color:var(--mute)}
+.srch{position:relative;margin-top:6px}
+.srch input,.field{width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--line);background:rgba(0,0,0,.35);font-size:max(13px,var(--fs))}
+.res{position:absolute;z-index:9;left:0;right:0;bottom:calc(100% + 3px);list-style:none;margin:0;padding:4px;display:grid;gap:2px;max-height:240px;overflow:auto}
+.res[hidden]{display:none}
+.res .tile{grid-template-columns:24px minmax(0,1fr) auto}
+.res .ty{font-size:.85em;color:var(--mute)}
+.oh{display:flex;align-items:center;gap:6px;margin:0 0 6px;flex-wrap:wrap}
+.oh select{padding:4px 6px;border-radius:7px;border:1px solid var(--line);background:rgba(0,0,0,.35)}
+.hand{display:inline-flex;align-items:center;gap:4px;margin-left:auto}
+.hand .num{font-size:1.3em;min-width:1.2em;text-align:center}
+.meta{color:var(--mute);font-size:.88em;margin:6px 2px 0}
+.empty{color:var(--mute);padding:10px 4px;text-align:center}
+.sample{font-size:.85em;color:var(--mute);margin:0 0 6px}
+.link{all:unset;cursor:pointer;color:var(--mana2);text-decoration:underline}
+.tr{display:flex;flex-wrap:wrap;gap:3px;margin:0 0 6px}
+.tr button{all:unset;cursor:pointer;padding:2px 7px;border-radius:999px;border:1px solid var(--line);font-size:.85em;color:var(--mute)}
+.tr button.on{background:rgba(230,185,85,.22);border-color:var(--gold);color:var(--ink)}
+.tr button.seen{box-shadow:inset 0 -2px 0 var(--mana2)}
+.tiers{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:0 0 6px}
+.tiers button{all:unset;cursor:pointer;text-align:center;padding:3px 0;border-radius:5px;background:rgba(0,0,0,.3);font-family:Grenze,serif;font-weight:700}
+.tiers button.on{background:var(--gold);color:#2a1a0c}
+.tiers small{display:block;font:500 9px "Alegreya Sans",sans-serif;opacity:.8}
+.bgrow{grid-template-columns:minmax(0,1fr) auto}
+.bgrow .st{font-size:.85em;color:var(--mute);white-space:nowrap}
+.bgrow.seen{border-color:rgba(140,194,255,.55)}
+.sub{font-size:.8em;color:var(--mute);margin:8px 2px 3px}
+.rc{padding:7px 8px;border-radius:8px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.06);margin:0 0 4px}
+.rc b{display:block}
+.rc small{color:var(--gold);font-size:.8em}
+.rc p{margin:3px 0 0;color:#e7dcc6}
+.rc.pin{border-color:rgba(230,185,85,.5)}
+.live{font-size:.85em;color:var(--mute);margin:0 0 8px;padding:0 0 6px;border-bottom:1px solid var(--line)}
+.live .ln{display:inline-block;margin:3px 3px 0 0;padding:1px 6px;border-radius:5px;background:rgba(0,0,0,.35);color:#e7dcc6;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+.live .ln.hit{background:var(--gold);color:#2a1a0c;font-weight:700}
+.qk{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+.qk button{all:unset;cursor:pointer;padding:4px 9px;border-radius:999px;background:rgba(47,126,240,.2);border:1px solid rgba(140,194,255,.45);font-size:.9em;font-weight:700}
+.qk button:hover{background:rgba(47,126,240,.35)}.qk button[disabled]{opacity:.4;pointer-events:none}
+.chat{display:grid;gap:8px;margin:0 0 8px}
+.chat .uq{font-size:.88em;color:var(--mute)}
+.chat .ua{white-space:pre-wrap;line-height:1.45;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.06)}
+.chat .ua b{color:#fff}.chat .ua.busy{color:var(--mute)}.chat .err{color:var(--warn);font-size:.88em}
+.cf{display:flex;gap:6px}.cf .field{flex:1}
+#p-coach .note{font-size:.85em;margin:4px 0 0}
+.now{padding:8px 10px 9px;border-bottom:1px solid var(--line);border-left:3px solid var(--ok);background:linear-gradient(180deg,rgba(230,185,85,.16),rgba(230,185,85,.04))}
+.now-h{display:flex;align-items:center;gap:6px;font-size:.8em;color:var(--mute);margin:0 0 3px}
+.now-l{color:var(--gold);font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.now-h .sp{flex:1}
+.now-t{line-height:1.35;min-height:2.7em}
+.now-t .l1{display:block;font-size:1.14em;font-weight:800;color:#7ee787}
+.now-t .l2{display:block;color:#e7dcc6;margin-top:2px}
+.now-t .st{color:var(--mute)}.now-t .err{color:var(--warn)}
+.now.old .now-t{opacity:.6}
+.now.busy .now-l::after{content:' · updating';color:var(--mute);font-weight:600;text-transform:none;letter-spacing:0;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.live .btn{margin:6px 6px 0 0}
+.pick{margin:0 0 6px;padding:6px 9px;border-radius:8px;background:rgba(98,195,116,.17);border:1px solid rgba(126,231,135,.6)}
+.pick small{display:block;color:var(--mute);font-size:.82em}.pick small:first-child{color:#7ee787;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.pick b{display:block;color:#7ee787;font-size:1.2em}
+.rd{display:grid;grid-template-columns:auto 1fr auto;gap:1px 8px;align-items:baseline;padding:5px 7px;border-radius:7px;background:rgba(0,0,0,.26);border:1px solid rgba(255,255,255,.05);margin:0 0 4px}
+.rd .tn{color:var(--mute);font-size:.85em}.rd b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rd .rr{font-weight:800;font-size:.9em;color:var(--mute)}.rd .rr.w{color:#7ee787}.rd .rr.l{color:var(--warn)}
+.rd .bd{grid-column:1/-1;color:#e7dcc6;font-size:.86em}
+.rd.last{border-color:rgba(230,185,85,.55)}.rd.nx{border-color:rgba(126,231,135,.7)}
+.vsh{display:flex;justify-content:space-between;gap:8px;padding:2px 4px;font-size:.92em}.vsh span{color:var(--mute)}
+body.web #p-coach{grid-column:1/-1}
+body.web.appwin .bar{display:none}
+body.appwin .stage{padding-top:10px}
+body.web .stage>.pill{order:-3}body.web #p-coach{order:-2}body.web #p-rounds{order:-1}body.web #p-read{order:-1}
+
+/* pill + sheet */
+.pill{position:absolute;left:6px;top:6px;z-index:8;display:flex;align-items:center;gap:6px;padding:4px 6px 4px 9px;font-size:.92em;border-radius:999px}
+.dot{width:8px;height:8px;border-radius:50%;background:#776b5e;flex:none}
+.dot.warm{background:var(--gold)}.dot.on{background:var(--ok)}.dot.err{background:var(--warn)}
+.pill .btn{padding:2px 8px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 11px;border-radius:7px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:700;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.14)}
+.btn.pri{background:var(--mana);border-color:var(--mana);color:#fff}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.sheet{position:absolute;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,94vw);max-height:min(620px,92vh);display:flex;flex-direction:column}
+.sheet[hidden]{display:none}
+.tabs{display:flex;gap:2px;padding:6px 6px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{all:unset;cursor:pointer;padding:6px 9px;border-radius:7px 7px 0 0;color:var(--mute);white-space:nowrap}
+.tabs button.on{background:rgba(255,255,255,.08);color:var(--ink)}
+.sb{padding:10px 14px 14px;overflow:auto;font-size:max(13px,var(--fs))}
+.sb h3{font:700 1.05em Grenze,serif;margin:12px 0 6px;letter-spacing:.01em}
+.sb h3:first-child{margin-top:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.note{color:var(--mute);margin:6px 0 0}
+.tog{display:flex;gap:8px;align-items:flex-start;margin:5px 0}
+.tog input{margin-top:3px}
+.sv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+.sv dt{color:var(--mute)}.sv dd{margin:0}
+textarea.field{min-height:70px;resize:vertical}
+.saved{display:flex;gap:6px;align-items:center;margin:0 0 4px}
+.saved .tile{flex:1;grid-template-columns:10px minmax(0,1fr) auto}
+.cdot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.msg{min-height:1.2em;color:var(--mana2);margin:6px 0 0}
+.msg.bad{color:var(--warn)}
+.toast{position:absolute;z-index:30;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:7px 8px 7px 12px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1;pointer-events:auto}
+
+/* adjust + calibration */
+.frame{position:absolute;inset:0;border:2px dashed rgba(140,194,255,.8);border-radius:4px;z-index:4;display:none}
+body.adjust .frame{display:block}
+.frame .zone{position:absolute;top:0;bottom:0;left:0;background:rgba(232,106,79,.08);border-right:1px dashed rgba(232,106,79,.6)}
+.frame .zl{position:absolute;left:6px;bottom:6px;font-size:11px;color:#ffb9a8}
+.ob{position:absolute;border:1px solid rgba(98,195,116,.85);background:rgba(98,195,116,.1)}
+.ob.big{border-color:var(--gold);background:rgba(230,185,85,.14)}
+.ob span{position:absolute;left:0;top:100%;font-size:10px;line-height:1.1;background:rgba(0,0,0,.75);padding:1px 3px;white-space:nowrap;color:#dfffe6}
+.grip{position:absolute;width:30px;height:30px;border-radius:7px;background:var(--mana);display:none;place-items:center;color:#fff;font-weight:800;z-index:12;touch-action:none}
+body.adjust.manual .grip{display:grid}
+#g-move{left:50%;top:6px;transform:translateX(-50%);cursor:move;width:120px}
+#g-size{right:4px;bottom:4px;cursor:nwse-resize}
+.calib{position:absolute;z-index:15;left:50%;top:44px;transform:translateX(-50%);width:min(400px,90vw);padding:10px 12px}
+.calib[hidden]{display:none}
+.calib .row{margin:5px 0}
+.calib label{display:flex;align-items:center;gap:8px}
+.calib input[type=range]{flex:1}
+
+/* not over the game */
+body.away .panel,body.away .pill,body.away .toast,body.away .frame{opacity:0!important;pointer-events:none!important}
+.setup{position:absolute;z-index:25;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,92vw);padding:18px 20px;background:rgb(var(--wal));box-shadow:0 0 0 100vmax rgba(0,0,0,.55),0 8px 28px rgba(0,0,0,.5)}
+.setup[hidden]{display:none}
+.setup h1{font:700 30px/1.05 Grenze,Georgia,serif;margin:0 0 6px;text-wrap:balance}
+.setup p{margin:0 0 10px;color:#e4d8c1}
+.setup ol{margin:0 0 12px;padding-left:20px;color:#e4d8c1}
+.setup li{margin:0 0 5px}
+
+/* in a browser, phone or the artifact panel: a normal two-column page */
+body.web{overflow:auto;--fs:15px;--tile:36px}
+body.web .bar{display:flex}
+.bar{display:none;align-items:center;gap:10px;flex-wrap:wrap;padding:14px max(4vw,14px) 10px}
+.bar h1{font:700 clamp(26px,4vw,38px)/1.05 Grenze,Georgia,serif;margin:0;flex:1 1 260px}
+.bar p{flex:1 1 100%;margin:0;color:var(--mute);max-width:70ch}
+body.web .stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 max(4vw,14px) 20px;align-items:start}
+body.web .panel{position:relative;left:auto!important;top:auto!important;width:auto;max-height:none!important}
+body.web .panel .pb{max-height:62vh}
+body.web .ph{cursor:default}
+body.web .pill{position:static;border-radius:10px}
+body.web .install{display:block}
+body.web .pill{grid-column:1/-1;justify-self:start}
+body.web .sheet,body.web .toast,body.web .setup{position:fixed}
+.install{display:none;grid-column:1/-1;padding:12px 14px}
+.install b{font-family:Grenze,serif;font-size:1.15em}
+.install p{margin:4px 0 8px;color:#e4d8c1}
+body[data-mode=con] .panel[data-m=bg],body[data-mode=bg] .panel[data-m=con]{display:none}
+@media (max-width:640px){body.web .stage{grid-template-columns:minmax(0,1fr)}}
+@media (pointer:coarse){:root{--tile:40px}}
+@media (prefers-reduced-motion:reduce){.tile.flash{animation:none}.toast{transition:none}}
+</style>
+</head>
+<body data-mode="bg">
+<header class="bar">
+  <h1>Cloud Deck Tracker</h1>
+  <div class="seg" id="wmode" hidden><button data-v="bg" class="on">Battlegrounds</button></div>
+  <p>A Battlegrounds overlay for GeForce NOW. Installed on your Mac it finds the game window, sits on top of it and reads the screen; here it works as a tier list you can browse.</p>
+</header>
+<main class="stage" id="stage">
+  <div class="install glass" id="install"><b>Float it over the game</b><p id="inst-t">Open this page in the Claude desktop app on your Mac and choose Install as app.</p><div class="row" id="inst-b"></div></div>
+  <div class="frame" id="frame"><div class="zone" id="zone"><span class="zl">Opponent plays are read on this side</span></div><div id="boxes"></div></div>
+  <div class="grip" id="g-move" title="Drag to move">Move</div>
+  <div class="grip" id="g-size" title="Drag to resize">⇲</div>
+
+  <div class="pill glass" id="pill"><span class="dot" id="pdot"></span><span id="ptxt">Starting…</span><button class="btn" id="pend" title="End turn (⌥⇧N)">End turn</button><button class="btn" id="pkeys" hidden title="Global hotkeys are off">Turn on hotkeys</button><button class="btn" id="pwin" hidden title="Switch between overlay and window (⌥⇧W)">Window</button><button class="ib" id="pundo" title="Undo (⌥⇧Z)" aria-label="Undo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button><button class="ib" id="pmenu" title="Menu" aria-label="Menu"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
+
+  <section class="panel glass" id="p-opp" data-p="opp" data-m="con">
+    <header class="ph"><b>Opponent</b><span class="sp"></span><span class="num" id="o-n">0</span><button class="ib" data-min aria-label="Collapse">–</button></header>
+    <div class="pb">
+      <div class="oh"><select id="o-cls" aria-label="Opponent class"></select><span class="hand">Hand <button class="ib" id="o-hm" aria-label="One fewer card">−</button><b class="num" id="o-hand">0</b><button class="ib" id="o-hp" aria-label="One more card">+</button></span></div>
+      <div class="chips" id="o-chips"></div>
+      <ul class="list" id="o-list"></ul>
+      <div class="srch"><input id="o-q" placeholder="Log a card they played…" autocomplete="off" spellcheck="false"><ul class="res glass" id="o-res" hidden></ul></div>
+    </div>
+    <footer class="pd" id="o-d">Tap a played card to log another copy, right-click to remove one.</footer>
+  </section>
+
+  <section class="panel glass" id="p-me" data-p="me" data-m="con">
+    <header class="ph"><b id="m-title">Your deck</b><span class="sp"></span><span class="num" id="m-n">30</span><button class="ib" data-min aria-label="Collapse">–</button></header>
+    <div class="pb">
+      <p class="sample" id="m-sample" hidden>Sample deck mid-game. Load yours from the menu under Decks.</p>
+      <div class="sum"><div class="curve" id="m-curve"></div><div class="seg" id="m-odds" title="Chance to draw within the next N draws"><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button></div></div>
+      <div id="m-box"></div>
+      <div class="chips" id="m-chips"></div>
+      <ul class="list" id="m-list"></ul>
+      <div class="srch"><input id="m-q" placeholder="Add a card to your deck…" autocomplete="off" spellcheck="false"><ul class="res glass" id="m-res" hidden></ul></div>
+    </div>
+    <footer class="pd" id="m-d">Tap a card when you draw it, right-click or long-press to put it back.</footer>
+  </section>
+
+  <section class="panel glass" id="p-tiers" data-p="tiers" data-m="bg">
+    <header class="ph"><b>Tavern</b><span class="sp"></span><span class="num" id="t-n">0</span><button class="ib" data-min aria-label="Collapse">–</button></header>
+    <div class="pb">
+      <div class="tr" id="t-tr"></div>
+      <div class="tiers" id="t-tabs"></div>
+      <ul class="list" id="t-list"></ul>
+    </div>
+    <footer class="pd" id="t-d">Pick this lobby's tribes, or let the reader find them.</footer>
+  </section>
+
+  <section class="panel glass" id="p-coach" data-p="coach" data-m="bg">
+    <header class="ph"><b>Coach</b><span class="sp"></span><button class="ib" id="c-clear" title="Clear the conversation" aria-label="Clear">⟲</button><button class="ib" data-min aria-label="Collapse">–</button></header>
+    <div class="now" id="now" aria-live="polite"><div id="now-pick"></div><div class="now-h"><span class="now-l">Do this now</span><span class="sp"></span><span id="now-age"></span><button class="ib" id="now-go" title="New tip now (⌥⇧N)" aria-label="New tip now">↻</button></div><div class="now-t" id="now-t"><span class="st">Watching for the game…</span></div></div>
+    <div class="pb">
+      <div class="qk" id="c-quick"><button data-q="buy">What do I buy?</button><button data-q="level">Level now?</button><button data-q="comp">Which comp?</button><button data-q="board">Rate my board</button></div>
+      <div class="chat" id="c-chat"><p class="empty">Ask anything about this game. It sees the lobby's tribes, the cards it has read and, if ticked, a screenshot of your screen.</p></div>
+      <form class="cf" id="c-form"><input class="field" id="c-q" placeholder="Ask the coach…" autocomplete="off"><button class="btn pri" id="c-go">Ask</button><button class="btn" id="c-stop" type="button" hidden>Stop</button></form>
+      <label class="tog" id="c-shotl"><input type="checkbox" id="c-shot" checked> <span>Send a screenshot of the game</span></label>
+      <p class="note" id="c-note"></p>
+    </div>
+  </section>
+
+  <section class="panel glass" id="p-rounds" data-p="rounds" data-m="bg">
+    <header class="ph"><b>Rounds</b><span class="sp"></span><span class="num" id="g-wl"></span><button class="ib" data-min aria-label="Collapse">–</button></header>
+    <div class="pb" id="g-body"></div>
+    <footer class="pd">Who you fought each round, their board, and how it went.</footer>
+  </section>
+
+  <section class="panel glass" id="p-read" data-p="read" data-m="bg">
+    <header class="ph"><b>On screen</b><span class="sp"></span><button class="ib" data-min aria-label="Collapse">–</button></header>
+    <div class="pb"><div class="live" id="r-live" hidden></div><div id="r-body"></div></div>
+  </section>
+
+  <div class="sheet glass" id="sheet" hidden role="dialog" aria-label="Menu"><div class="tabs" id="s-tabs"></div><div class="sb" id="s-body"></div></div>
+  <div class="calib glass" id="calib" hidden></div>
+  <div class="setup glass" id="setup" hidden></div>
+  <div class="toast glass" id="toast" role="status"><span id="toast-t"></span><button class="btn" id="toast-u">Undo</button></div>
+</main>
+
+<script>
+{
+'use strict';
+const $=(s)=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const now=()=>Date.now();
+const CLSNAME=['Neutral','Death Knight','Demon Hunter','Druid','Hunter','Mage','Paladin','Priest','Rogue','Shaman','Warlock','Warrior'];
+const CLSCOL=['#857a6e','#c23a46','#a548cf','#d0782c','#79a83f','#45a6d8','#de84b0','#d8d2c4','#d2b63a','#3478dc','#8a72cc','#b0814e'];
+const BASEHERO={1:78065,2:56550,3:274,4:31,5:637,6:671,7:813,8:930,9:1066,10:893,11:7};
+const FMT={1:'Wild',2:'Standard',3:'Classic',4:'Twist'};
+const TYPES=['Minion','Spell','Weapon','Hero','Location'];
+const TRIBE=['Beast','Demon','Dragon','Elemental','Mech','Murloc','Naga','Pirate','Quilboar','Undead','Aberration'];
+const KIND={m:'Minion',s:'Tavern spell',t:'Trinket',a:'Anomaly',q:'Quest reward',h:'Hero'};
+const SAMPLE={code:'AAECAf0EBvDlBpXqBsLqBvueB9CmB72nBwzb4wbx5QaY6gaZ6gab6gbf6gayhwe1hweblgfopQf1pQfhpgcAAA==',name:'Fire Mage',drawn:[119541,111067,119528,111899,115637,115634],oppCls:10,opp:[[111169,1],[113673,2],[111177,2]],turn:3,hand:4};
+const DEF={'con:me':{r:1,y:.11,h:.78},'con:opp':{x:.004,y:.2,h:.6},'bg:tiers':{r:1,y:.07,h:.54},'bg:read':{r:1,y:.63,h:.34},'bg:coach':{x:.004,y:.58,h:.4},'bg:rounds':{x:.004,y:.07,h:.48}};
+const FLOAT={frame:false,transparent:true,alwaysOnTop:true,hasShadow:false,resizable:false,width:1280,height:720};
+const PLAIN={width:540,height:900,minWidth:380,minHeight:420};
+const DOCK={width:540,height:900,minWidth:380,minHeight:420,alwaysOnTop:true}; // a normal window kept above others, so Stage Manager can't hide it
+const BG_ONLY=true; // Constructed tracking is built but switched off for now
+const KEYS=BG_ONLY?[['Alt+Shift+B','Ask the coach what to do this turn'],['Alt+Shift+N','New live tip now'],['Alt+Shift+T','Show or hide the overlay'],['Alt+Shift+W','Switch between overlay and window'],['Alt+Shift+R','Screen reading on or off'],['Alt+Shift+A','Adjust position and check the reader']]
+  :[['Alt+Shift+T','Show or hide the overlay'],['Alt+Shift+N','End turn'],['Alt+Shift+Z','Undo'],['Alt+Shift+R','Screen reading on or off'],['Alt+Shift+M','Switch Constructed / Battlegrounds'],['Alt+Shift+A','Adjust position and check the reader']];
+
+let BY=new Map(),SEARCH=[],BGD=null,IDXC=null,IDXB=null,BGBY={};const BGNAME=new Map(),HERONAME=new Map();
+let S=null,B=null,undo=[],saved=store.get('cdt.decks',[]);
+const prefs=Object.assign({accurate:false,onTop:true,dock:true,deep:false,mode:'auto',alpha:.88,size:1,attach:true,adj:[0,0,0,0],manual:null,autoOpp:true,autoDraw:true,bigH:.022,oppX:.4,interval:.5,read:true,float:false,tips:true,tipFast:false,track:true},store.get('cdt.prefs',{}));
+if((prefs.v||0)<2){prefs.float=false;prefs.onTop=true;prefs.dock=true;prefs.v=2;store.set('cdt.prefs',prefs)} // window mode is the default from here
+let layout=store.get('cdt.layout',{});
+const savePrefs=()=>store.set('cdt.prefs',prefs);
+let mode=BG_ONLY||prefs.mode==='bg'?'bg':'con';
+let hideT=0,winHidden=false;
+let desk=null,inApp=false,floating=false,helper=null,helperDir='',keysOn=false,userHidden=false,adjusting=false,ignoring=null,sheetTab='game',restarts=[];
+const R={found:false,front:false,game:null,src:'',ax:null,sr:null,titles:null,acc:false,ms:0,frames:0,err:'',ready:false,lastWin:0,owner:''};
+const E={side:null,cand:null,cc:0,turnAt:0,drew:false,mull:false,mullLast:0,mullSeen:new Map(),seen:new Map(),chips:[],score:[],lines:[],debug:[],log:[],handBox:null};
+
+/* ---------- deck codes ---------- */
+function bytesOf(s){s=s.trim().replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+function decode(code){
+  const b=bytesOf(code);let p=0;
+  const v=()=>{let r=0,s=0,x;do{if(p>=b.length)throw new Error('short');x=b[p++];r+=(x&127)*2**s;s+=7}while(x&128);return r};
+  if(v()!==0)throw new Error('header');if(v()!==1)throw new Error('version');
+  const fmt=v(),heroes=[];for(let n=v();n--;)heroes.push(v());
+  const cards=[];for(let n=v();n--;)cards.push([v(),1]);for(let n=v();n--;)cards.push([v(),2]);for(let n=v();n--;){const d=v();cards.push([d,v()])}
+  return{fmt,hero:heroes[0],cards};
+}
+function encode(cls,fmt,cards){
+  const o=[];const w=n=>{do{let x=n%128;n=Math.floor(n/128);o.push(n?x|128:x)}while(n)};
+  w(0);w(1);w(fmt||2);w(1);w(BASEHERO[cls]||637);
+  for(const g of[1,2]){const l=cards.filter(c=>c[1]===g).map(c=>c[0]).sort((a,b)=>a-b);w(l.length);l.forEach(w)}
+  const m=cards.filter(c=>c[1]>2).sort((a,b)=>a[0]-b[0]);w(m.length);m.forEach(c=>{w(c[0]);w(c[1])});w(0);
+  return btoa(String.fromCharCode(...o));
+}
+function parsePaste(t){
+  let name='';for(const l of t.split(/\r?\n/)){const m=l.match(/^###\s*(.+)/);if(m){name=m[1].trim();break}}
+  for(const k of t.split(/[\s"'<>,;]+/)){if(!/^[A-Za-z0-9+/=_-]{16,}$/.test(k))continue;try{const d=decode(k);if(d.cards.length)return{...d,name}}catch(e){}}
+  throw new Error('nocode');
+}
+function classOf(d){
+  const h=BGHERO(d.hero);if(h!=null)return h;
+  const n={};d.cards.forEach(([x,c])=>{const r=BY.get(x);if(r&&r[3])n[r[3]]=(n[r[3]]||0)+c});
+  return +(Object.entries(n).sort((a,b)=>b[1]-a[1])[0]||[0])[0];
+}
+let HEROCLS={};const BGHERO=d=>HEROCLS[d]??null;
+
+/* ---------- cards ---------- */
+function card(r){
+  if(r.dbf!=null){const c=BY.get(r.dbf);if(c)return{name:c[1],cost:c[2],cls:c[3],rar:c[4],type:c[5],atk:c[6],hp:c[7],text:c[8]};return{name:'Card #'+r.dbf,cost:'?',cls:0,rar:1,type:null,text:'Not in the bundled card list (newer than this tracker).'}}
+  return{name:r.name||'Unknown card',cost:r.cost??'?',cls:0,rar:1,type:null,text:'Custom card'};
+}
+const costN=c=>Number.isFinite(+c.cost)?+c.cost:99;
+const keyOf=c=>c.dbf!=null?'d'+c.dbf:'c'+String(c.name).toLowerCase();
+function rowsFor(cards){return cards.map(([dbf,n])=>({k:'d'+dbf,dbf,total:n,left:n}))}
+function detailHTML(c){
+  const t=c.type!=null?TYPES[c.type]:'';const st=c.type===0&&c.atk!=null?` ${c.atk}/${c.hp}`:c.type===2&&c.atk!=null?` ${c.atk}/${c.hp}`:'';
+  return`<b>${esc(c.name)}</b> · ${esc(c.cost)} mana${t?' · '+esc(t+st):''}${c.text?' — '+esc(c.text):''}`;
+}
+
+/* ---------- game state ---------- */
+function blankGame(rows){return{rows,turn:1,side:'me',first:'me',oppHand:5,opp:[],oppCls:null,over:null,started:false}}
+function save(){store.set('cdt.state',S)}
+function push(){undo.push(JSON.stringify(S.game));if(undo.length>200)undo.shift()}
+function commit(){save();renderCon();renderPill()}
+function doUndo(){if(!S)return;const s=undo.pop();if(!s)return;S.game=JSON.parse(s);commit();toast('Undone',false)}
+function loadDeck(d){undo=[];S.deck={id:d.id||null,name:d.name,cls:d.cls,fmt:d.fmt||2,cards:d.cards};S.game=blankGame(rowsFor(d.cards));S.sample=false;commit()}
+function newGame(first){
+  push();const g=S.game;
+  g.rows=g.rows.map(r=>({...r,total:r.total-(r.extra||0),extra:0})).filter(r=>r.total>0&&!r.added).map(r=>({...r,left:r.total}));
+  Object.assign(g,{turn:1,side:first,first,oppHand:first==='opp'?4:5,opp:[],oppCls:null,over:null,started:false});
+  S.sample=false;E.side=null;E.chips=[];E.handBox=null;commit();
+}
+function drawKey(k,auto){
+  const r=S.game.rows.find(x=>x.k===k);if(!r||r.left<=0)return;push();r.left--;S.sample=false;commit();flash('m-list',k);
+  if(auto){logE('auto-draw '+card(r).name);toast('Drew '+card(r).name,true)}
+  showDetail('m-d',card(r));
+}
+function retKey(k){const r=S.game.rows.find(x=>x.k===k);if(!r||r.left>=r.total)return;push();r.left++;commit()}
+function addToDeck(c){
+  push();const g=S.game,k=keyOf(c);let r=g.rows.find(x=>x.k===k);
+  if(S.deck.build){if(r){r.total++;r.left++}else g.rows.push({k,dbf:c.dbf??null,name:c.name,cost:c.cost,total:1,left:1});const dc=S.deck.cards.find(x=>x[0]===c.dbf);if(c.dbf!=null){dc?dc[1]++:S.deck.cards.push([c.dbf,1])}if(S.deck.cls==null&&c.cls)S.deck.cls=c.cls}
+  else if(r){r.total++;r.left++;r.extra=(r.extra||0)+1}
+  else g.rows.push({k,dbf:c.dbf??null,name:c.name,cost:c.cost,total:1,left:1,added:true});
+  commit();
+}
+function oppLog(c,auto){
+  push();const g=S.game;g.opp.push({dbf:c.dbf??null,name:c.dbf==null?c.name:undefined,cost:c.dbf==null?c.cost:undefined,t:g.turn});
+  g.oppHand=Math.max(0,g.oppHand-1);if(g.oppCls==null&&c.cls)g.oppCls=c.cls;S.sample=false;commit();
+  if(auto){const n=card(c).name;logE('auto-opp '+n);toast('Opponent played '+n,true)}
+}
+function oppUnlog(k){const g=S.game;for(let i=g.opp.length-1;i>=0;i--){if(keyOf(g.opp[i])===k){push();g.opp.splice(i,1);commit();return}}}
+function endTurn(){push();const g=S.game,second=g.first==='me'?'opp':'me';if(g.side===g.first)g.side=second;else{g.side=g.first;g.turn++}if(g.side==='opp')g.oppHand=Math.min(10,g.oppHand+1);g.started=true;commit()}
+function applySide(side){
+  const g=S.game;
+  if(!g.started){push();g.started=true;g.first=side;g.side=side;g.turn=1;g.oppHand=side==='opp'?4:5;logE('game starts, first: '+side);commit()}
+  else if(g.side!==side){push();g.side=side;if(side===g.first)g.turn++;if(side==='opp')g.oppHand=Math.min(10,g.oppHand+1);logE('turn '+g.turn+' '+side);commit()}
+  if(side==='me'){E.turnAt=now();E.drew=false}
+}
+function sampleState(){
+  const d=decode(SAMPLE.code);const deck={name:SAMPLE.name,cls:5,fmt:2,cards:d.cards};
+  const g=blankGame(rowsFor(d.cards));SAMPLE.drawn.forEach(x=>{const r=g.rows.find(y=>y.dbf===x);if(r)r.left--});
+  Object.assign(g,{turn:SAMPLE.turn,side:'me',first:'me',oppHand:SAMPLE.hand,oppCls:SAMPLE.oppCls,opp:SAMPLE.opp.map(([dbf,t])=>({dbf,t})),started:true});
+  return{deck,game:g,odds:1,sample:true};
+}
+
+/* ---------- Battlegrounds state ---------- */
+function bgBlank(){return{lobby:[],manual:false,seenTr:{},seenM:{},recent:[],anomaly:null,tier:(B&&B.tier)||1,heroAt:0,rounds:[],me:{},next:null}}
+function saveB(){store.set('cdt.bg',B)}
+function bgNewGame(){
+  if(B&&B.rounds&&B.rounds.length){const H=store.get('cdt.hist',[]);H.unshift({at:B.rounds[0].at,hero:(B.me&&B.me.hero)||null,rounds:B.rounds.map(r=>({t:r.turn,o:r.opp,b:r.ob,r:r.res,d:r.dmg||0}))});store.set('cdt.hist',H.slice(0,40))}
+  B=bgBlank();P.choice=null;P.claudePick=null;saveB();renderBG();renderRounds();logE('bg new game')}
+function topTribes(){return Object.entries(B.seenTr).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>+x[0])}
+
+/* ---------- text matching ---------- */
+const loose=s=>String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/0/g,'o').replace(/[1|!]/g,'l').replace(/5/g,'s').replace(/8/g,'b').replace(/rn/g,'m').replace(/[^a-z]/g,'').replace(/i/g,'l');
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m||n;let p=new Array(n+1),q=new Array(n+1);for(let j=0;j<=n;j++)p[j]=j;for(let i=1;i<=m;i++){q[0]=i;for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));[p,q]=[q,p]}return p[n]}
+function mkIndex(entries){
+  const ex=new Map(),tri=new Map(),list=[];
+  for(const e of entries){const k=loose(e.n);if(k.length<3)continue;e.k=k;const id=list.push(e)-1;if(!ex.has(k))ex.set(k,e);for(let i=0;i<k.length-2;i++){const t=k.substr(i,3);let a=tri.get(t);if(!a)tri.set(t,a=[]);if(a[a.length-1]!==id)a.push(id)}}
+  return{ex,tri,list,cache:new Map()};
+}
+function match(ix,s){
+  const q=loose(s);if(q.length<4||q.length>40)return null;
+  if(ix.cache.has(q))return ix.cache.get(q);
+  let res=ix.ex.has(q)?{e:ix.ex.get(q),sim:1}:null;
+  if(!res){
+    const cnt=new Map();for(let i=0;i<q.length-2;i++){const a=ix.tri.get(q.substr(i,3));if(a)for(const id of a)cnt.set(id,(cnt.get(id)||0)+1)}
+    const need=Math.max(2,Math.floor((q.length-2)*.45));let best=null,bs=0;
+    for(const[id,c]of[...cnt].filter(x=>x[1]>=need).sort((a,b)=>b[1]-a[1]).slice(0,12)){
+      const e=ix.list[id],k=e.k;let sim=1-lev(q,k)/Math.max(q.length,k.length);
+      if(q.length>=7&&q.length<k.length&&q.length>=k.length*.6){const s2=(1-lev(q,k.slice(0,q.length))/q.length)*.96;if(s2>sim)sim=s2}
+      if(sim>bs){bs=sim;best=e}
+    }
+    if(best&&bs>=.82)res={e:best,sim:bs};
+  }
+  if(ix.cache.size>5000)ix.cache.clear();ix.cache.set(q,res);return res;
+}
+const near=(s,t)=>{const a=loose(s),b=loose(t);return a===b||(a.length>=5&&1-lev(a,b)/Math.max(a.length,b.length)>=.8)};
+
+/* ---------- reading the screen ---------- */
+function logE(m){E.log.push([new Date().toISOString().slice(11,19),m]);if(E.log.length>150)E.log.shift()}
+function onOcr(m){
+  R.frames++;R.acc=!!m.acc;R.ms=m.ms;
+  const L=(m.l||[]).map(a=>({s:String(a[0]),c:+a[1],x:+a[2],y:+a[3],w:+a[4],h:+a[5]}));
+  E.lines=L;E.debug.push({t:now(),ms:m.ms,acc:!!m.acc,l:m.l});if(E.debug.length>40)E.debug.shift();
+  let con=0,bg=0,side=null,mull=false,over=null,heroSel=false;const cm=[],bm=[];
+  for(const l of L){
+    const s=l.s.trim(),ls=s.toLowerCase();if(!s)continue;
+    if(l.x>.55&&(near(s,'end turn')||near(s,'your turn'))){side='me';con+=3}
+    else if(l.x>.55&&near(s,'enemy turn')){side='opp';con+=3}
+    if(near(s,'confirm')||/starting hand|mulligan/.test(ls)){mull=true;con+=1}
+    if(near(s,'victory'))over='win';else if(near(s,'defeat'))over='loss';
+    if(/bartender|trinket shop|choose one to buy|tavern tier|battlegrounds|anomaly|darkmoon|tavern spell/.test(ls))bg+=3;
+    if(/choose (a|your) hero/.test(ls)){heroSel=true;bg+=3}
+    if(s.length<4||s.length>42)continue;
+    const mc=IDXC?match(IDXC,s):null,mb=match(IDXB,s);
+    if(mb){bm.push({l,e:mb.e});l.hit=1;if(mb.e.only)bg+=2}
+    if(mc){cm.push({l,e:mc.e});if(!mb)con+=1}
+  }
+  scoreMode(con,bg);
+  if(mode==='con')conFrame(cm,side,mull,over);else bgFrame(bm,heroSel);
+  if(mode==='bg'){readGold(L);sceneTick(L);choiceTick(bm,L)}
+  renderPill();renderLive();if(adjusting)renderBoxes();
+}
+function renderLive(){
+  const el=$('#r-live');if(!inApp){el.hidden=true;return}el.hidden=false;
+  const L=[...E.lines].sort((a,b)=>(b.hit||0)-(a.hit||0)||b.h-a.h).slice(0,10);
+  if(helper&&R.sr===false){el.innerHTML=`<div>macOS hasn’t let the reader see the screen. In System Settings, Privacy &amp; Security, Screen &amp; System Audio Recording, switch on ${READER}.</div><button class="btn" data-act="fix-sr">Open Screen Recording settings</button>`;return}
+  const st=!helper?'Reader not running':!R.found?'Looking for the GeForce NOW window':!R.front?'Game window is covered, so reading is paused':!prefs.read?'Reading is off (⌥⇧R)':R.loading&&!R.frames?'Loading macOS text recognition: about a minute after each launch':R.frames?`Reading · ${E.lines.length} bits of text · ${R.ms} ms a frame`:'Starting to read…';
+  el.innerHTML=`<div>${esc(st)}</div>`+(R.front&&prefs.read?L.map(l=>`<span class="ln ${l.hit?'hit':''}">${esc(l.s)}</span>`).join(''):'');
+}
+function scoreMode(con,bg){
+  const t=now();E.score.push([t,con,bg]);E.score=E.score.filter(x=>t-x[0]<8000);
+  if(BG_ONLY||prefs.mode!=='auto')return;
+  const c=E.score.reduce((s,x)=>s+x[1],0),b=E.score.reduce((s,x)=>s+x[2],0);
+  let want=mode;if(b>=6&&b>c)want='bg';else if(c>=6&&c>b)want='con';
+  if(want!==mode){setMode(want);toast(want==='bg'?'Battlegrounds spotted':'Constructed game spotted',false);logE('mode '+want)}
+}
+function rowByName(k){const g=S.game;return g.rows.find(r=>loose(card(r).name)===k)}
+function conFrame(cm,side,mull,over){
+  const g=S.game,t=now();
+  if(mull){if(!E.mull){E.mull=true;E.mullReset=false;E.mullSeen.clear()}E.mullLast=t}
+  else if(E.mull&&t-E.mullLast>4000){E.mull=false;if(E.mullSeen.size>=2){E.handBox=[...E.mullSeen.keys()].map(k=>({k,on:true}));renderCon()}}
+  if(side){if(side===E.cand)E.cc++;else{E.cand=side;E.cc=1}if(E.cc>=2&&side!==E.side){E.side=side;applySide(side)}}
+  if(over&&!g.over){g.over=over;commit();logE('game over '+over)}
+  let changed=false;
+  for(const{l,e}of cm){
+    if(e.coin){if(E.mull&&!g.started&&g.first!=='opp'){g.first='opp';g.side='opp';g.oppHand=4;save();logE('coin: going second')}continue}
+    const big=l.h>=prefs.bigH;if(!big&&!E.mull)continue;
+    const key='c'+e.k,last=E.seen.get(key)||0;E.seen.set(key,t);if(t-last<2500)continue;
+    const cx=l.x+l.w/2,row=rowByName(e.k);
+    if(E.mull){if(row){E.mullSeen.set(row.k,t);changed=true}continue}
+    if(g.side==='opp'&&cx<prefs.oppX){if(prefs.autoOpp)oppLog({dbf:e.dbf,cls:e.cls},true);else addChip('opp',e.dbf,e.n);continue}
+    if(row&&row.left>0){
+      if(g.side==='me'&&prefs.autoDraw&&!E.drew&&t-E.turnAt<6000&&cx>.45){E.drew=true;drawKey(row.k,true);continue}
+      addChip('me',row.k,card(row).name);
+    }
+  }
+  // a real mulligan shows our own cards; only then start a fresh game
+  if(E.mull&&!E.mullReset&&E.mullSeen.size>=2){E.mullReset=true;const busy=g.turn>1||g.opp.length||g.rows.some(r=>r.left<r.total);
+    if(busy){const keep=new Map(E.mullSeen);newGame('me');E.mullSeen=keep;toast('New game: tracker reset',true);logE('new game (mulligan)')}}
+  if(changed)renderCon();
+}
+function addChip(side,id,name){
+  E.chips=E.chips.filter(c=>now()-c.t<25000&&!(c.side===side&&c.id===id));
+  E.chips.unshift({side,id,name,t:now()});E.chips=E.chips.slice(0,5);renderChips();
+}
+function bgFrame(bm,heroSel){
+  const t=now();if(heroSel&&t-(B.heroAt||0)>90000){bgNewGame();B.heroAt=t}
+  let ch=false;
+  for(const{l,e}of bm){
+    if(l.h<.01)continue;
+    const key=e.kind+e.r[0],last=E.seen.get(key)||0;E.seen.set(key,t);if(t-last<4000)continue;
+    if(e.kind==='m'){for(const ri of e.r[3])if(ri>=0)B.seenTr[ri]=(B.seenTr[ri]||0)+1;B.seenM[e.r[0]]=1}
+    if(e.kind==='a')B.anomaly=e.r[0];
+    B.recent=[{k:e.kind,id:e.r[0]},...B.recent.filter(x=>!(x.k===e.kind&&x.id===e.r[0]))].slice(0,8);ch=true;
+  }
+  if(ch){if(!B.manual)B.lobby=topTribes();saveB();renderBG()}
+}
+function setMode(m){mode=m;document.body.dataset.mode=m;$('#wmode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));renderAll();applyLayout()}
+
+/* ---------- rendering: constructed ---------- */
+function odds(N,k,n){n=Math.min(n,N);if(k<=0||N<=0)return 0;let q=1;for(let i=0;i<n;i++){if(N-k-i<=0)return 1;q*=(N-k-i)/(N-i)}return 1-q}
+const pct=p=>p>=.995?'100%':p<.01?'<1%':Math.round(p*100)+'%';
+function renderCon(){
+  if(!S)return;const g=S.game;
+  const rows=g.rows.map(r=>({r,c:card(r)})).sort((a,b)=>costN(a.c)-costN(b.c)||a.c.name.localeCompare(b.c.name));
+  const N=g.rows.reduce((s,r)=>s+r.left,0);
+  $('#m-n').textContent=N;$('#m-title').textContent=S.deck.name||'Your deck';$('#m-sample').hidden=!S.sample;
+  const cv=[0,0,0,0,0,0,0,0];rows.forEach(({r,c})=>{cv[Math.min(7,costN(c)===99?0:costN(c))]+=r.left});const mx=Math.max(1,...cv);
+  $('#m-curve').innerHTML=cv.map((n,i)=>`<div title="${n} at ${i}${i===7?'+':''} mana"><span style="height:${n/mx*100}%"></span>${i}${i===7?'+':''}</div>`).join('');
+  $('#m-odds').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n===(S.odds||1)));
+  $('#m-list').innerHTML=rows.length?rows.map(({r,c})=>`<li><button class="tile ${r.left?'':'out'} r${c.rar}" data-k="${esc(r.k)}" style="--c:${CLSCOL[c.cls]||CLSCOL[0]}"><span class="gem">${esc(c.cost)}</span><span class="nm">${esc(c.name)}${r.added||r.extra?'<i>added</i>':''}</span><span class="pct">${r.left?pct(odds(N,r.left,S.odds||1)):''}</span><span class="ct">${c.rar===4&&r.total===1?(r.left?'★':''):r.left}</span></button></li>`).join(''):`<li class="empty">${S.deck.build?'Add cards below to build the list.':'No deck loaded. Open the menu, then Decks.'}</li>`;
+  const hb=E.handBox;
+  $('#m-box').innerHTML=hb&&hb.length?`<div class="box"><p>Starting hand? Untick any you swapped away.</p><div class="chips">${hb.map((h,i)=>{const r=g.rows.find(x=>x.k===h.k);return r?`<button class="chip ${h.on?'':'off'}" data-hb="${i}">${esc(card(r).name)}</button>`:''}).join('')}</div><div class="row"><button class="btn pri" data-hbgo>Mark drawn</button><button class="btn" data-hbx>Dismiss</button></div></div>`:'';
+  $('#o-n').textContent=g.opp.length;$('#o-hand').textContent=g.oppHand;
+  const sel=$('#o-cls');if(sel.options.length!==12)sel.innerHTML='<option value="">Class?</option>'+CLSNAME.slice(1).map((n,i)=>`<option value="${i+1}">${n}</option>`).join('');
+  sel.value=g.oppCls==null?'':String(g.oppCls);
+  const agg=new Map();for(const e of g.opp){const k=keyOf(e);let a=agg.get(k);if(!a){a={k,e,n:0,t:[]};agg.set(k,a)}a.n++;a.t.push(e.t)}
+  const ol=[...agg.values()].map(a=>({...a,c:card(a.e)})).sort((a,b)=>costN(a.c)-costN(b.c)||a.c.name.localeCompare(b.c.name));
+  $('#o-list').innerHTML=ol.length?ol.map(a=>`<li><button class="tile r${a.c.rar}" data-k="${esc(a.k)}" style="--c:${CLSCOL[a.c.cls]||CLSCOL[0]}"><span class="gem">${esc(a.c.cost)}</span><span class="nm">${esc(a.c.name)}</span><span class="pct">T${a.t.join(' T')}</span><span class="ct">${a.n}</span></button></li>`).join(''):`<li class="empty">Nothing logged yet.</li>`;
+  renderChips();
+}
+function renderChips(){
+  E.chips=E.chips.filter(c=>now()-c.t<25000);
+  const f=side=>E.chips.filter(c=>c.side===side).map(c=>`<button class="chip ${side==='opp'?'opp':''}" data-chip="${c.t}" title="${side==='me'?'Tap if you drew it':'Tap if they played it'}">${esc(c.name)}?<x>×</x></button>`).join('');
+  $('#m-chips').innerHTML=f('me');$('#o-chips').innerHTML=f('opp');
+}
+function flash(listId,k){const el=document.querySelector(`#${listId} [data-k="${CSS.escape(k)}"]`);if(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}}
+function showDetail(id,c){$('#'+id).innerHTML=detailHTML(c)}
+
+/* ---------- rendering: battlegrounds ---------- */
+function bgMinionOk(m){const l=B.lobby;if(!l.length)return true;const r=m[3];return!r.length||r.includes(-1)||r.some(x=>l.includes(x))}
+function renderBG(){
+  if(!BGD||!B)return;
+  $('#t-tr').innerHTML=TRIBE.map((n,i)=>`<button class="${B.lobby.includes(i)?'on':''} ${B.seenTr[i]?'seen':''}" data-tr="${i}">${n}</button>`).join('')+`<button data-tr="auto" title="Let the reader pick">${B.manual?'Auto':'All'}</button>`;
+  const ok=BGD.minions.filter(m=>!m[7]&&bgMinionOk(m));
+  const cnt=[1,2,3,4,5,6,7].map(t=>ok.filter(m=>m[2]===t).length);
+  $('#t-tabs').innerHTML=cnt.map((n,i)=>`<button class="${B.tier===i+1?'on':''}" data-tier="${i+1}">${i+1}<small>${n}</small></button>`).join('');
+  const list=ok.filter(m=>m[2]===B.tier).sort((a,b)=>a[1].localeCompare(b[1]));
+  const sp=BGD.spells.filter(s=>s[2]===B.tier);
+  $('#t-n').textContent=B.lobby.length?B.lobby.length+'/5':'';
+  $('#t-list').innerHTML=list.map(m=>`<li><button class="tile bgrow ${B.seenM[m[0]]?'seen':''}" data-bm="${m[0]}" style="--c:${CLSCOL[0]}"><span class="nm">${esc(m[1])}</span><span class="st">${m[4]}/${m[5]} ${m[3].includes(-1)?'All':m[3].map(i=>TRIBE[i]).join(', ')}</span></button></li>`).join('')
+    +(sp.length?`<li class="sub">Tavern spells</li>`+sp.map(s=>`<li><button class="tile bgrow" data-bs="${s[0]}" style="--c:#3b6fb0"><span class="nm">${esc(s[1])}</span><span class="st">${s[3]} gold</span></button></li>`).join(''):'');
+  const rcard=x=>{const r=BGBY[x.k+x.id];if(!r)return'';const txt=x.k==='h'?(r[3]?`Hero power, ${r[3]}: ${r[4]}`:''):x.k==='m'?r[6]:x.k==='s'?r[4]:x.k==='t'?r[3]:r[2];
+    const tag=x.k==='m'?`Tier ${r[2]} minion · ${r[4]}/${r[5]}`:x.k==='s'?`Tier ${r[2]} spell · ${r[3]} gold`:x.k==='t'?`Trinket · ${r[2]} gold`:KIND[x.k];
+    return`<div class="rc ${x.pin?'pin':''}"><small>${esc(x.pin?'This game’s anomaly':tag)}</small><b>${esc(r[1])}</b>${txt?`<p>${esc(txt)}</p>`:''}</div>`};
+  const items=(B.anomaly?[{k:'a',id:B.anomaly,pin:true}]:[]).concat(B.recent.filter(x=>!(x.k==='a'&&x.id===B.anomaly)));
+  $('#r-body').innerHTML=items.length?items.map(rcard).join(''):`<p class="empty">${inApp?'Cards it recognises show here with their full text. In Battlegrounds the board shows minions without names, so it reads a card when its name is on screen: hover one, or look at hero picks, trinkets, spells and the anomaly.':'In the installed app, cards the reader spots appear here with their full text.'}</p>`;
+}
+
+/* ---------- pill, sheet, toast ---------- */
+function renderPill(){
+  const d=$('#pdot'),t=$('#ptxt');let cls='',txt='';
+  const g=S&&S.game;const turn=mode==='con'&&g?` · T${g.turn} ${g.side==='me'?'you':'them'}`:'';
+  if(!inApp){txt=(mode==='con'?'Constructed':'Battlegrounds')+turn+' · manual'}
+  else if(R.err){cls='err';txt=R.err}
+  else if(!helper){txt=(mode==='con'?'Constructed':'Battlegrounds')+turn}
+  else if(R.sr===false){cls='err';txt='Needs Screen Recording for '+READER}
+  else if(!R.found){cls='warm';txt='Looking for GeForce NOW…'}
+  else if(!R.front){cls='warm';txt='Game covered: reading paused'}
+  else if(R.loading&&prefs.read){cls='warm';txt='Loading text recognition (about a minute after launch)…'}
+  else if(!prefs.read){txt=(mode==='con'?'Constructed':'Battlegrounds')+turn+' · reading off'}
+  else{cls=R.frames?'on':'warm';txt=(mode==='con'?'Constructed':'Battlegrounds')+turn+(R.frames?' · reading':' · starting the reader')}
+  d.className='dot '+cls;t.textContent=txt;
+  $('#pend').hidden=mode!=='con';$('#pundo').hidden=mode!=='con';
+  $('#pkeys').hidden=!inApp||keysOn;$('#pwin').hidden=!inApp;$('#pwin').textContent=floating?'Window':'Overlay';$('#pundo').disabled=!undo.length;
+}
+let tt=null,tu=false;
+function toast(m,canUndo){$('#toast-t').textContent=m;$('#toast-u').hidden=!canUndo;tu=canUndo;const el=$('#toast');el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),canUndo?5000:2600)}
+const TABS=BG_ONLY?[['game','Game'],['view','Overlay'],['read','Reader'],['keys','Hotkeys']]:[['game','Game'],['decks','Decks'],['view','Overlay'],['read','Reader'],['keys','Hotkeys']];
+function openSheet(tab){if(tab)sheetTab=tab;$('#sheet').hidden=false;renderSheet()}
+function renderSheet(){
+  if($('#sheet').hidden)return;
+  $('#s-tabs').innerHTML=TABS.map(([v,l])=>`<button class="${sheetTab===v?'on':''}" data-tab="${v}">${l}</button>`).join('')+`<span style="flex:1"></span><button class="ib" data-close aria-label="Close">✕</button>`;
+  const ck=(p,l)=>`<label class="tog"><input type="checkbox" data-pref="${p}" ${prefs[p]?'checked':''}> <span>${l}</span></label>`;
+  let h='';
+  if(sheetTab==='game'&&BG_ONLY){
+    h=`<h3>New game</h3><div class="row"><button class="btn" data-act="bg-new">New Battlegrounds game</button></div>
+    <p class="note">It also resets by itself when it reads the hero choice at the start of a game. Tribes are worked out from the minions it reads; tap them on the Tavern panel to set them yourself.</p>
+    <h3>Live tip</h3>${ck('tips','Keep a “Do this now” tip up to date while I play')}${ck('tipFast','Faster tips from a lighter model (less reliable)')}${ck('track','Log each round: who I fought, their board, win or loss')}
+    <div class="row" style="margin-top:6px"><button class="btn" data-act="copy-rounds">Copy this game’s rounds</button></div><p class="msg" id="g-msg"></p>
+    <p class="note">It asks Claude again when the screen changes: a new shop, a roll, a buy, a Murloc Holmes guess, the hero pick. Combat is read once, at the start, to log the boards. At most every ${TIP_GAP/1000} seconds, and only while the game is on screen. Each tip uses some of your Claude usage. ⌥⇧N gets a fresh one.</p>`;
+  }else if(sheetTab==='game'){
+    h=`<h3>Mode</h3><div class="seg" data-set="mode">${[['auto','Auto'],['con','Constructed'],['bg','Battlegrounds']].map(([v,l])=>`<button data-v="${v}" class="${prefs.mode===v?'on':''}">${l}</button>`).join('')}</div>
+    <p class="note">Auto switches on what the reader sees: the End turn button for Constructed, the tavern for Battlegrounds.</p>
+    <h3>New game</h3><div class="row"><button class="btn" data-act="ng-me">I go first</button><button class="btn" data-act="ng-opp">They go first</button><button class="btn" data-act="bg-new">New Battlegrounds game</button></div>
+    <h3>Automatic tracking</h3>${ck('autoOpp','Log the opponent’s cards as they play them')}${ck('autoDraw','Mark the card I draw at the start of my turn')}
+    <p class="note">Turns follow the End turn button on screen. Cards the reader sees but can't place show up as chips with a question mark: tap to confirm. Every automatic change can be undone.</p>`;
+  }else if(sheetTab==='decks'){
+    const d=S.deck,n=S.game.rows.reduce((s,r)=>s+r.total,0);
+    h=`<h3>This deck</h3><input class="field" id="d-name" value="${esc(d.name||'')}" aria-label="Deck name"><p class="note">${esc(CLSNAME[d.cls]||'No class')} · ${esc(FMT[d.fmt]||'Standard')} · ${n} cards${d.build?' · building':''}</p>
+    <div class="row" style="margin-top:6px"><button class="btn" data-act="d-save">Save deck</button><button class="btn" data-act="d-copy" ${d.cards.length?'':'disabled'}>Copy deck code</button><button class="btn" data-act="d-build">Build one by hand</button></div>
+    <h3>Load a deck code</h3><textarea class="field" id="d-code" placeholder="Paste a deck code, or the whole block with ### Name"></textarea>
+    <div class="row" style="margin-top:6px"><button class="btn pri" data-act="d-load">Load deck</button></div><p class="msg" id="d-msg"></p>
+    <p class="note">Copy Deck inside the game copies onto NVIDIA's machine, so it may not reach your clipboard. Codes from HSReplay or HSGuru paste straight in.</p>
+    <h3>Saved decks</h3>${saved.length?saved.map(s=>`<div class="saved"><button class="tile" data-act="d-open" data-id="${esc(s.id)}"><span class="cdot" style="--c:${CLSCOL[s.cls]||CLSCOL[0]}"></span><span class="nm">${esc(s.name)}</span><span class="pct">${esc(CLSNAME[s.cls]||'')}</span></button><button class="btn" data-act="d-del" data-id="${esc(s.id)}">Delete</button></div>`).join(''):'<p class="note">None yet. Load a code, then Save deck.</p>'}`;
+  }else if(sheetTab==='view'){
+    h=inApp&&floating?`<h3>Position</h3><div class="seg" data-set="attach"><button data-v="1" class="${prefs.attach?'on':''}">Follow the game window</button><button data-v="0" class="${prefs.attach?'':'on'}">Place by hand</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn pri" data-act="adjust">Adjust and check the reader</button><button class="btn" data-act="reset-layout">Reset panel positions</button></div>
+    <h3>Look</h3><label class="tog" style="align-items:center">Panel opacity <input type="range" min="35" max="100" value="${Math.round(prefs.alpha*100)}" data-range="alpha" style="flex:1"></label>
+    <label class="tog" style="align-items:center">Size <input type="range" min="80" max="140" value="${Math.round(prefs.size*100)}" data-range="size" style="flex:1"></label>
+    <p class="note">Lower opacity makes the panels more see-through. Drag a panel by its title to move it. Clicks anywhere else go straight to the game.</p>
+    <h3>Window</h3><button class="btn" data-act="unfloat">Stop floating</button>`
+    :inApp?`<h3>Window</h3>${ck('dock','Sit beside the game window, and follow it when it moves')}${ck('onTop','Stay above other windows (needs the overlay permission)')}
+      <div class="row" style="margin-top:8px"><button class="btn" data-act="dock">Move beside the game now</button><button class="btn" data-act="setup">Float over the game instead</button></div>
+      <p class="note">⌥⇧W switches between this window and the overlay.</p>`:`<p>The overlay runs in the installed app on your Mac. ${esc($('#inst-t').textContent)}</p>`;
+  }else if(sheetTab==='read'){
+    h=inApp&&helper?`<dl class="sv"><dt>Game window</dt><dd>${R.found?esc(R.owner)+(R.front?'':' (behind another window)'):'Not found'}</dd>
+      <dt>Position</dt><dd>${R.src==='ax'?'Exact':'Estimated'}${R.ax===false?' · <button class="link" data-act="ask-ax">allow Accessibility</button>':''}</dd>
+      <dt>Screen access</dt><dd>${R.sr===false||R.titles===false?'<button class="link" data-act="ask-sr">Allow Screen Recording</button>':'Allowed'}</dd>
+      <dt>Reader</dt><dd>${R.frames?`${R.acc?'Accurate':'Fast'} · ${R.ms} ms a frame · ${R.frames} frames`:R.loading?'Loading accurate text recognition (about a minute)':'Starting'}</dd></dl>
+      <h3>Coach</h3>${ck('deep','Think harder on questions I ask (slower, uses more Claude usage)')}
+      <h3>Reading</h3>${ck('read','Read the screen')}${ck('accurate','Accurate reading: better with fancy fonts, but takes about a minute to start and doesn\u2019t work on every Mac')}
+      <label class="tog" style="align-items:center">Every <select data-sel="interval">${[.35,.5,.8,1.2].map(v=>`<option value="${v}" ${prefs.interval===v?'selected':''}>${v} s</option>`).join('')}</select></label>
+      <div class="row" style="margin-top:8px"><button class="btn" data-act="adjust">See what it reads</button><button class="btn" data-act="copylog">Copy debug log</button><button class="btn" data-act="rebuild">Rebuild reader</button></div><p class="msg" id="r-msg"></p>`
+      :inApp?`<p>The reader starts once the overlay is set up.</p><button class="btn pri" data-act="setup">Set up the overlay</button>`:'<p>Screen reading needs the installed app on your Mac.</p>';
+  }else{
+    h=`<dl class="sv">${KEYS.map(([k,l])=>`<dt>${k.replace('Alt+Shift+','⌥⇧')}</dt><dd>${esc(l)}</dd>`).join('')}</dl>${inApp&&!keysOn?'<div class="row" style="margin-top:10px"><button class="btn pri" data-act="keys">Turn on hotkeys</button></div>':''}<p class="note">${inApp?'Hotkeys work while GeForce NOW has focus.':'Hotkeys work in the installed app.'}</p>`;
+  }
+  $('#s-body').innerHTML=h;
+}
+
+/* ---------- search ---------- */
+function find(q,cls){
+  q=q.trim().toLowerCase().replace(/[’']/g,"'");if(q.length<2)return[];const out=[];
+  for(const x of SEARCH){const i=x.l.indexOf(q);if(i<0)continue;const r=x.r;if(cls!=null&&!(r[3]===0||r[3]===cls||(r[10]&&r[10].includes(cls))))continue;out.push([i===0?0:x.l[i-1]===' '?1:2,r])}
+  out.sort((a,b)=>a[0]-b[0]||a[1][2]-b[1][2]||a[1][1].localeCompare(b[1][1]));return out.slice(0,8).map(x=>x[1]);
+}
+function mountSearch(inp,box,clsFn,pick,detId){
+  let res=[];
+  const draw=()=>{const q=inp.value.trim();res=find(q,clsFn());const m=q.match(/^(\d{1,2})\s+(.+)$/);
+    box.innerHTML=res.map((r,i)=>`<li><button class="tile" data-i="${i}" style="--c:${CLSCOL[r[3]]}"><span class="gem">${r[2]}</span><span class="nm">${esc(r[1])}</span><span class="ty">${TYPES[r[5]]}</span></button></li>`).join('')+(q.length>=2?`<li><button class="tile" data-i="-1" style="--c:#555"><span class="gem">${m?esc(m[1]):'?'}</span><span class="nm">Add “${esc(m?m[2]:q)}” as a custom card</span><span class="ty"></span></button></li>`:'');
+    box.hidden=!q.length};
+  const choose=i=>{const q=inp.value.trim();const r=i>=0?res[i]:null;if(!r&&q.length<2)return;const m=q.match(/^(\d{1,2})\s+(.+)$/);
+    pick(r?{dbf:r[0],cls:r[3]}:{name:m?m[2]:q,cost:m?+m[1]:'?'});inp.value='';draw()};
+  inp.addEventListener('input',draw);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();choose(res.length?0:-1)}if(e.key==='Escape'){inp.value='';draw();inp.blur()}});
+  inp.addEventListener('blur',()=>setTimeout(()=>{box.hidden=true},180));
+  inp.addEventListener('focus',draw);
+  box.addEventListener('mousedown',e=>e.preventDefault());
+  box.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)choose(+b.dataset.i)});
+  box.addEventListener('mouseover',e=>{const b=e.target.closest('[data-i]');if(b&&+b.dataset.i>=0){const r=res[+b.dataset.i];showDetail(detId,card({dbf:r[0]}))}});
+}
+function bindTiles(ul,tap,back,det){
+  let tm=null,longed=false;
+  ul.addEventListener('pointerdown',e=>{const b=e.target.closest('.tile');if(!b||e.button!==0||!b.dataset.k)return;longed=false;clearTimeout(tm);tm=setTimeout(()=>{longed=true;back(b.dataset.k)},520)});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>ul.addEventListener(ev,()=>clearTimeout(tm)));
+  ul.addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b||!b.dataset.k)return;if(longed){longed=false;return}tap(b.dataset.k)});
+  ul.addEventListener('contextmenu',e=>{const b=e.target.closest('.tile');if(!b||!b.dataset.k)return;e.preventDefault();back(b.dataset.k)});
+  ul.addEventListener('mouseover',e=>{const b=e.target.closest('.tile');if(b&&b.dataset.k)det(b.dataset.k)});
+}
+
+/* ---------- overlay window ---------- */
+function setIgnore(v){if(!floating||ignoring===v)return;ignoring=v;desk.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(()=>{})}
+let dragging=false;
+document.addEventListener('mousemove',e=>{if(!floating)return;const over=e.target.closest&&e.target.closest('.panel,.pill,.sheet,.calib,.setup,.toast.show,.grip');setIgnore(!(over||dragging))},{passive:true});
+document.addEventListener('mouseleave',()=>{if(!dragging)setIgnore(true)});
+let lastB=null;
+function placeTo(g){
+  const a=prefs.adj,b={x:Math.round(g[0]+a[0]),y:Math.round(g[1]+a[1]),width:Math.round(g[2]+a[2]),height:Math.round(g[3]+a[3])};
+  if(lastB&&Math.abs(lastB.x-b.x)<2&&Math.abs(lastB.y-b.y)<2&&Math.abs(lastB.width-b.width)<2&&Math.abs(lastB.height-b.height)<2)return;
+  lastB=b;desk.window.setBounds(b).then(()=>setTimeout(applyLayout,60)).catch(()=>{});
+}
+function updateVis(){
+  if(!floating){document.body.classList.remove('away');return}
+  const focus=document.hasFocus();
+  const vis=!userHidden&&(adjusting||(prefs.attach?R.found&&(R.front||focus):true));
+  document.body.classList.toggle('away',!vis);
+  $('#setup').hidden=!(floating&&!R.found&&prefs.attach&&focus&&!userHidden&&!adjusting);
+  if(!$('#setup').hidden)renderSetup();
+  if(!vis&&$('#setup').hidden){setIgnore(true);clearTimeout(hideT);hideT=setTimeout(()=>{if(document.body.classList.contains('away')&&$('#setup').hidden&&!winHidden){winHidden=true;desk.window.hide().catch(()=>{})}},1200)}
+  else{clearTimeout(hideT);if(winHidden){winHidden=false;desk.window.show().catch(()=>{})}}
+}
+let dockKey='';
+function dockBeside(win,screens,force){
+  if(!desk||!win||!screens||!screens.length)return;
+  const key=win.join(',');if(!force&&key===dockKey)return;dockKey=key;
+  const[x,y,w,h]=win,cx=x+w/2,cy=y+h/2,gap=8,W=540;
+  const scr=screens.find(s=>cx>=s[0]&&cx<s[0]+s[2]&&cy>=s[1]&&cy<s[1]+s[3])||screens[0];
+  const right=scr[0]+scr[2]-(x+w),left=x-scr[0],top=Math.max(scr[1]+30,y),H=Math.max(420,Math.min(h,scr[1]+scr[3]-top));
+  let b=null;
+  if(right>=380+2*gap)b={x:x+w+gap,y:top,width:Math.min(W,right-2*gap),height:H};
+  else if(left>=380+2*gap){const ww=Math.min(W,left-2*gap);b={x:x-ww-gap,y:top,width:ww,height:H}}
+  else{const o=screens.filter(s=>s!==scr).sort((a,b)=>b[2]*b[3]-a[2]*a[3])[0];if(o)b={x:o[0]+o[2]-Math.min(W,o[2]-2*gap)-gap,y:o[1]+30,width:Math.min(W,o[2]-2*gap),height:Math.min(1000,o[3]-40)}}
+  if(b)desk.window.setBounds({x:Math.round(b.x),y:Math.round(b.y),width:Math.round(b.width),height:Math.round(b.height)}).catch(()=>{});
+}
+function onWin(m){
+  R.lastWin=now();if(m.screens)R.screens=m.screens;if(m.win)R.winRect=m.win;
+  if(inApp&&!floating&&prefs.dock&&m.id&&m.win)dockBeside(m.win,m.screens);R.ax=m.ax;R.sr=m.sr;R.titles=m.titles;R.loading=!!m.loading;
+  if(!m.id){if(R.found||m.sr!==R.srShown){R.found=false;renderPill()}R.srShown=m.sr;updateVis();renderLive();return}
+  const was=R.found;R.found=true;R.front=!!m.front;R.game=m.game;R.src=m.src;R.owner=m.owner||'';
+  if(floating&&prefs.attach&&!adjusting)placeTo(m.game);
+  if(!was)renderPill();updateVis();if(!R.frames)renderLive();
+}
+function onHelper(m){
+  if(m.t==='snap'&&snapWait)snapWait(m);
+  if(m.t==='win')onWin(m);else if(m.t==='ocr')onOcr(m);else if(m.t==='ready'){logE('reader ready');renderPill()}
+  else if(m.t==='err'){logE('reader error: '+m.m);if(/^accurate/.test(m.m||'')&&!R.accWarned){R.accWarned=true;toast('Accurate reading isn\u2019t working on this Mac right now, so it\u2019s using fast reading',false)}}
+  if(!$('#sheet').hidden&&sheetTab==='read'&&R.frames%4===0)renderSheet();
+}
+const READER='Cloud Deck Reader',READER_ID='com.clouddeck.reader';
+async function fixSR(){
+  if(!desk?.childProcess)return;
+  try{desk.childProcess.spawn(helperDir+'/'+READER,['--prompt-sr'])}catch(e){}
+  try{await desk.childProcess.exec('open "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"')}catch(e){}
+  toast('Switch on '+READER+', then come back here',false);
+}
+function hashStr(s){let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(16)}
+async function ensureHelper(force){
+  const home=await desk.os.homedir();helperDir=home+'/Library/Application Support/Cloud Deck Tracker';
+  await desk.fs.mkdir(helperDir,{recursive:true});
+  const src=await (await fetch('hsreader.swift.txt')).text(),want=hashStr(src);
+  let have='';try{have=(await desk.fs.readFile(helperDir+'/hsreader.hash','utf8')).trim()}catch(e){}
+  const bin=helperDir+'/'+READER;
+  if(force||have!==want||!(await desk.fs.exists(bin))){
+    R.err='';setPill('warm','Building the screen reader (once, about 30 s)…');
+    await desk.fs.writeFile(helperDir+'/hsreader.swift',src,'utf8');
+    const r=await desk.childProcess.exec('/usr/bin/xcrun swiftc -O -swift-version 5 hsreader.swift -o hsreader.build',{cwd:helperDir,timeout:300000});
+    if(r.code!==0)throw new Error(/xcrun|developer tools|xcode-select/i.test(r.stderr)?'Needs Apple’s developer tools: run xcode-select --install':'Reader build failed: '+(r.stderr||'').slice(0,160));
+    // a fixed signing identity: macOS keeps the Screen Recording switch for it across rebuilds
+    const c=await desk.childProcess.exec(`/usr/bin/codesign -f -s - -i ${READER_ID} -r='designated => identifier "${READER_ID}"' hsreader.build`,{cwd:helperDir,timeout:60000});
+    if(c.code!==0)logE('codesign: '+(c.stderr||'').slice(0,200));
+    await desk.fs.rename(helperDir+'/hsreader.build',bin);
+    await desk.fs.writeFile(helperDir+'/hsreader.hash',want,'utf8');
+  }
+  return bin;
+}
+function setPill(cls,txt){$('#pdot').className='dot '+cls;$('#ptxt').textContent=txt}
+function startHelper(bin){
+  const names=['Claude',document.title,'Cloud Deck Tracker'].join(',');
+  const p=desk.childProcess.spawn(bin,['--interval',String(prefs.interval),'--self',names].concat(prefs.accurate?['--accurate']:[]));
+  let buf='';helper=p;R.err='';
+  p.stdout.on('data',ch=>{buf+=ch;let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);if(line.trim())try{onHelper(JSON.parse(line))}catch(e){}}});
+  p.stderr.on('data',ch=>logE('reader: '+String(ch).slice(0,200)));
+  p.on('error',e=>{R.err='Reader: '+e.message;renderPill()});
+  p.on('exit',code=>{if(helper!==p)return;helper=null;logE('reader exit '+code);restarts=restarts.filter(t=>now()-t<60000);if(restarts.length<4){restarts.push(now());setTimeout(()=>startHelper(bin),2500)}else{R.err='Reader keeps stopping';renderPill()}});
+  if(!prefs.read)cmd('read off');
+  renderPill();
+}
+const cmd=s=>{if(helper)helper.stdin.write(s+'\n').catch(()=>{})};
+async function bootReader(force){
+  if(!desk?.childProcess)return;
+  try{const st=await desk.permissions.state('full-access');if(st!=='granted'){R.err='Full access is off, so the reader can’t run';renderPill();return}
+    if(helper){const h=helper;helper=null;h.kill().catch(()=>{})}
+    startHelper(await ensureHelper(force));
+  }catch(e){R.err=String(e.message||e).slice(0,120);renderPill()}
+}
+async function keysInit(n){
+  let st='unavailable';try{st=await desk.permissions.state('shortcuts')}catch(e){}
+  if(st==='granted'){await regKeys()}else if(st==='unavailable'&&(n||0)<10)setTimeout(()=>keysInit((n||0)+1),3000);
+  renderPill();
+}
+async function regKeys(){
+  try{await desk.globalShortcut.unregisterAll()}catch(e){}
+  const fn={'Alt+Shift+B':()=>ask(QUICK.buy),'Alt+Shift+W':()=>toggleMode(),'Alt+Shift+T':()=>{userHidden=!userHidden;updateVis()},'Alt+Shift+N':()=>{if(mode==='bg')tip(true);else if(S)endTurn()},'Alt+Shift+Z':()=>{if(S)doUndo()},
+    'Alt+Shift+R':()=>{prefs.read=!prefs.read;savePrefs();cmd(prefs.read?'read on':'read off');toast(prefs.read?'Reading on':'Reading off',false);renderPill()},
+    'Alt+Shift+M':()=>{prefs.mode=mode==='con'?'bg':'con';savePrefs();setMode(prefs.mode)},'Alt+Shift+A':()=>setAdjust(!adjusting)};
+  let ok=0;for(const[k]of KEYS){try{if(await desk.globalShortcut.register(k,fn[k]))ok++;else logE('hotkey taken: '+k)}catch(e){logE('hotkey '+k+': '+e.message)}}
+  keysOn=ok>0;renderPill();
+}
+async function setupApp(){
+  try{
+    const st=await desk.permissions.request(['full-access','shortcuts','overlay']);
+    prefs.setupDone=true;prefs.float=false;savePrefs();$('#setup').hidden=true;
+    if(st.shortcuts==='granted')await regKeys();
+    if(st['full-access']!=='granted'){R.err='Full access is off, so the screen reader can\u2019t run';renderPill()}
+    const top=prefs.onTop&&st.overlay==='granted';
+    let applied={};try{applied=(await desk.window.getOptions()).applied||{}}catch(e){}
+    if(top!==(applied.alwaysOnTop===true)){const r=await desk.window.setOptions(top?DOCK:PLAIN);if(r.reloading)return}
+    if(st['full-access']==='granted')bootReader(false);
+  }catch(e){toast('Setup didn\u2019t finish: '+(e.message||e),false)}
+}
+async function toggleMode(){
+  if(!inApp)return;
+  try{
+    if(floating){prefs.float=false;savePrefs();const ov=await desk.permissions.state('overlay').catch(()=>'');await desk.window.setOptions(prefs.onTop&&ov==='granted'?DOCK:PLAIN);return}
+    let ov=await desk.permissions.state('overlay');if(ov!=='granted'){const st=await desk.permissions.request(['overlay']);ov=st.overlay}
+    if(ov!=='granted'){toast('The overlay permission is needed to float over the game',false);return}
+    prefs.float=true;prefs.setupDone=true;savePrefs();await desk.window.setOptions(FLOAT);
+  }catch(e){toast('Couldn\u2019t switch: '+(e.message||e),false)}
+}
+async function goFloat(){
+  try{
+    const st=await desk.permissions.request(['overlay','full-access','shortcuts']);
+    if(st.overlay!=='granted'){toast('The overlay permission is needed to float over the game',false);return}
+    if(st['full-access']==='granted'){setPill('warm','Building the screen reader…');try{await ensureHelper()}catch(e){toast(String(e.message||e),false)}}
+    prefs.float=true;prefs.setupDone=true;savePrefs();
+    const r=await desk.window.setOptions(FLOAT);if(r.applied==='next_open')toast('Saved. Quit the app and open it again to start the overlay.',false);
+  }catch(e){toast('Couldn’t start the overlay: '+(e.message||e),false)}
+}
+async function unFloat(){prefs.float=false;savePrefs();try{await desk.window.setOptions(PLAIN)}catch(e){toast(e.message,false)}}
+function renderSetup(){
+  const el=$('#setup');
+  if(floating){el.innerHTML=`<h1>Waiting for the game</h1><p>Open Hearthstone in GeForce NOW. The overlay finds the window by its title and snaps onto it.</p><ol><li>Chrome, Safari, Edge, Arc and the GeForce NOW app all work.</li><li>Windowed or full screen.</li><li>Press ⌥⇧T to hide or show the overlay, ⌥⇧A to line it up by hand.</li></ol><div class="row"><button class="btn" data-act="sheet">Menu</button>${R.titles===false?'<button class="btn pri" data-act="ask-sr">Allow Screen Recording</button>':''}</div>`;return}
+  el.innerHTML=`<h1>Cloud Deck Tracker</h1><p>${prefs.setupDone?'This update needs your OK again.':'It sits beside GeForce NOW, reads the game off the screen and coaches you.'}</p><ol><li>Full access: runs the small screen reader it builds on your Mac.</li><li>Hotkeys: work while the game has focus.</li><li>Overlay: keeps this window above the game so Stage Manager can't hide it, and lets ⌥⇧W float it over the game instead.</li></ol><p>The first start compiles the reader, about 30 seconds.</p><div class="row"><button class="btn pri" data-act="setup-app">Set up</button><button class="btn" data-act="hide-setup">Not now</button></div>`;
+}
+
+/* ---------- adjust + calibrate ---------- */
+function setAdjust(on){adjusting=on;document.body.classList.toggle('adjust',on);document.body.classList.toggle('manual',!prefs.attach);$('#calib').hidden=!on;if(on){renderCalib();renderBoxes()}updateVis();if(on)setIgnore(false)}
+function renderCalib(){
+  const a=prefs.adj;
+  $('#calib').innerHTML=`<div class="row" style="justify-content:space-between"><b>Line it up</b><button class="btn" data-act="adjust-done">Done</button></div>
+  <div class="seg" data-set="attach"><button data-v="1" class="${prefs.attach?'on':''}">Follow the game window</button><button data-v="0" class="${prefs.attach?'':'on'}">Place by hand</button></div>
+  ${prefs.attach?`<div class="row"><span>Nudge</span>${[['x',-1,'←'],['x',1,'→'],['y',-1,'↑'],['y',1,'↓'],['w',-1,'narrower'],['w',1,'wider'],['h',-1,'shorter'],['h',1,'taller']].map(([d,s,l])=>`<button class="btn" data-nudge="${d}${s}">${l}</button>`).join('')}<button class="btn" data-nudge="reset">Reset</button></div><p class="note">Offset ${a.join(', ')} pt. Shift-click moves 10.</p>`:'<p class="note">Drag Move and ⇲ to fit the game picture.</p>'}
+  <label>Card name size <input type="range" min="12" max="40" value="${Math.round(prefs.bigH*1000)}" data-range="bigH"><span>${(prefs.bigH*100).toFixed(1)}%</span></label>
+  <label>Opponent side <input type="range" min="20" max="60" value="${Math.round(prefs.oppX*100)}" data-range="oppX"><span>${Math.round(prefs.oppX*100)}%</span></label>
+  <p class="note">Green boxes are text the reader sees; gold ones count as card names. ${R.acc?'':'The accurate reader is still loading.'}</p>
+  <div class="row"><button class="btn" data-act="copylog">Copy debug log</button></div><p class="msg" id="c-msg"></p>`;
+}
+function renderBoxes(){
+  $('#zone').style.width=prefs.oppX*100+'%';
+  $('#boxes').innerHTML=E.lines.map(l=>`<div class="ob ${l.h>=prefs.bigH?'big':''}" style="left:${l.x*100}%;top:${l.y*100}%;width:${l.w*100}%;height:${l.h*100}%"><span>${esc(l.s)} · ${(l.h*100).toFixed(1)}%</span></div>`).join('');
+}
+function bindGrip(id,fn){
+  const el=$('#'+id);let st=null;
+  el.addEventListener('pointerdown',async e=>{e.preventDefault();el.setPointerCapture(e.pointerId);dragging=true;st={x:e.screenX,y:e.screenY,b:await desk.window.getBounds()}});
+  el.addEventListener('pointermove',e=>{if(!st||!st.b)return;fn(st.b,e.screenX-st.x,e.screenY-st.y)});
+  el.addEventListener('pointerup',async()=>{dragging=false;st=null;if(desk){prefs.manual=await desk.window.getBounds();savePrefs();applyLayout()}});
+}
+let raf=0;const setB=b=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>desk.window.setBounds(b).catch(()=>{}))};
+
+/* ---------- panel layout ---------- */
+function applyLayout(){
+  const root=document.documentElement;
+  root.style.setProperty('--a',prefs.alpha);root.style.setProperty('--fs',(13*prefs.size).toFixed(1)+'px');
+  if(!floating)return;
+  const W=innerWidth,H=innerHeight;root.style.setProperty('--pw',Math.round(Math.max(200,Math.min(300,W*.155))*prefs.size)+'px');
+  document.querySelectorAll('.panel').forEach(el=>{
+    if(el.dataset.m!==mode)return;const key=mode+':'+el.dataset.p,d=DEF[key],p=layout[key],pw=el.offsetWidth||250;
+    let x=p?p.x*W:d.r?W-pw-6:d.x*W,y=(p?p.y:d.y)*H;
+    x=Math.max(0,Math.min(W-pw,x));y=Math.max(0,Math.min(H-40,y));
+    el.style.left=x+'px';el.style.top=y+'px';el.style.maxHeight=Math.max(120,Math.min(d.h*H,H-y-4))+'px';
+  });
+}
+function bindPanelDrag(el){
+  const h=el.querySelector('.ph');let st=null;
+  h.addEventListener('pointerdown',e=>{if(!floating||e.target.closest('button,select,input'))return;e.preventDefault();h.setPointerCapture(e.pointerId);dragging=true;st={x:e.clientX,y:e.clientY,l:el.offsetLeft,t:el.offsetTop}});
+  h.addEventListener('pointermove',e=>{if(!st)return;el.style.left=st.l+e.clientX-st.x+'px';el.style.top=st.t+e.clientY-st.y+'px'});
+  h.addEventListener('pointerup',()=>{if(!st)return;dragging=false;st=null;layout[mode+':'+el.dataset.p]={x:el.offsetLeft/innerWidth,y:el.offsetTop/innerHeight};store.set('cdt.layout',layout);applyLayout()});
+  el.querySelector('[data-min]').addEventListener('click',()=>el.classList.toggle('min'));
+}
+function renderAll(){renderCon();renderBG();renderRounds();renderPill();renderSheet()}
+
+/* ---------- events ---------- */
+function bindEvents(){
+  bindTiles($('#m-list'),k=>drawKey(k),retKey,k=>{const r=S.game.rows.find(x=>x.k===k);if(r)showDetail('m-d',card(r))});
+  bindTiles($('#o-list'),k=>{const e=S.game.opp.find(x=>keyOf(x)===k);if(e)oppLog({dbf:e.dbf,name:e.name,cost:e.cost})},oppUnlog,k=>{const e=S.game.opp.find(x=>keyOf(x)===k);if(e)showDetail('o-d',card(e))});
+  mountSearch($('#m-q'),$('#m-res'),()=>S.deck.cls||null,addToDeck,'m-d');
+  mountSearch($('#o-q'),$('#o-res'),()=>S.game.oppCls,c=>oppLog(c),'o-d');
+  $('#m-odds').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){S.odds=+b.dataset.n;commit()}});
+  $('#o-cls').addEventListener('change',e=>{push();S.game.oppCls=e.target.value===''?null:+e.target.value;commit()});
+  $('#o-hm').addEventListener('click',()=>{push();S.game.oppHand=Math.max(0,S.game.oppHand-1);commit()});
+  $('#o-hp').addEventListener('click',()=>{push();S.game.oppHand=Math.min(10,S.game.oppHand+1);commit()});
+  const chipClick=e=>{const b=e.target.closest('[data-chip]');if(!b)return;const c=E.chips.find(x=>String(x.t)===b.dataset.chip);if(!c)return;E.chips=E.chips.filter(x=>x!==c);
+    if(!e.target.closest('x')){if(c.side==='me')drawKey(c.id);else oppLog({dbf:c.id,cls:(BY.get(c.id)||[])[3]})}renderChips()};
+  $('#m-chips').addEventListener('click',chipClick);$('#o-chips').addEventListener('click',chipClick);
+  $('#m-box').addEventListener('click',e=>{if(!E.handBox)return;const i=e.target.closest('[data-hb]');if(i){const h=E.handBox[+i.dataset.hb];h.on=!h.on;renderCon();return}
+    if(e.target.closest('[data-hbgo]')){push();for(const h of E.handBox){const r=S.game.rows.find(x=>x.k===h.k);if(h.on&&r&&r.left>0)r.left--}E.handBox=null;commit();toast('Starting hand marked',true)}
+    if(e.target.closest('[data-hbx]')){E.handBox=null;renderCon()}});
+  $('#t-tr').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b)return;if(b.dataset.tr==='auto'){B.manual=false;B.lobby=topTribes()}else{const i=+b.dataset.tr;B.manual=true;B.lobby=B.lobby.includes(i)?B.lobby.filter(x=>x!==i):[...B.lobby,i]}saveB();renderBG()});
+  $('#t-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tier]');if(b){B.tier=+b.dataset.tier;saveB();renderBG()}});
+  $('#t-list').addEventListener('mouseover',e=>{const b=e.target.closest('[data-bm],[data-bs]');if(!b)return;const r=b.dataset.bm?BGBY['m'+b.dataset.bm]:BGBY['s'+b.dataset.bs];if(r)$('#t-d').innerHTML=`<b>${esc(r[1])}</b> — ${esc(b.dataset.bm?r[6]:r[4])}`});
+  $('#t-list').addEventListener('click',e=>{const b=e.target.closest('[data-bm],[data-bs]');if(!b)return;const r=b.dataset.bm?BGBY['m'+b.dataset.bm]:BGBY['s'+b.dataset.bs];if(r)$('#t-d').innerHTML=`<b>${esc(r[1])}</b> — ${esc(b.dataset.bm?r[6]:r[4])}`});
+  $('#wmode').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){prefs.mode=b.dataset.v;savePrefs();setMode(b.dataset.v)}});
+  $('#pend').addEventListener('click',endTurn);
+  $('#pwin').addEventListener('click',toggleMode);
+  $('#pkeys').addEventListener('click',async()=>{try{const st=await desk.permissions.request(['shortcuts']);if(st.shortcuts==='granted')await regKeys();else toast('Hotkeys weren\u2019t allowed. You can turn them on later from the menu.',false)}catch(e){toast(e.message,false)}renderPill()});$('#pundo').addEventListener('click',doUndo);$('#pmenu').addEventListener('click',()=>$('#sheet').hidden?openSheet():($('#sheet').hidden=true));
+  $('#toast-u').addEventListener('click',()=>{if(tu)doUndo();$('#toast').classList.remove('show')});
+  document.querySelectorAll('.panel').forEach(bindPanelDrag);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)$('#sheet').hidden=true});
+  addEventListener('resize',()=>{applyLayout();if(adjusting)renderBoxes()});
+  addEventListener('focus',updateVis);addEventListener('blur',()=>setTimeout(updateVis,50));
+  bindGrip('g-move',(b,dx,dy)=>setB({x:b.x+dx,y:b.y+dy,width:b.width,height:b.height}));
+  bindGrip('g-size',(b,dx,dy)=>setB({x:b.x,y:b.y,width:Math.max(480,b.width+dx),height:Math.max(270,b.height+dy)}));
+  // menu sheet, calibration and setup share one click handler
+  const onAct=async e=>{
+    const t=e.target;const tab=t.closest('[data-tab]');if(tab){sheetTab=tab.dataset.tab;renderSheet();return}
+    if(t.closest('[data-close]')){$('#sheet').hidden=true;return}
+    const seg=t.closest('[data-set] [data-v]');if(seg){const k=seg.parentElement.dataset.set,v=seg.dataset.v;
+      if(k==='mode'&&!BG_ONLY){prefs.mode=v;savePrefs();if(v!=='auto')setMode(v)}
+      if(k==='attach'){prefs.attach=v==='1';savePrefs();document.body.classList.toggle('manual',!prefs.attach);if(!prefs.attach&&prefs.manual&&desk)desk.window.setBounds(prefs.manual).catch(()=>{});lastB=null}
+      renderSheet();if(adjusting)renderCalib();return}
+    const nd=t.closest('[data-nudge]');if(nd){const v=nd.dataset.nudge;if(v==='reset')prefs.adj=[0,0,0,0];else{const i='xywh'.indexOf(v[0]);prefs.adj[i]+=(v.slice(1)==='1'?1:-1)*(e.shiftKey?10:2)}savePrefs();lastB=null;if(R.game)placeTo(R.game);renderCalib();return}
+    const b=t.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+    if(a==='ng-me'||a==='ng-opp'){newGame(a==='ng-me'?'me':'opp');$('#sheet').hidden=true;toast('New game',true)}
+    else if(a==='bg-new'){bgNewGame();$('#sheet').hidden=true}
+    else if(a==='d-load'){const m=$('#d-msg');try{const d=parsePaste($('#d-code').value);const cls=classOf(d);const miss=d.cards.filter(c=>!BY.has(c[0])).length;
+        loadDeck({name:d.name||((CLSNAME[cls]||'')+' deck').trim(),cls,fmt:d.fmt,cards:d.cards});renderSheet();const m2=$('#d-msg');m2.className='msg';m2.textContent=`Loaded ${d.cards.reduce((s,c)=>s+c[1],0)} cards`+(miss?`, ${miss} not in the bundled card list`:'')+'.'}
+      catch(err){m.className='msg bad';m.textContent='That doesn’t look like a deck code. Paste the code itself, or the whole block from Copy Deck.'}}
+    else if(a==='d-save'){const d=S.deck;if(!d.cards.length){toast('Add some cards first',false);return}d.id=d.id||Date.now().toString(36);d.build=false;const ix=saved.findIndex(s=>s.id===d.id);const rec={id:d.id,name:d.name||'Deck',cls:d.cls||0,fmt:d.fmt||2,cards:d.cards};if(ix>=0)saved[ix]=rec;else saved.unshift(rec);store.set('cdt.decks',saved);save();renderSheet();toast('Deck saved',false)}
+    else if(a==='d-copy'){const code=encode(S.deck.cls,S.deck.fmt,S.deck.cards);try{await navigator.clipboard.writeText('### '+(S.deck.name||'Deck')+'\n'+code);toast('Deck code copied',false)}catch(err){$('#d-code').value=code;toast('Code is in the box below: select and copy it',false)}}
+    else if(a==='d-build'){undo=[];S.deck={name:'New deck',cls:null,fmt:2,cards:[],build:true};S.game=blankGame([]);S.sample=false;commit();$('#sheet').hidden=true;$('#m-q').focus()}
+    else if(a==='d-open'){const s=saved.find(x=>x.id===b.dataset.id);if(s){loadDeck(s);$('#sheet').hidden=true;toast('Loaded '+s.name,false)}}
+    else if(a==='d-del'){if(b.dataset.armed){saved=saved.filter(x=>x.id!==b.dataset.id);store.set('cdt.decks',saved);renderSheet()}else{b.dataset.armed='1';b.textContent='Confirm'}}
+    else if(a==='adjust'){$('#sheet').hidden=true;setAdjust(true)}
+    else if(a==='adjust-done')setAdjust(false);
+    else if(a==='reset-layout'){layout={};store.set('cdt.layout',layout);applyLayout()}
+    else if(a==='setup')goFloat();
+    else if(a==='setup-app')setupApp();
+    else if(a==='dock'){dockKey='';if(R.winRect)dockBeside(R.winRect,R.screens,true);$('#sheet').hidden=true}
+    else if(a==='unfloat')unFloat();
+    else if(a==='sheet'){openSheet('game')}
+    else if(a==='hide-setup'){$('#setup').hidden=true;prefs.setupDone=true;savePrefs();
+      try{let st=await desk.permissions.state('full-access');if(st!=='granted')st=(await desk.permissions.request(['full-access']))['full-access'];if(st==='granted')bootReader(false)}catch(e){}}
+    else if(a==='keys'){try{const st=await desk.permissions.request(['shortcuts']);if(st.shortcuts==='granted')await regKeys();renderSheet()}catch(err){toast(err.message,false)}}
+    else if(a==='rebuild'){$('#r-msg').textContent='Rebuilding…';await bootReader(true);renderSheet()}
+    else if(a==='ask-ax'||a==='ask-sr'){try{const r=await desk.childProcess.exec(`"${helperDir}/hsreader" ${a==='ask-ax'?'--prompt-ax':'--prompt-sr'}`,{timeout:15000});toast(r.stdout.trim()==='granted'?'Already allowed':'macOS will ask. Allow it, then reopen the app.',false)}catch(err){toast(err.message,false)}}
+    else if(a==='copy-rounds'){const m=$('#g-msg');try{await navigator.clipboard.writeText(roundsCSV());if(m)m.textContent='Copied as CSV.'}catch(err){if(m)m.textContent='Copy was blocked here.'}}
+    else if(a==='copylog'){const txt=JSON.stringify({v:1,mode,prefs,R,events:E.log,frames:E.debug.slice(-25)});const m=$('#c-msg')||$('#r-msg');try{await navigator.clipboard.writeText(txt);if(m)m.textContent='Copied. Paste it into the chat with Claude to tune the reader.'}catch(err){if(m)m.textContent='Copy was blocked here.'}}
+  };
+  $('#sheet').addEventListener('click',onAct);$('#calib').addEventListener('click',onAct);$('#setup').addEventListener('click',onAct);$('#inst-b').addEventListener('click',async e=>{if(e.target.closest('[data-install]')&&desk){const r=await desk.install.request().catch(()=>'failed');if(r==='installed')$('#inst-t').textContent='Installed. Open Cloud Deck Tracker from the Claude desktop app.'}});
+  const onInput=e=>{const t=e.target;
+    if(t.dataset.pref==='onTop'&&desk&&!floating){desk.permissions.state('overlay').then(ov=>{if(t.checked&&ov!=='granted')return desk.permissions.request(['overlay']).then(s=>s.overlay);return ov}).then(ov=>desk.window.setOptions(t.checked&&ov==='granted'?DOCK:PLAIN)).catch(()=>{})}
+    if(t.dataset.pref==='dock'&&t.checked){dockKey='';if(R.winRect)dockBeside(R.winRect,R.screens,true)}
+    if(t.dataset.pref){prefs[t.dataset.pref]=t.checked;savePrefs();if(t.dataset.pref==='tips'){T.off='';T.err='';T.pause=0;if(!t.checked&&T.ctl)T.ctl.abort();renderNow()}if(t.dataset.pref==='read'){cmd(t.checked?'read on':'read off');renderPill()}if(t.dataset.pref==='accurate'){cmd(t.checked?'level accurate':'level fast');R.accWarned=false}}
+    if(t.dataset.range){const v=+t.value;if(t.dataset.range==='alpha')prefs.alpha=v/100;if(t.dataset.range==='size')prefs.size=v/100;if(t.dataset.range==='bigH')prefs.bigH=v/1000;if(t.dataset.range==='oppX')prefs.oppX=v/100;savePrefs();applyLayout();if(adjusting){renderBoxes();const s=t.nextElementSibling;if(s)s.textContent=t.dataset.range==='bigH'?(prefs.bigH*100).toFixed(1)+'%':Math.round(prefs.oppX*100)+'%'}}
+    if(t.dataset.sel==='interval'){prefs.interval=+t.value;savePrefs();cmd('interval '+prefs.interval)}
+    if(t.id==='d-name'){S.deck.name=t.value;save();renderCon()}};
+  $('#sheet').addEventListener('change',onInput);$('#sheet').addEventListener('input',e=>{if(e.target.type==='range'||e.target.id==='d-name')onInput(e)});
+  $('#calib').addEventListener('input',onInput);
+}
+
+/* ---------- coach: asks Claude on the viewer's own account ---------- */
+const META=`CURRENT META. Source: HS Pulse comp stats, November 2026 (Battlegrounds season 14). Tiers are by power; avg = average placement, lower is better.
+S: Mech APM (Auto Reveille, Spark Snapper) avg 3.26 · Elemental Azerite (Living Azerite, Leyline Surfacer, Balinda Stonehearth) 3.44 · Undead APM with Pirates (Sky Admiral Rogers, Proud Privateer, Forsaken Weaver) 3.55 · Beast Lobster (Tasty Lobster, Titus Rivendare, Deathstrider) 3.78 · Quilboar/Demon Felboar spam (Felboar, Balinda Stonehearth, Brann Bronzebeard) 3.82
+A: Dragon Shield, easy (Persistent Poet, Hopebringer, Heroic Broodmother) 2.84 · Murloc Scam (Sewer Escapee, Bile Spitter) 2.93 · Murloc End of Turn (Brann Bronzebeard, Young Murk-Eye, Drakkari Enchanter) 3.29 · Neutral Tea Set, any lobby (Gatekeeper Amalgam, Balinda Stonehearth, Brann Bronzebeard) 3.30 · Pirate Discover (Hooktusk, Master Marauder, Enterprising Escapee) 3.38 · Demon Boost Shop (Devilish Distractor, Balinda Stonehearth, Felboar) 3.53 · Elemental Tempest (Brann Bronzebeard, Unbound Tempest, Air Revenant) 3.60 · Undead Butcher (Drustfallen Butcher, Snazzy Phantom) 3.62 · Mech Glambot (Glambot, Balinda Stonehearth, Utility Drone) 3.81 · Demon Self Damage (Wrath Weaver, Ashen Corruptor, Soul Rewinder) 3.90 · Beast Beetle (Ravaging Scorpid, Turquoise Skitterer, Headhunter Gryphon) 3.97 · Beast Leviathan (Lurking Leviathan, Banana Slamma, Sewer Lord) 3.97
+B: Quilboar Choose One (Turbo Hogrider, Bramble Tunneler) · Aberration Deathrattle (Faceless Converter, Titus Rivendare) · Murloc Handbuff (Choral Mrrrglr, Twilight Tidehunter, Flighty Scout) · Dragon Spell Power (Crimson Vindicator, Persistent Poet, Runic Arcanist) · Pirate Bounty (Sky Admiral Rogers, Proud Privateer)
+C: Aberration Discard · Mech Volumizer · Undead Eternal Knight · Dragon Kalecgos · Quilboar Gem Spam`;
+const RULES=`You are a top-ranked Hearthstone Battlegrounds coach advising a player live, mid-turn, from a companion app beside the game. When a screenshot is attached it is the player's current screen: Bob's shop is the row of minions at the top, the player's board is the row below it, the hand is at the bottom, and gold and tavern tier show near Bob and the player's hero.
+Answer in British English, fast and concrete:
+- First line: the move, e.g. "Buy X and sell Y", "Level to 4", "Freeze", "Roll once".
+- Then at most three short bullets saying why, naming minions.
+- If you can't see something you need (gold, tavern tier, turn), say so in a few words and still give your best call.
+Keep it to about 100 words unless asked for more. Steer comp advice by the meta list and this lobby's tribes. Don't make up card text: use the card details given here or what you can see.`;
+const QUICK={buy:'What should I buy, sell or freeze this turn?',level:'Should I level my tavern this turn or spend the gold on minions?',comp:'Given my board and this lobby, which comp should I aim for, and which minions should I look for?',board:'Rate my current board: biggest weakness and how to fix it.'};
+let sampleFn=null,canImg=false,coach=[],coachCtl=null,snapWait=null;
+function gameContext(){
+  const lob=B.lobby.length?B.lobby.map(i=>TRIBE[i]).join(', ')+(B.manual?' (set by the player)':' (worked out from minions seen; may be incomplete)'):'not known yet';
+  const rc=x=>{const r=BGBY[x.k+x.id];if(!r)return'';if(x.k==='m')return`${r[1]}: tier ${r[2]} ${r[3].includes(-1)?'all types':r[3].map(i=>TRIBE[i]).join('/')||'neutral'} minion ${r[4]}/${r[5]}. ${r[6]}`;
+    if(x.k==='h')return`${r[1]}: hero, power "${r[3]}": ${r[4]}`;if(x.k==='s')return`${r[1]}: tier ${r[2]} tavern spell, ${r[3]} gold. ${r[4]}`;if(x.k==='t')return`${r[1]}: trinket, ${r[2]} gold. ${r[3]}`;return`${r[1]}: ${KIND[x.k]}. ${r[2]}`};
+  const seen=B.recent.map(rc).filter(Boolean);
+  const an=B.anomaly&&BGBY['a'+B.anomaly]?`${BGBY['a'+B.anomaly][1]}: ${BGBY['a'+B.anomaly][2]}`:'none seen';
+  const ocr=[...E.lines].sort((a,b)=>a.y-b.y||a.x-b.x).slice(0,70).map(l=>l.s.replace(/\s+/g,' ')).join(' | ');
+  const pool=[1,2,3,4,5,6,7].map(t=>`T${t}: `+BGD.minions.filter(m=>!m[7]&&m[2]===t&&bgMinionOk(m)).map(m=>m[1]).join(', ')).join('\n');
+  return`GAME STATE (read off the screen by OCR, so it can be noisy or incomplete)
+Lobby tribes: ${lob}
+Gold: ${E.gold&&now()-E.gold.t<15000?`${E.gold.a}/${E.gold.b} (max ${E.gold.b}${E.gold.b<10?', so about turn '+(E.gold.b-2):''})`:'not read'}
+Anomaly: ${an}
+Cards recognised recently (newest first):
+${seen.length?'- '+seen.join('\n- '):'none yet'}
+${roundsContext()}
+Text on screen just now, top to bottom: ${ocr||'nothing read yet'}
+Minion pool for this lobby by tavern tier:
+${pool}`;
+}
+let snapChain=Promise.resolve();
+function snap(path){const p=snapChain.then(()=>snapOnce(path||helperDir+'/snap.jpg'));snapChain=p.catch(()=>{});return p}
+function snapOnce(path){
+  if(!helper||!R.found||!desk?.fs)return Promise.resolve(null);
+  return new Promise(res=>{
+    const t=setTimeout(()=>{snapWait=null;res(null)},4000);
+    snapWait=async m=>{if(m.path&&m.path!==path)return;clearTimeout(t);snapWait=null;if(!m.path){res(null);return}
+      try{const b64=await desk.fs.readFile(m.path,'base64');const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);res(new Blob([u],{type:'image/jpeg'}))}catch(e){res(null)}};
+    cmd('snap '+path);
+  });
+}
+function fmt(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+\s*/gm,'')}
+function renderCoach(){
+  const el=$('#c-chat');if(!coach.length){return}
+  el.innerHTML=coach.slice(-4).map(t=>`<div class="uq">${esc(t.q)}</div><div class="ua ${t.busy&&!t.got?'busy':''}">${fmt(t.a||'')}${t.note?`<br><span class="err">${esc(t.note)}</span>`:''}</div>${t.err?`<div class="err">${esc(t.err)}</div>`:''}`).join('');
+  const pb=el.closest('.pb');if(pb&&coach[coach.length-1].busy)pb.scrollTop=pb.scrollHeight;
+}
+function setBusy(b){$('#c-go').disabled=b;$('#c-stop').hidden=!b;document.querySelectorAll('#c-quick button').forEach(x=>x.disabled=b)}
+const ERRS={rate_limited:'Too many questions just now, or you’ve reached your Claude usage limit. Try again shortly.',not_granted:'Claude wasn’t allowed for this app, so the coach is off.',sampling_disabled:'Claude isn’t available on this account here.',session_expired:'Sign in to Claude again, then ask.',refused:'Claude wouldn’t answer that one. Try rewording it.',empty_completion:'No answer came back. Try a shorter question.',upstream_error:'The connection dropped. Ask again.',image_rejected:'The screenshot couldn’t be sent.'};
+async function ask(q,noImg){
+  q=String(q||'').trim();if(!q)return;
+  if(!sampleFn){toast('Ask the coach in the full tracker, from the shelf',false);return}
+  if(coachCtl)coachCtl.abort();if(T.ctl)T.ctl.abort();const ctl=coachCtl=new AbortController();
+  const turn={q,a:'',busy:true};coach.push(turn);if(coach.length>12)coach.shift();setBusy(true);
+  let img=null;const wantShot=!noImg&&canImg&&inApp&&$('#c-shot').checked;
+  if(wantShot){turn.a='Taking a screenshot…';renderCoach();img=await snap()}
+  turn.a=img||!wantShot?'Thinking…':'Thinking… (no screenshot: the game window wasn\u2019t found)';renderCoach();
+  const msgs=[{role:'user',content:RULES+'\n\n'+META+'\n\n'+gameContext()+(img?'\n\nA screenshot of the game screen is attached.':'\n\nNo screenshot this time.')}];
+  for(const t of coach.slice(0,-1).slice(-4))if(t.got&&!t.err){msgs.push({role:'user',content:t.q});msgs.push({role:'assistant',content:t.a})}
+  msgs.push({role:'user',content:'Question: '+q});
+  const opts={cache:false,signal:ctl.signal,modelTier:prefs.deep?'complex':'default',onText:({text})=>{turn.got=true;turn.a=text;renderCoach()}};
+  if(img)opts.images=[img];
+  try{const r=await sampleFn(msgs,opts);turn.a=r.text;turn.got=true;if(r.truncated)turn.note='Cut short.'}
+  catch(e){turn.a=e.text||'';turn.got=!!e.text;
+    if(e.code==='cancelled'){turn.note='Stopped.'}
+    else if(e.code==='images_unavailable'&&!noImg){canImg=false;$('#c-shotl').hidden=true;coach.pop();turn.busy=false;setBusy(false);return ask(q,true)}
+    else{turn.err=ERRS[e.code]||'That didn’t work ('+e.code+'). Ask again.';if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(e.code)){sampleFn=null;$('#c-note').textContent=turn.err}}}
+  finally{turn.busy=false;if(coachCtl===ctl){coachCtl=null;setBusy(false)}renderCoach()}
+}
+/* ---------- live tip: what to do right now, kept up to date without being asked ---------- */
+const TIP_GAP=8000,TIP_STALE=45000;
+const TIP_RULES=`You are a top-ranked Hearthstone Battlegrounds coach. A companion app beside the game shows your advice as a live "Do this now" line, in green, refreshed whenever the screen changes. Image 1 is the player's screen right now: Bob's shop is the top row of minions, the player's board the row below, the hand at the bottom; gold and tavern tier show near the player's hero and Bob; the leaderboard of all eight heroes runs down the left, with the next opponent marked.
+Reply with only this JSON object, keys in this order:
+{"tip":["the move now","why, or the step after"],"phase":"shop","hero":null,"health":null,"armor":null,"tier":null,"gold":null,"board":[],"opp":null,"next_opp":null,"choice":null,"last_combat":null}
+- tip: line 1 is the single best move now, imperative, under 12 words, naming minions ("Buy Spark Snapper, sell the 1/1", "Level to tier 3", "Freeze and end turn"). Line 2 under 16 words. Hero pick: which hero. Combat: what to look for next shop. A choice on screen: which to take.
+- phase: "shop", "combat", "hero_pick", "choice" or "other".
+- hero: the player's hero if you can tell. health, armor, tier, gold: numbers you can read, else null.
+- board: the player's minions left to right, with exact names from the minion pool, "?" for any you can't identify.
+- opp: in combat only, {"hero": the opponent's hero or null, "board": their minions left to right}. Else null.
+- next_opp: in the shop, the hero the leaderboard marks as the next opponent, if you can tell. Else null.
+- choice: when the screen offers minions to pick from (a Discover, or Murloc Holmes asking which minion the next opponent had last combat), {"options":[names],"pick":name}. For Murloc Holmes, go by the logged boards: the next opponent's board when the player last fought them is the best evidence. Else null.
+- last_combat: only when image 2, the end of the last combat, is attached: "won", "lost", "tie" or "unknown". Else null.
+Use exact names from the hero and minion lists. Steer by the meta and this lobby's tribes. British English. Don't invent card text.`;
+const REC_RULES=`The attached images are two frames from the start of a Hearthstone Battlegrounds combat, a second apart. The opponent's warband is the top row of minions with their hero above it; the player's warband is the bottom row with their hero below. Use whichever frame shows both warbands most fully.
+Reply with only this JSON: {"phase":"combat","opp":{"hero":null,"board":[]},"board":[],"health":null,"armor":null}
+- phase: "combat" if this is a combat, else "other".
+- opp.hero: the opponent's hero, from the hero list, or null if unsure. opp.board and board: minions left to right, exact names from the minion pool, "?" for any you can't identify. Golden minions use the plain name.
+- health and armor: the player's hero, if readable.`;
+function heroList(){return [...new Set(BGD.heroes.map(h=>h[1]))].join(', ')}
+function poolList(){return [1,2,3,4,5,6,7].map(t=>`T${t}: `+BGD.minions.filter(m=>!m[7]&&m[2]===t).map(m=>m[1]).join(', ')).join('\n')}
+const P={phase:'',lastTimer:0,combatAt:0,combatN:0,ring:[],ringT:null,newShop:false,choice:null,claudePick:null,recBusy:false};
+const num=v=>v===null||v===undefined||v===''||!Number.isFinite(+v)?null:+v;
+const arr=v=>Array.isArray(v)?v.map(x=>String(x==null?'':x).trim()).filter(Boolean).slice(0,7):[];
+function canon(n,kind){const k=loose(n);if(!k||n==='?')return n;const mp=kind==='h'?HERONAME:BGNAME;if(mp.has(k))return mp.get(k)[1];const m=match(IDXB,n);return m&&m.e.kind===kind?m.e.r[1]:n}
+function turnNow(){if(E.gold&&now()-E.gold.t<90000&&E.gold.b<10)return E.gold.b-2;const r=B.rounds[B.rounds.length-1];return r?r.turn+1:1}
+function roundsContext(){
+  const me=B.me||{},rs=(B.rounds||[]).slice(-8).reverse();
+  const res=r=>r.res==='W'?'won':r.res==='L'?'lost'+(r.dmg?' '+r.dmg:''):r.res==='T'?'tied':r.res==='W/T'?'won or tied':'result not known';
+  return`Your hero: ${me.hero||'not read'}${me.hp!=null?`, health ${me.hp}${me.ar?' + '+me.ar+' armour':''}`:''}
+Your board, last read ${me.at?Math.round((now()-me.at)/1000)+' s ago':'never'}: ${(me.board||[]).join(', ')||'not read'}
+Next opponent: ${B.next||'not known'}
+Rounds this game, newest first (opponent boards as read at the start of each combat):
+${rs.length?rs.map(r=>`- Turn ${r.turn} v ${r.opp||'unknown hero'}: ${res(r)}. Their board: ${(r.ob||[]).join(', ')||'not read'}`).join('\n'):'none logged yet'}`;
+}
+function jsonOf(t){t=String(t||'').trim();const f=/```(?:json)?\s*([\s\S]*?)```/.exec(t);if(f)t=f[1];const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw{code:'invalid_json',text:t};try{return JSON.parse(t.slice(a,b+1))}catch(e){throw{code:'invalid_json',text:t}}}
+async function askJSON(msgs,opts){
+  if(typeof sampleFn.json==='function'){try{return await sampleFn.json(msgs,opts)}catch(e){if(!e||e.code!=='capability_removed')throw e}}
+  const r=await sampleFn(msgs,opts);return jsonOf(r.text);
+}
+function partialTip(text){const m=/"tip"\s*:\s*\[\s*"((?:[^"\\]|\\.)*)(?:"\s*,\s*"((?:[^"\\]|\\.)*))?/.exec(text||'');if(!m)return null;
+  const d=x=>{try{return JSON.parse('"'+x.replace(/\\+$/,'')+'"')}catch(e){return x}};const o=[d(m[1])];if(m[2]!=null&&m[2]!=='')o.push(d(m[2]));return o.filter(Boolean)}
+// shop or combat, from the turn timer: it ticks in the shop and is gone in combat
+function phaseTick(s){
+  const t=now();let on=false;for(const x of s){const i=x.indexOf('@');if(i>0&&/^\d+$/.test(x.slice(0,i))&&isTimer(x.slice(i))){on=true;break}}
+  if(on){P.lastTimer=t;if(P.phase==='combat'){P.phase='shop';P.newShop=true;stopRing();logE('shop after combat '+P.combatN)}else P.phase='shop'}
+  else if(P.phase==='shop'&&t-P.lastTimer>1200&&R.front){P.phase='combat';P.combatAt=t;P.combatN++;P.ring=[];startRing();logE('combat '+P.combatN)}
+}
+function startRing(){stopRing();const cn=P.combatN;
+  const go=async()=>{if(P.phase!=='combat'||P.combatN!==cn)return;const b=await snap(helperDir+'/combat.jpg');
+    if(b&&P.phase==='combat'&&P.combatN===cn){P.ring.push(await shrink(b,1280));if(P.ring.length>5)P.ring.shift();if(P.ring.length===2)record(cn)}
+    if(P.phase==='combat'&&P.combatN===cn)P.ringT=setTimeout(go,1100)};
+  P.ringT=setTimeout(go,300)}
+function stopRing(){clearTimeout(P.ringT);P.ringT=null}
+async function record(cn){
+  if(!sampleFn||!canImg||P.recBusy||!prefs.track||!inApp)return;
+  P.recBusy=true;const imgs=P.ring.slice(0,2);
+  const msgs=[{role:'user',content:REC_RULES+'\n\nHeroes: '+heroList()+'\n\nMinion pool by tavern tier:\n'+poolList()}];
+  try{const j=await askJSON(msgs,{cache:false,images:imgs,modelTier:'default'});
+    if(j&&j.phase==='combat'&&j.opp){addRound(j.opp,arr(j.board).map(n=>canon(n,'m')),num(j.health),num(j.armor),cn);saveB();renderRounds();renderNow()}}
+  catch(e){logE('combat read: '+(e&&(e.code||e.message)))}
+  finally{P.recBusy=false}
+}
+function addRound(opp,myBoard,hp,ar,cn){
+  const t=now(),last=B.rounds[B.rounds.length-1];
+  const same=last&&((cn&&last.cn===cn&&t-last.at<90000)||t-last.at<20000);
+  const r=same?last:{n:B.rounds.length+1,at:t,cn:cn||0,turn:turnNow(),res:null};
+  const oh=opp&&opp.hero?canon(String(opp.hero),'h'):null;if(oh)r.opp=oh;
+  const ob=arr(opp&&opp.board).map(n=>canon(n,'m'));if(ob.length>=(r.ob?r.ob.length:0))r.ob=ob;
+  if(myBoard.length)r.mb=myBoard;
+  if(r.hp==null){const me=B.me||{};r.hp=hp!=null?hp:me.hp!=null?me.hp:null;r.ar=hp!=null?ar||0:me.ar||0}
+  if(!same)B.rounds.push(r);
+}
+function applyRead(j,o){
+  if(!j||typeof j!=='object')return;
+  const me=B.me||(B.me={}),hp=num(j.health),ar=num(j.armor),phase=String(j.phase||''),bd=arr(j.board).map(n=>canon(n,'m'));
+  if(phase==='shop'){const r=B.rounds[B.rounds.length-1];
+    if(r&&!r.res&&(o.newShop||t0(r)<150000)){const lc=String(j.last_combat||'');
+      const before=r.hp!=null?r.hp+(r.ar||0):me.hp!=null?me.hp+(me.ar||0):null,after=hp!=null?hp+(ar||0):null;
+      if(before!=null&&after!=null&&after<before){r.res='L';r.dmg=before-after}
+      else if(lc==='lost'){r.res='L'}else if(lc==='won'){r.res='W'}else if(lc==='tie'){r.res='T'}
+      else if(before!=null&&after!=null&&o.newShop){r.res='W/T'}}}
+  if(j.hero&&phase!=='hero_pick')me.hero=canon(String(j.hero),'h');
+  if(hp!=null){me.hp=hp;me.ar=ar||0}if(num(j.tier))me.tier=num(j.tier);
+  if(bd.length&&phase!=='hero_pick'){me.board=bd;me.at=now()}
+  if(phase==='shop'&&(j.next_opp||o.newShop))B.next=j.next_opp?canon(String(j.next_opp),'h'):null; // a new shop with no marked opponent clears the old one
+  if(phase==='combat'&&j.opp&&arr(j.opp.board).length&&prefs.track)addRound(j.opp,bd,hp,ar,P.phase==='combat'?P.combatN:0);
+  if(j.choice&&arr(j.choice.options).length&&j.choice.pick)P.claudePick={opts:arr(j.choice.options).map(n=>canon(n,'m')),pick:canon(String(j.choice.pick),'m'),at:now()};
+  saveB();renderRounds();
+}
+const t0=r=>now()-r.at;
+// a choice of minions on screen: Murloc Holmes shows two, a Discover three
+function choiceTick(bm,L){
+  const seen=new Set(),big=[];
+  for(const{l,e}of bm){if(e.kind!=='m'||l.h<.014||l.y<.12||l.y>.84||seen.has(e.r[0]))continue;seen.add(e.r[0]);big.push({l,r:e.r})}
+  if(big.length<2||big.length>4)return;
+  const ys=big.map(x=>x.l.y);if(Math.max(...ys)-Math.min(...ys)>.1)return;
+  const t=now(),ids=big.map(x=>x.r[0]).sort().join(',');
+  if(P.choice&&P.choice.ids===ids&&t-P.choice.at<30000){P.choice.seen=t;return}
+  const txt=L.map(l=>l.s.toLowerCase()).join(' ');
+  const holmes=/holmes|detective|guess|last combat/.test(txt)||loose((B.me&&B.me.hero)||'')===loose('Murloc Holmes')||big.length===2;
+  P.choice={ids,opts:big.map(x=>x.r),holmes,at:t,seen:t};P.choice.local=holmes?holmesPick(P.choice.opts):null;
+  logE('choice '+big.map(x=>x.r[1]).join(' / ')+(holmes?' (Holmes)':''));renderNow();
+  if(tipReady())setTimeout(()=>{if(P.choice&&P.choice.ids===ids)tip(true,'choice')},250);
+}
+function holmesPick(opts){
+  const rs=(B.rounds||[]).filter(r=>r.ob&&r.ob.length);
+  if(!rs.length)return{pick:null,why:'No opponent boards logged yet this game, so it’s a guess.'};
+  const nx=B.next?loose(B.next):'',had=(r,o)=>r.ob.some(n=>loose(n)===loose(o[1]));
+  const groups=nx?[rs.filter(r=>loose(r.opp||'')===nx),rs.filter(r=>loose(r.opp||'')!==nx)]:[rs];
+  for(let gi=0;gi<groups.length;gi++){const g=groups[gi].slice().reverse();if(!g.length)continue;
+    const hit=opts.map(o=>({o,r:g.find(r=>had(r,o))})).filter(x=>x.r).sort((a,b)=>b.r.at-a.r.at);
+    if(!hit.length)continue;const{o,r}=hit[0],nxt=nx&&gi===0;
+    return{pick:o,sure:nxt&&hit.length===1,why:(nxt?`${r.opp} had it when you fought them on turn ${r.turn}.`:`${r.opp||'An opponent'} had it on turn ${r.turn}.${nx?' Not seen on the next opponent’s board.':' Next opponent not known for sure.'}`)+(hit.length>1?' Both have been seen; this one more recently.':'')}}
+  const g=nx?rs.filter(r=>loose(r.opp||'')===nx):rs,tc={};
+  for(const r of(g.length?g:rs))for(const n of r.ob){const m=BGNAME.get(loose(n));if(m)for(const x of m[3])tc[x]=(tc[x]||0)+1}
+  const sc=o=>o[3].reduce((a,x)=>a+(tc[x]||0),0),best=opts.slice().sort((a,b)=>sc(b)-sc(a))[0];
+  return sc(best)>0?{pick:best,why:`Neither seen on a logged board; ${best[1]} fits the tribes they play.`}:{pick:null,why:'Neither seen on a logged board: a guess either way.'};
+}
+function renderRounds(){
+  const el=$('#g-body');if(!el||!B)return;const rs=B.rounds||[];
+  const c=k=>rs.filter(r=>r.res===k).length,w=c('W'),l=c('L'),tt=c('T');
+  $('#g-wl').textContent=rs.length?`${w}–${l}${tt?'–'+tt:''}`:'';
+  const H=store.get('cdt.hist',[]),hw=H.reduce((a,g)=>a+g.rounds.filter(r=>r.r==='W').length,0),hl=H.reduce((a,g)=>a+g.rounds.filter(r=>r.r==='L').length,0);
+  const hist=H.length?`<p class="note">Earlier games: ${H.length}, rounds ${hw}–${hl}.</p>`:'';
+  const nxt=B.next?`<p class="sub">Next opponent: <b>${esc(B.next)}</b></p>`:'';
+  if(!rs.length){el.innerHTML=nxt+`<p class="empty">${inApp?'Each combat is logged here: the hero you fought, their minions and whether you won. Murloc Holmes answers come from this.':'Rounds are logged in the installed app, which reads the game.'}</p>`+hist;return}
+  const resTxt=r=>r.res==='W'?'Won':r.res==='L'?'Lost'+(r.dmg?' −'+r.dmg:''):r.res==='T'?'Tied':r.res==='W/T'?'Won or tied':'…';
+  const nx=B.next?loose(B.next):'',opp={};
+  for(const r of rs){const k=r.opp||'Unknown hero',o=opp[k]||(opp[k]={n:k,w:0,l:0,t:0});if(r.res==='W')o.w++;else if(r.res==='L')o.l++;else if(r.res==='T')o.t++}
+  el.innerHTML=nxt+rs.slice().reverse().map((r,i)=>`<div class="rd ${i===0?'last':''} ${nx&&loose(r.opp||'')===nx?'nx':''}"><span class="tn">T${r.turn}</span><b>${esc(r.opp||'Unknown hero')}</b><span class="rr ${r.res==='W'?'w':r.res==='L'?'l':''}">${esc(resTxt(r))}</span><span class="bd">${esc((r.ob||[]).join(', ')||'Board not read')}</span></div>`).join('')
+    +`<p class="sub">Against each hero</p>`+Object.values(opp).map(o=>`<div class="vsh"><b>${esc(o.n)}</b><span>${o.w}–${o.l}${o.t?'–'+o.t:''}</span></div>`).join('')+hist;
+}
+function roundsCSV(){return['turn,opponent,result,damage,their board,your board'].concat((B.rounds||[]).map(r=>[r.turn,r.opp||'',r.res||'',r.dmg||'',(r.ob||[]).join('; '),(r.mb||[]).join('; ')].map(x=>`"${String(x).replace(/"/g,'""')}"`).join(','))).join('\n')}
+const T={text:'',at:0,live:'',busy:false,ctl:null,sig:null,cur:null,stableAt:0,lastTry:0,off:'',err:'',pause:0,tick:{}};
+function readGold(L){
+  for(const l of L){if(l.x<.5||l.y<.55)continue;const m=/^(\d{1,2})\s*\/\s*(\d{1,2})$/.exec(l.s.trim());if(!m)continue;
+    const a=+m[1],b=+m[2];if(b<3||b>10||a>b+15)continue;
+    if(E.gold&&E.gold.b!==b&&now()-E.gold.t<60000)logE('gold max '+b);E.gold={a,b,t:now()};return}
+}
+// what's on screen as a set of words, with numbers tagged by where they sit (stats, gold), so a new shop reads as a change
+function tokens(L){const o=new Set();for(const l of L){const raw=l.s.toLowerCase().trim(),c='@'+Math.round(l.x*8)+','+Math.round(l.y*6);
+    const tm=/^(?:(\d{1,2}):)?(\d{1,2})s?$/.exec(raw);if(tm){o.add(((+tm[1]||0)*60+ +tm[2])+c);continue}
+    const t=raw.replace(/[^a-z0-9/ ]+/g,'').trim();if(t)o.add(/^[0-9/ ]+$/.test(t)?t+c:t)}return o}
+// the turn timer counts down in one spot: once a spot has ticked down a few times, ignore it
+// a spot counts as the timer once its number has gone down by one, about a second apart, three times running
+function timerSpots(s){const t=now();for(const x of s){const m=/^(\d+)(@.+)$/.exec(x);if(!m)continue;const v=+m[1],k=m[2],c=T.tick[k]||(T.tick[k]={n:0,v,t:0,ok:false});
+    if(v===c.v-1&&t-c.t>650){c.n++;c.t=t;if(c.n>=3)c.ok=true}else if(v>c.v&&!c.ok){c.n=0}else if(v<c.v-1&&!c.ok){c.n=0}c.v=v}}
+const isTimer=k=>!!(T.tick[k]&&T.tick[k].ok);
+function bare(s){if(!s)return s;const o=new Set();for(const x of s){const i=x.indexOf('@');if(i>0&&isTimer(x.slice(i))&&/^\d+$/.test(x.slice(0,i)))continue;o.add(x)}return o}
+function jacc(a,b){if(!a||!b)return 0;a=bare(a);b=bare(b);if(!a.size&&!b.size)return 1;let n=0;for(const x of a)if(b.has(x))n++;return n/(a.size+b.size-n)}
+function sceneTick(L){const s=tokens(L);timerSpots(s);phaseTick(s);if(!T.cur||jacc(s,T.cur)<.8)T.stableAt=now();T.cur=s;tipTick()}
+function tipReady(){return prefs.tips&&!!sampleFn&&inApp&&mode==='bg'&&!!helper&&R.found&&R.front&&prefs.read&&R.frames>0}
+function tipTick(){
+  if(!tipReady()||T.busy||coachCtl||T.off)return;
+  const t=now();if(t<T.pause||t-T.lastTry<(P.newShop?3000:TIP_GAP)||t-T.stableAt<1200||!T.cur||T.cur.size<2)return;
+  const drift=1-jacc(T.cur,T.sig);
+  if(P.newShop||!T.sig||drift>.45||(drift>.12&&t-T.at>25000)||(E.gold&&T.gold&&E.gold.b!==T.gold))tip(false);
+}
+function tipLines(t){return String(t||'').replace(/\*\*/g,'').split('\n').map(x=>x.replace(/^\s*(?:[-*•#>]+|\d+[.)])\s*/,'').replace(/^(line \d:|move:|why:)\s*/i,'').trim()).filter(Boolean).slice(0,2).map(x=>x.length>160?x.slice(0,157)+'…':x)}
+async function shrink(blob,W){
+  try{const im=await createImageBitmap(blob);if(im.width<=W)return blob;const c=document.createElement('canvas');c.width=W;c.height=Math.round(im.height*W/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',.82))}catch(e){return blob}
+}
+async function tip(force,why){
+  if(!sampleFn){toast('Live tips need the Claude app',false);return}
+  if(force){T.off='';T.pause=0;if(coachCtl){toast('Answering your question first',false);return}}
+  if(T.busy){if(!force)return;if(T.ctl)T.ctl.abort()}
+  const ctl=T.ctl=new AbortController();T.busy=true;T.lastTry=now();T.live=null;T.err='';const sig=T.cur,gold=E.gold&&E.gold.b,newShop=P.newShop;P.newShop=false;renderNow();
+  const imgs=[];if(canImg&&helper&&R.found){const b=await snap();if(b)imgs.push(await shrink(b,1280))}
+  const end=newShop&&imgs.length&&P.ring.length>2?P.ring[P.ring.length-2]:null;if(end)imgs.push(end);
+  if(ctl.signal.aborted){if(T.ctl===ctl){T.busy=false;T.ctl=null}renderNow();return}
+  const prev=T.text&&now()-T.at<120000?`\n\nYour last tip, ${Math.round((now()-T.at)/1000)} s ago, was: ${T.text.replace(/\n/g,' / ')}. Keep to the same plan unless the screen shows a reason to change it.`:'';
+  const ch=P.choice&&now()-P.choice.seen<6000?P.choice:null;
+  const chNote=ch?`\n\nThe reader sees a choice on screen between: ${ch.opts.map(o=>o[1]).join(', ')}${ch.holmes?' (Murloc Holmes: which one did the next opponent have last combat?)':''}.${ch.local?' From the logged boards: '+(ch.local.pick?ch.local.pick[1]+'. ':'')+ch.local.why:''}`:'';
+  const note=imgs.length?`\n\nImage 1 is the screen now.${end?' Image 2 is the end of the last combat.':''}`:'\n\nNo screenshot this time: go by the text read off the screen.';
+  const msgs=[{role:'user',content:TIP_RULES+'\n\n'+META+'\n\nHeroes: '+heroList()+'\n\n'+gameContext()+prev+chNote+note+'\n\nWhat should I do right now?'}];
+  const opts={cache:false,signal:ctl.signal,modelTier:prefs.tipFast?'quick':'default',onText:({text})=>{if(T.ctl!==ctl)return;const p=partialTip(text);if(p&&p.length){T.live=p;renderNow()}}};
+  if(imgs.length)opts.images=imgs;
+  try{const j=await askJSON(msgs,opts);applyRead(j,{newShop});
+    const ls=(Array.isArray(j&&j.tip)?j.tip.map(String):tipLines(j&&j.tip)).map(x=>x.trim()).filter(Boolean).slice(0,2);
+    if(ls.length){T.text=ls.join('\n');T.at=now();T.sig=sig;T.gold=gold}}
+  catch(e){const code=e&&e.code;
+    if(code==='cancelled'){}
+    else if(code==='invalid_json'&&e.text&&!/^\s*[{[]/.test(e.text)){const ls=tipLines(e.text);if(ls.length){T.text=ls.join('\n');T.at=now();T.sig=sig;T.gold=gold}}
+    else if(code==='images_unavailable'){canImg=false;$('#c-shotl').hidden=true}
+    else if(code==='rate_limited'){T.pause=now()+90000;T.err='Claude says slow down, or your usage limit is reached. Trying again in a minute and a half.'}
+    else if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','session_expired'].includes(code)){T.off=ERRS[code]||'Live tips are off.'}
+    else{T.pause=now()+20000;T.err=ERRS[code]||'No tip that time'+(code?' ('+code+')':'')+'.'}
+  }
+  finally{if(T.ctl===ctl){T.busy=false;T.ctl=null;T.live=null}renderNow()}
+}
+function ageTxt(ms){const s=Math.round(ms/1000);return s<5?'just now':s<60?s+' s ago':Math.round(s/60)+' min ago'}
+function renderNow(){
+  const box=$('#now'),el=$('#now-t'),age=$('#now-age');if(!box)return;
+  const show=lines=>lines.map((x,i)=>`<span class="l${i?2:1}">${esc(x)}</span>`).join('');
+  let st='',old=false;
+  if(!inApp)st='Live tips run in the installed app, beside the game.';
+  else if(!sampleFn)st='Live tips need Claude, which isn’t available in this view.';
+  else if(T.off)st=T.off+' Tap ↻ to try again.';
+  else if(!prefs.tips)st='Live tips are off. Tap ↻ for one now, or turn them on in the menu under Game.';
+  else if(!helper||R.sr===false)st='Waiting for the screen reader.';
+  else if(!R.found)st='Waiting for the GeForce NOW window.';
+  else if(!R.front)old=true;
+  else if(!prefs.read)st='Screen reading is off (⌥⇧R), so tips are paused.';
+  else if(!R.frames)st='Starting to read the screen…';
+  const ch=P.choice&&now()-P.choice.seen<5000?P.choice:null,cp=P.claudePick&&now()-P.claudePick.at<25000?P.claudePick:null;
+  let pk='';
+  if(ch){const lp=ch.local,name=(lp&&lp.pick&&lp.pick[1])||(cp&&cp.pick)||'';
+    const differ=cp&&lp&&lp.pick&&loose(cp.pick)!==loose(lp.pick[1]);
+    pk=`<div class="pick"><small>${ch.holmes?'Murloc Holmes':'Pick'}</small><b>${name?'Pick '+esc(name):'Working it out…'}</b>${lp?`<small>${esc(lp.why)}</small>`:''}${differ?`<small>Claude reads the screen as ${esc(cp.pick)}.</small>`:''}</div>`}
+  $('#now-pick').innerHTML=pk;
+  const live=T.busy&&T.live&&T.live.length?T.live:null;
+  if(live&&live.length)el.innerHTML=show(live);
+  else if(T.text)el.innerHTML=show(T.text.split('\n'))+(st?`<span class="l2 st">${esc(st)}</span>`:'');
+  else el.innerHTML=`<span class="st">${esc(st||(T.busy?'Looking at your screen…':'Reading the shop. First tip in a moment.'))}</span>`;
+  if(T.err&&!T.busy)el.insertAdjacentHTML('beforeend',`<span class="l2 err">${esc(T.err)}</span>`);
+  box.classList.toggle('busy',T.busy);
+  box.classList.toggle('old',!T.busy&&!!T.text&&(old||!!st||now()-T.at>TIP_STALE));
+  age.textContent=T.text?(R.found&&!R.front?'game covered · ':'')+ageTxt(now()-T.at):'';
+}
+async function initCoach(){
+  const note=$('#c-note');
+  if(!window.claude||typeof window.claude.use!=='function'){note.textContent='The coach answers in the full tracker; this copy is the tier list.';$('#c-shotl').hidden=true;return}
+  try{sampleFn=await window.claude.use('sample')}catch(e){sampleFn=null}
+  if(!sampleFn){note.textContent='The coach isn’t available in this view.';$('#c-shotl').hidden=true;renderNow();return}
+  const lim=await sampleFn.limits().catch(()=>null);canImg=!!(lim&&lim.images);
+  $('#c-shotl').hidden=!canImg||!inApp;
+  note.textContent='Answers use your Claude usage. Meta from HS Pulse, November 2026.'+(inApp?' ⌥⇧B asks what to do this turn, ⌥⇧N refreshes the live tip.':'');
+  renderNow();
+}
+function bindCoach(){
+  $('#c-quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)ask(QUICK[b.dataset.q])});
+  $('#c-form').addEventListener('submit',e=>{e.preventDefault();const q=$('#c-q').value;$('#c-q').value='';ask(q)});
+  $('#c-stop').addEventListener('click',()=>{if(coachCtl)coachCtl.abort()});
+  $('#now-go').addEventListener('click',()=>tip(true));
+  $('#r-live').addEventListener('click',e=>{if(e.target.closest('[data-act="fix-sr"]'))fixSR()});
+  $('#c-clear').addEventListener('click',()=>{if(coachCtl)coachCtl.abort();coach=[];$('#c-chat').innerHTML='<p class="empty">Cleared. Ask away.</p>'});
+}
+
+/* ---------- start ---------- */
+function drawIcon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  x.fillStyle='#22170f';x.beginPath();x.roundRect(8,8,240,240,56);x.fill();
+  const g=x.createLinearGradient(0,40,0,220);g.addColorStop(0,'#9bd0ff');g.addColorStop(.5,'#2f7ef0');g.addColorStop(1,'#1747a8');
+  const gem=()=>{x.beginPath();x.moveTo(128,38);x.lineTo(214,112);x.lineTo(182,214);x.lineTo(74,214);x.lineTo(42,112);x.closePath()};
+  gem();x.fillStyle=g;x.fill();x.lineWidth=9;x.strokeStyle='#e6b955';x.stroke();
+  x.fillStyle='rgba(255,255,255,.28)';x.beginPath();x.moveTo(128,38);x.lineTo(214,112);x.lineTo(128,100);x.lineTo(42,112);x.closePath();x.fill();
+  return c.toDataURL('image/png')}
+async function initDesktop(){
+  if(!window.claude||typeof window.claude.use!=='function'){webMode('none');return}
+  try{desk=await window.claude.use('desktop')}catch(e){desk=null}
+  if(!desk||!desk.window){webMode(desk&&desk.install?await desk.install.state().catch(()=>'unavailable'):'none');return}
+  inApp=true;desk.app.dock.setIcon(drawIcon()).catch(()=>{});
+  let ov='unavailable';try{ov=await desk.permissions.state('overlay')}catch(e){}
+  let applied={};try{applied=(await desk.window.getOptions()).applied||{}}catch(e){}
+  const isF=applied.frame===false&&applied.alwaysOnTop===true,isTop=applied.frame!==false&&applied.alwaysOnTop===true;
+  const want=prefs.float&&ov==='granted',wantTop=!want&&prefs.onTop&&ov==='granted';
+  if(want!==isF||(!want&&wantTop!==isTop)){let n=0;try{n=+(sessionStorage.getItem('cdt.n')||0);sessionStorage.setItem('cdt.n',n+1)}catch(e){}
+    if(n<2){try{const r=await desk.window.setOptions(want?FLOAT:wantTop?DOCK:PLAIN);if(r.reloading)return}catch(e){}}}
+  else{try{sessionStorage.removeItem('cdt.n')}catch(e){}}
+  floating=isF;document.body.classList.toggle('float',floating);document.documentElement.classList.toggle('float',floating);
+  if(floating){
+    desk.window.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true}).catch(()=>{});
+    if(!prefs.attach&&prefs.manual)desk.window.setBounds(prefs.manual).catch(()=>{});
+    setIgnore(true);applyLayout();updateVis();bootReader(false);
+  }else{document.body.classList.add('web','appwin');$('#install').hidden=true;
+    // a new published version needs the permissions again: offer setup rather than run without them
+    let fa='prompt';try{fa=await desk.permissions.state('full-access')}catch(e){}
+    if(!prefs.setupDone||fa!=='granted'||(prefs.onTop&&ov==='prompt')){$('#setup').hidden=false;renderSetup()}else bootReader(false)}
+  keysInit(0);
+  renderAll();
+}
+function webMode(inst){
+  document.body.classList.add('web');
+  const t=$('#inst-t'),b=$('#inst-b');
+  if(inst==='available'){t.textContent='Install it as an app from here. Installed, it floats over GeForce NOW, follows the game window and reads cards off the screen.';b.innerHTML='<button class="btn pri" data-install>Install as app</button>'}
+  else if(inst==='installed'){t.textContent='It’s installed on this Mac. Open Cloud Deck Tracker from the Claude desktop app to float it over the game.'}
+  renderAll();
+}
+async function init(){
+  document.body.dataset.mode=mode;
+  try{
+    const [cj,bj]=await Promise.all([BG_ONLY?null:fetch('cards.json').then(r=>r.json()),fetch('bg.json').then(r=>r.json())]);
+    if(cj){HEROCLS=cj.heroes;for(const r of cj.cards){BY.set(r[0],r);if(r[9])SEARCH.push({r,l:r[1].toLowerCase().replace(/[’']/g,"'")})}
+      IDXC=mkIndex(SEARCH.map(x=>({n:x.r[1],dbf:x.r[0],cls:x.r[3]})).concat([{n:'The Coin',coin:true}]))}
+    BGD=bj;const be=[];
+    for(const[k,arr]of[['m',bj.minions],['s',bj.spells],['t',bj.trinkets],['a',bj.anomalies],['q',bj.quests],['h',bj.heroes]])for(const r of arr){BGBY[k+r[0]]=r;be.push({n:r[1],kind:k,r})}
+    IDXB=mkIndex(be);for(const e of IDXB.list)e.only=!IDXC||!IDXC.ex.has(e.k);
+  }catch(e){document.body.classList.add('web');$('#ptxt').textContent='Couldn’t load the card list.';return}
+  if(!BG_ONLY){S=store.get('cdt.state',null);if(!S||!S.game||!S.deck)S=sampleState()}
+  B=store.get('cdt.bg',null);B=B&&B.seenTr?Object.assign(bgBlank(),B):bgBlank();
+  for(const m of BGD.minions)BGNAME.set(loose(m[1]),m);for(const h of BGD.heroes)HERONAME.set(loose(h[1]),h);
+  bindEvents();bindCoach();renderAll();applyLayout();
+  initDesktop().then(initCoach);
+  setInterval(()=>{tipTick();renderNow()},1000);
+  setInterval(()=>{if(E.chips.length)renderChips();if(floating&&helper&&now()-R.lastWin>5000&&R.found){R.found=false;updateVis();renderPill()}},3000);
+}
+init();
+}
+</script>
+<script>addEventListener('keydown',function(e){if(e.key==='Escape'&&!document.querySelector('dialog[open]'))parent.postMessage('shelf:close','*')});</script>
+</body>
+</html>

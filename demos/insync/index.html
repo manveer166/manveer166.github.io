@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>InSync</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Newsreader:ital,opsz,wght@1,6..72,500&family=Courier+Prime:wght@700&family=Pacifico&display=swap">
+<style>
+:root{--st:max(env(safe-area-inset-top),var(--sat,0px));--sb:max(env(safe-area-inset-bottom),var(--sab,0px));color-scheme:dark;--ink:#fff8f1;--blush:#f5a3a6;--night:#14110f;--glass:rgba(20,17,15,.42);--spring:cubic-bezier(.3,1.6,.45,1)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.35 Nunito,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+button{all:unset;box-sizing:border-box;cursor:pointer}
+button:focus-visible{outline:2px solid var(--blush);outline-offset:2px}
+#app{position:fixed;inset:0;overflow:hidden;background:#000}
+#stage{position:absolute;inset:0;overflow:hidden}
+#stage canvas.layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#items{position:absolute;inset:0}
+.item{position:absolute;left:0;top:0;transform-origin:50% 50%;cursor:grab;touch-action:none;will-change:transform}
+.item canvas{display:block;pointer-events:none}
+.item.pop{animation:pop .5s var(--spring)}
+@keyframes pop{0%{opacity:0;scale:.2}100%{opacity:1;scale:1}}
+.item.doomed canvas{filter:drop-shadow(0 0 10px rgba(255,80,80,.9)) saturate(.6)}
+.guide{position:absolute;background:rgba(255,248,241,.75);pointer-events:none;opacity:0;transition:opacity .12s}
+.guide.v{top:0;bottom:0;width:1px;left:50%}.guide.h{left:0;right:0;height:1px;top:50%}
+.guide.on{opacity:1}
+/* chrome */
+.chrome{position:absolute;inset:0;pointer-events:none;transition:opacity .2s}
+.chrome>*{pointer-events:auto}
+.hide-chrome .chrome,.texting .chrome{opacity:0}.texting .chrome>*{pointer-events:none}
+.hide-chrome .chrome{opacity:0}.hide-chrome .chrome>*{pointer-events:none}
+.top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:max(14px,var(--st)) 14px 0}
+.brand{font:900 20px/1 Nunito,sans-serif;letter-spacing:-.01em;text-shadow:0 1px 8px rgba(0,0,0,.4);display:flex;align-items:center;gap:6px}
+.brand i{color:var(--blush);font-style:normal}
+.inbox{display:none;align-items:center;gap:7px;padding:7px 12px 7px 8px;border-radius:999px;background:var(--blush);color:#2a1013;font-weight:800;font-size:13px;box-shadow:0 6px 20px rgba(245,163,166,.45);animation:nudge 2.4s ease-in-out infinite}
+.inbox.on{display:flex}
+.inbox b{width:22px;height:22px;border-radius:50%;background:#2a1013;color:var(--blush);display:grid;place-items:center;font-size:12px}
+@keyframes nudge{0%,100%{transform:none}8%{transform:rotate(-5deg) scale(1.05)}16%{transform:rotate(4deg)}24%{transform:none}}
+.rail{position:absolute;right:12px;top:calc(max(14px,var(--st)) + 46px);display:flex;flex-direction:column;gap:10px;transition:transform .35s var(--spring),opacity .2s}
+.rbtn{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 2px 12px rgba(0,0,0,.25);transition:transform .4s var(--spring),background-color .2s,opacity .2s}
+.rbtn:active{transform:scale(.84);transition-duration:.08s}
+.rbtn svg{width:24px;height:24px}
+.rbtn.aa{font:900 19px/1 Nunito,sans-serif}
+.rbtn[disabled]{opacity:.35;pointer-events:none}
+.tip{position:absolute;right:66px;white-space:nowrap;background:var(--glass);backdrop-filter:blur(10px);padding:6px 10px;border-radius:10px;font-size:12.5px;font-weight:800;opacity:0;transform:translateX(6px);transition:.25s;pointer-events:none}
+.bottom{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:0 14px max(16px,var(--sb))}
+.pill{display:flex;align-items:center;gap:8px;height:48px;padding:0 18px;border-radius:999px;font-weight:800;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:transform .4s var(--spring)}
+.pill:active{transform:scale(.92);transition-duration:.08s}
+.pill svg{width:20px;height:20px}
+.send{margin-left:auto;background:var(--blush);color:#2a1013;box-shadow:0 8px 24px rgba(245,163,166,.4);padding:0 8px 0 18px}
+.send .av{width:34px;height:34px;border-radius:50%;background:#2a1013;color:var(--blush);display:grid;place-items:center}
+.send .av svg{width:18px;height:18px}
+/* drawing tools */
+.drawui{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .2s}
+.drawing .drawui{opacity:1}
+.drawing .drawui>*{pointer-events:auto}
+.drawing .rail,.drawing .bottom{opacity:0;pointer-events:none;transform:translateX(30px)}
+.drawing .bottom{transform:translateY(30px)}
+.dtop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:max(14px,var(--st)) 14px 0}
+.dtop .done{margin-left:auto;height:40px;padding:0 18px;border-radius:999px;background:var(--ink);color:#14110f;font-weight:900;display:flex;align-items:center}
+.hue{position:absolute;right:16px;top:calc(max(14px,var(--st)) + 60px);width:14px;height:min(300px,44vh);border-radius:999px;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 4px 16px rgba(0,0,0,.35);touch-action:none;cursor:pointer;
+  background:linear-gradient(#fff 0 5%,hsl(0 92% 60%) 8%,hsl(30 95% 58%),hsl(55 95% 58%),hsl(110 70% 52%),hsl(175 75% 48%),hsl(210 90% 60%),hsl(265 85% 66%),hsl(310 85% 65%),hsl(350 90% 62%) 92%,#111 95% 100%)}
+.hue::before{content:"";position:absolute;inset:-12px -16px}
+.knob{position:absolute;left:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none;transition:width .2s var(--spring),height .2s var(--spring),margin .2s var(--spring)}
+.hue.active .knob{width:34px;height:34px;margin:-17px 0 0 -17px}
+.bubble{position:absolute;right:54px;width:56px;height:56px;margin-top:-28px;border-radius:50% 50% 8px 50%;transform:rotate(45deg) scale(.3);opacity:0;transition:transform .25s var(--spring),opacity .15s;box-shadow:0 4px 18px rgba(0,0,0,.35);border:3px solid #fff;pointer-events:none}
+.hue.active+.bubble{transform:rotate(45deg) scale(1);opacity:1}
+.sizer{position:absolute;left:10px;top:calc(max(14px,var(--st)) + 70px);width:34px;height:min(240px,36vh);touch-action:none;cursor:ns-resize}
+.sizer svg{width:100%;height:100%;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+.sknob{position:absolute;left:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none}
+.sizeprev{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%) scale(.5);opacity:0;transition:opacity .15s,transform .2s var(--spring);pointer-events:none;box-shadow:0 0 0 2px rgba(255,255,255,.7),0 4px 20px rgba(0,0,0,.4)}
+.sizeprev.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.brushes{position:absolute;left:50%;bottom:max(18px,var(--sb));transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:999px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.brush{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transition:transform .35s var(--spring),background-color .2s}
+.brush svg{width:26px;height:26px}
+.brush[aria-pressed=true]{background:rgba(255,248,241,.95);color:#14110f;transform:translateY(-4px) scale(1.06)}
+.bname{position:absolute;left:50%;bottom:calc(max(18px,var(--sb)) + 66px);transform:translateX(-50%);font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 1px 8px rgba(0,0,0,.6);opacity:0;transition:opacity .2s}
+.bname.on{opacity:1}
+/* text editor */
+.texted{position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(2px);display:none;flex-direction:column;z-index:20}
+.texted.on{display:flex;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.ttop{display:flex;align-items:center;gap:8px;padding:max(14px,var(--st)) 14px 0}
+.ttop .done{margin-left:auto;height:40px;padding:0 18px;border-radius:999px;background:var(--ink);color:#14110f;font-weight:900;display:flex;align-items:center}
+.style{height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.16);font-weight:900;font-size:13px;display:flex;align-items:center;transition:transform .35s var(--spring)}
+.style:active{transform:scale(.9)}
+.tbox{flex:1;display:grid;place-items:center;padding:20px}
+#tinput{width:100%;max-width:340px;background:transparent;border:0;outline:0;resize:none;text-align:center;color:#fff;font:800 30px/1.2 Nunito,sans-serif;caret-color:var(--blush);overflow:hidden;user-select:text;-webkit-user-select:text;padding:6px 10px;border-radius:10px}
+.swrow{display:flex;gap:10px;padding:10px 14px max(16px,var(--sb));overflow-x:auto;scrollbar-width:none}
+.sw{flex:none;width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.9);transition:transform .3s var(--spring)}
+.sw[aria-pressed=true]{transform:scale(1.25);box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(0,0,0,.4)}
+/* sheets */
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:62%;background:rgba(28,23,21,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:26px 26px 0 0;transform:translateY(105%);transition:transform .45s var(--spring);z-index:15;display:flex;flex-direction:column;padding-bottom:max(10px,var(--sb))}
+.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:9px;background:rgba(255,255,255,.3);margin:10px auto 6px}
+.tabs{display:flex;gap:6px;padding:4px 14px 10px}
+.tab{height:34px;padding:0 14px;border-radius:999px;font-weight:800;font-size:14px;display:flex;align-items:center;color:rgba(255,248,241,.7)}
+.tab[aria-selected=true]{background:rgba(255,248,241,.14);color:#fff}
+.grid{overflow-y:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 12px 12px}
+.grid.emoji{grid-template-columns:repeat(6,1fr)}
+.st{aspect-ratio:1;border-radius:18px;display:grid;place-items:center;transition:transform .35s var(--spring),background-color .2s}
+.st:hover{background:rgba(255,255,255,.06)}
+.st:active{transform:scale(.85)}
+.st canvas{width:86%;height:86%}
+.st.e{font-size:34px;line-height:1}
+.bgrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 14px 14px;overflow-y:auto}
+.bgopt{aspect-ratio:9/16;border-radius:16px;background:#222 center/cover;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);transition:transform .35s var(--spring)}
+.bgopt:active{transform:scale(.92)}
+.bgbig{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 12px}
+.bgbig button{height:64px;border-radius:18px;background:rgba(255,248,241,.1);display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800}
+.bgbig svg{width:22px;height:22px}
+.sheet p.hint{margin:0 18px 10px;color:rgba(255,248,241,.6);font-size:13px}
+.scrim{position:absolute;inset:0;z-index:14;background:rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+/* bin */
+.bin{position:absolute;left:50%;bottom:max(30px,var(--sb));width:56px;height:56px;margin-left:-28px;border-radius:50%;display:grid;place-items:center;background:rgba(20,17,15,.55);backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,.8);transform:scale(0);transition:transform .3s var(--spring),background-color .2s;pointer-events:none;z-index:5}
+.bin svg{width:24px;height:24px}
+.bin.on{transform:scale(1)}.bin.hot{transform:scale(1.3);background:#e5484d}
+/* fx layer, toast */
+#fx{position:absolute;inset:0;pointer-events:none;z-index:30}
+.toast{position:absolute;left:50%;top:calc(max(14px,var(--st)) + 54px);transform:translate(-50%,-14px);opacity:0;padding:10px 16px;border-radius:16px;background:rgba(255,248,241,.95);color:#14110f;font-weight:800;font-size:14px;transition:opacity .2s,transform .4s var(--spring);z-index:40;pointer-events:none;width:max-content;max-width:calc(100% - 128px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* their phone */
+.phone{position:absolute;inset:0;z-index:50;background:#000;display:none}
+.phone.on{display:block;animation:fade .25s}
+.phone canvas{position:absolute;inset:0;width:100%;height:100%}
+.lock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;transition:transform .55s cubic-bezier(.5,0,.2,1),opacity .4s;touch-action:none}
+.lock.gone{transform:translateY(-40%);opacity:0;pointer-events:none}
+.lock .clock{margin-top:calc(max(14px,var(--st)) + 60px);font:300 76px/1 system-ui,sans-serif;letter-spacing:-.03em;text-shadow:0 2px 20px rgba(0,0,0,.35)}
+.lock .date{margin-top:6px;font-weight:700;font-size:16px;text-shadow:0 1px 10px rgba(0,0,0,.5)}
+.notif{margin-top:28px;width:min(88%,340px);display:flex;gap:12px;align-items:center;padding:14px;border-radius:22px;background:rgba(255,248,241,.2);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 10px 30px rgba(0,0,0,.25);animation:drop .7s var(--spring) .3s both}
+@keyframes drop{from{transform:translateY(-30px) scale(.9);opacity:0}}
+.notif .ic{width:40px;height:40px;border-radius:12px;background:#14110f;display:grid;place-items:center;color:var(--blush);font-size:20px;flex:none}
+.notif b{display:block;font-size:15px}.notif span{font-size:13.5px;opacity:.85}
+.swipe{margin-top:auto;margin-bottom:max(34px,var(--sb));display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;font-size:14px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.swipe svg{width:26px;height:26px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.home{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .4s .15s}
+.home.on{opacity:1;pointer-events:auto}
+.hbar{display:flex;justify-content:space-between;padding:max(10px,var(--st)) 22px 0;font-weight:800;font-size:13px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.dock{margin-top:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:0 26px 14px}
+.dock i{aspect-ratio:1;border-radius:28%;background:rgba(255,248,241,.16);backdrop-filter:blur(10px)}
+.hacts{display:flex;gap:10px;justify-content:center;padding:0 16px max(18px,var(--sb));opacity:0;transform:translateY(20px);transition:.4s var(--spring)}
+.hacts.on{opacity:1;transform:none}
+.hacts .pill.send{margin:0}
+.me{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:900 16px/1 Nunito,sans-serif;color:#14110f;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 2px 10px rgba(0,0,0,.3);position:relative;transition:transform .4s var(--spring)}
+.me:active{transform:scale(.88)}
+.me .dot{position:absolute;right:-3px;top:-3px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ff5d73;color:#fff;font-size:11px;display:none;place-items:center;box-shadow:0 0 0 2px #14110f}
+.me .dot.on{display:grid}
+.av{flex:none;border-radius:50%;display:grid;place-items:center;font:900 16px/1 Nunito,sans-serif;color:#14110f}
+.panel{position:absolute;inset:0;z-index:25;background:#14110f;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .5s var(--spring);overflow:hidden}
+.panel.on{transform:none}
+.ph{display:flex;align-items:center;gap:10px;padding:max(14px,var(--st)) 16px 8px}
+.ph h2{margin:0;font:900 26px/1.1 Nunito,sans-serif;flex:1}
+.x{width:40px;height:40px;border-radius:50%;background:rgba(255,248,241,.1);display:grid;place-items:center;font-size:18px;font-weight:900}
+.pbody{flex:1;overflow-y:auto;padding:4px 16px max(24px,var(--sb))}
+.search{display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;border-radius:16px;background:rgba(255,248,241,.09);margin:4px 0 14px}
+.search input{flex:1;height:100%;background:none;border:0;outline:0;color:#fff;font:700 16px Nunito,sans-serif;user-select:text;-webkit-user-select:text}
+.search input::placeholder{color:rgba(255,248,241,.45)}
+.sec{margin:16px 2px 8px;font:900 12px/1 Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,248,241,.55);display:flex;justify-content:space-between}
+.row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:18px;transition:background-color .2s,transform .35s var(--spring);width:100%}
+.row:hover{background:rgba(255,248,241,.05)}
+button.row:active{transform:scale(.97)}
+.row .nm{flex:1;min-width:0}
+.row .nm b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .nm span{display:block;font-size:13px;color:rgba(255,248,241,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{font:800 11.5px/1 Nunito,sans-serif;padding:6px 9px;border-radius:999px;background:rgba(255,248,241,.1);white-space:nowrap}
+.badge.both{background:rgba(245,163,166,.22);color:var(--blush)}
+.mini{height:36px;padding:0 14px;border-radius:999px;font-weight:900;font-size:13.5px;display:flex;align-items:center;background:var(--blush);color:#2a1013;transition:transform .35s var(--spring)}
+.mini.ghost{background:rgba(255,248,241,.1);color:var(--ink)}
+.mini:active{transform:scale(.9)}
+.empty{color:rgba(255,248,241,.5);font-size:14px;padding:6px 10px 2px}
+.prof{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 0 6px}
+.prof .av{width:88px;height:88px;font-size:36px;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
+.prof h3{margin:12px 0 2px;font:900 24px/1.1 Nunito,sans-serif}
+.prof span{color:rgba(255,248,241,.6)}
+.perm{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;background:rgba(255,248,241,.06);margin-top:10px}
+.perm div{flex:1}.perm b{display:block}.perm span{font-size:13px;color:rgba(255,248,241,.6)}
+.tog{width:52px;height:32px;border-radius:999px;background:rgba(255,248,241,.2);position:relative;transition:background-color .25s;flex:none}
+.tog::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .35s var(--spring);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.tog[aria-checked=true]{background:var(--blush)}.tog[aria-checked=true]::after{transform:translateX(20px)}
+.wide{width:100%;justify-content:center;height:52px;margin-top:14px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;padding:4px 16px 12px}
+.chip{display:flex;flex-direction:column;align-items:center;gap:6px;width:72px;transition:transform .35s var(--spring)}
+.chip .av{width:60px;height:60px;font-size:24px;box-shadow:0 0 0 2px rgba(255,255,255,.2);transition:box-shadow .2s,transform .35s var(--spring);position:relative}
+.chip[aria-pressed=true] .av{box-shadow:0 0 0 3px #14110f,0 0 0 6px var(--blush);transform:scale(1.04)}
+.chip[aria-pressed=true] .av::after{content:"✓";position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:var(--blush);color:#2a1013;font-size:13px;display:grid;place-items:center;box-shadow:0 0 0 2px #14110f}
+.chip b{font-size:12.5px;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sendto{padding:0 16px 6px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage" aria-label="Your note. Draw, add text and stickers.">
+    <canvas class="layer" id="bgc"></canvas>
+    <canvas class="layer" id="ink"></canvas>
+    <div id="items"></div>
+    <div class="guide v" id="gv"></div><div class="guide h" id="gh"></div>
+  </div>
+
+  <div class="chrome">
+    <div class="top">
+      <button class="me" id="meBtn" aria-label="People"><span id="meIni">Y</span><span class="dot" id="meDot"></span></button>
+      <div class="brand">InSync <i>♥</i></div>
+      <button class="inbox" id="inbox"><b>♥</b><span id="inboxText">Try receiving one</span></button>
+    </div>
+    <div class="rail" id="rail">
+      <button class="rbtn aa" id="bText" aria-label="Add text">Aa</button>
+      <button class="rbtn" id="bDraw" aria-label="Draw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14 7l3 3"/></svg></button>
+      <button class="rbtn" id="bSticker" aria-label="Stickers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.5V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h5.5z"/><path d="M20 12.5L12.5 20v-4.5a3 3 0 0 1 3-3z"/><path d="M8.5 10h.01M14.5 10h.01M9 14c1.5 1.2 3.5 1.2 5 0"/></svg></button>
+      <button class="rbtn" id="bBg" aria-label="Background"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4.5 4"/></svg></button>
+      <button class="rbtn" id="bUndo" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    </div>
+    <div class="bottom">
+      <button class="pill" id="bPreview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>Their phone</button>
+      <button class="pill send" id="bSend">Send <span class="av"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12 2-12 2z"/></svg></span></button>
+    </div>
+  </div>
+
+  <div class="drawui">
+    <div class="dtop">
+      <button class="rbtn" id="dUndo" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <button class="done" id="dDone">Done</button>
+    </div>
+    <div class="sizer" id="sizer" aria-label="Brush size"><svg viewBox="0 0 34 240" preserveAspectRatio="none"><path d="M5 6 Q17 0 29 6 L19 234 Q17 240 15 234 Z" fill="rgba(255,248,241,.4)" stroke="rgba(255,255,255,.85)" stroke-width="1.5"/></svg><div class="sknob" id="sknob"></div></div>
+    <div class="hue" id="hue" aria-label="Colour"><div class="knob" id="knob"></div></div><div class="bubble" id="bubble"></div>
+    <div class="sizeprev" id="sizeprev"></div>
+    <div class="bname" id="bname"></div>
+    <div class="brushes" id="brushes"></div>
+  </div>
+
+  <div class="bin" id="bin"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></div>
+
+  <div class="texted" id="texted">
+    <div class="ttop"><button class="style" id="tStyle">Classic</button><button class="style" id="tAlign" aria-label="Alignment">≡</button><button class="done" id="tDone">Done</button></div>
+    <div class="tbox"><textarea id="tinput" rows="1" placeholder="Say something sweet" spellcheck="false"></textarea></div>
+    <div class="swrow" id="tsw"></div>
+  </div>
+
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="stickers" aria-label="Stickers">
+    <div class="grab"></div>
+    <div class="tabs" role="tablist"><button class="tab" role="tab" data-tab="love" aria-selected="true">Love</button><button class="tab" role="tab" data-tab="emoji">Emoji</button><button class="tab" role="tab" data-tab="now">Now</button></div>
+    <div class="grid" id="sgrid"></div>
+  </div>
+  <div class="sheet" id="bgs" aria-label="Background">
+    <div class="grab"></div>
+    <div class="bgbig">
+      <button id="bgWall"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M9 15l2-2 2 2 2-3"/></svg>My wallpaper</button>
+      <button id="bgPhoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4.5 4"/></svg>A photo</button>
+    </div>
+    <p class="hint" id="bgHint">Or start from one of these.</p>
+    <div class="bgrow" id="bgrow"></div>
+  </div>
+  <div class="sheet" id="sendSheet" aria-label="Send to">
+    <div class="grab"></div>
+    <div class="ph" style="padding-top:2px"><h2 style="font-size:20px">Send to</h2><button class="mini ghost" id="sendAll">All</button></div>
+    <div class="chips" id="sendChips"></div>
+    <div class="sendto"><button class="pill send wide" id="sendGo">Send <span class="av"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12 2-12 2z"/></svg></span></button></div>
+  </div>
+  <div class="panel" id="people" aria-label="People">
+    <div class="ph"><h2>People</h2><button class="x" id="peopleX" aria-label="Close">✕</button></div>
+    <div class="pbody">
+      <div id="wallCard"></div>
+      <button class="row" id="meRow"></button>
+      <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="q" placeholder="@username, email or phone" autocomplete="off" spellcheck="false" inputmode="search"></div>
+      <div id="results"></div>
+      <div id="lists"></div>
+    </div>
+  </div>
+  <div class="panel" id="person" aria-label="Person" style="z-index:26">
+    <div class="ph"><button class="x" id="personX" aria-label="Back">‹</button><h2></h2></div>
+    <div class="pbody" id="personBody"></div>
+  </div>
+  <div class="panel" id="profile" aria-label="Your profile" style="z-index:27">
+    <div class="ph"><button class="x" id="profileX" aria-label="Back">‹</button><h2>Your profile</h2></div>
+    <div class="pbody" id="profileBody"></div>
+  </div>
+  <div class="panel" id="welcome" aria-label="Welcome" style="z-index:28">
+    <div class="pbody" style="display:flex;flex-direction:column;justify-content:center">
+      <div class="prof"><span class="av" style="width:88px;height:88px;font-size:40px;background:var(--blush);color:#2a1013">♥</span><h3 style="font-size:30px">InSync</h3><span>Draw on the wallpapers of the people who let you. When they draw for you, it draws itself on your screen. Nothing to open.</span></div>
+      <label class="sec" style="margin-top:18px"><span>Your name</span></label><div class="search"><input id="wName" maxlength="40" placeholder="What people call you"></div>
+      <label class="sec"><span>Pick a username</span></label><div class="search"><b style="opacity:.6">@</b><input id="wUser" maxlength="20" autocapitalize="off" placeholder="yourname"></div>
+      <label class="sec"><span>Email</span><span>optional</span></label><div class="search"><input id="wEmail" type="email" placeholder="So people can find you"></div>
+      <label class="sec"><span>Phone</span><span>optional</span></label><div class="search"><input id="wPhone" type="tel" placeholder="So people can find you"></div>
+      <p class="empty">People can only find you by email or phone if they type it exactly. Nobody else ever sees them.</p>
+      <button class="pill send wide" id="wGo">Start</button>
+    </div>
+  </div>
+  <input type="file" id="file" accept="image/*" hidden>
+
+  <div id="fx"></div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <div class="phone" id="phone" aria-label="Their phone">
+    <canvas id="pc"></canvas>
+    <div class="home" id="home">
+      <div class="hbar"><span id="hclock"></span><span>5G ▮</span></div>
+      <div class="dock"><i></i><i></i><i></i><i></i></div>
+      <div class="hacts" id="hacts"><button class="pill" id="pReplay">Play again</button><button class="pill send" id="pReply">Draw back <span class="av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16z"/></svg></span></button><button class="pill" id="pClose" aria-label="Close">✕</button></div>
+    </div>
+    <div class="lock" id="lock">
+      <div class="clock" id="lclock"></div>
+      <div class="date" id="ldate"></div>
+      <div class="date" id="nBody" style="margin-top:22px;font-weight:600;font-size:13.5px;opacity:.8"></div>
+      <div class="swipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>Swipe up to unlock</div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+'use strict';
+const $ = s => document.querySelector(s);
+const NATIVE = window.InSyncNative || null;     // the Android app fills this in
+const PARTNER = (NATIVE && NATIVE.partnerName && NATIVE.partnerName()) || 'Sam';
+const KEY = 'insync.v2.draft';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= feel: sound and touch ================= */
+let ac = null, muted = false;
+const actx = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} return ac; };
+function tone(f, len, vol, type, f2, at){
+  if (muted) return; const a = actx(); if (!a) return;
+  const t = a.currentTime + (at || 0), o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + len * .8);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + len + .03);
+}
+let noiseBuf = null;
+function noise(len, vol, f0, f1, q){
+  if (muted) return; const a = actx(); if (!a) return;
+  if (!noiseBuf){ noiseBuf = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t = a.currentTime, s = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = noiseBuf; bp.type = 'bandpass'; bp.Q.value = q || 1; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + len);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + len * .25); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  s.connect(bp).connect(g).connect(a.destination); s.start(t); s.stop(t + len + .02);
+}
+// The pen's scratch: quiet noise that follows how fast you draw.
+const scratch = { src: null, g: null, bp: null,
+  start(tool){ if (muted) return; const a = actx(); if (!a) return; noise(.01, .0001, 1000, 1000);
+    this.src = a.createBufferSource(); this.src.buffer = noiseBuf; this.src.loop = true;
+    this.bp = a.createBiquadFilter(); this.bp.type = 'bandpass'; this.bp.frequency.value = tool === 'eraser' ? 700 : tool === 'neon' ? 4200 : 2600; this.bp.Q.value = .9;
+    this.g = a.createGain(); this.g.gain.value = 0; this.src.connect(this.bp).connect(this.g).connect(a.destination); this.src.start(); },
+  speed(v){ if (this.g) this.g.gain.setTargetAtTime(Math.min(.05, v * .00045), ac.currentTime, .03); },
+  stop(){ if (this.g){ const g = this.g, s = this.src; g.gain.setTargetAtTime(0, ac.currentTime, .04); setTimeout(() => { try { s.stop(); } catch (e) {} }, 200); } this.src = this.g = null; }
+};
+const SND = {
+  tick: () => tone(2200, .018, .025, 'square'),
+  soft: () => tone(1400, .03, .02),
+  pop: (p = 1) => { tone(520 * p, .12, .06, 'sine', 980 * p); },
+  plop: () => { tone(300, .09, .05, 'triangle', 160); },
+  poof: () => noise(.32, .08, 2600, 300, .7),
+  whoosh: () => noise(.6, .07, 300, 3200, .8),
+  chime: () => [784, 988, 1319, 1568].forEach((f, i) => tone(f, .5, .04, 'sine', 0, i * .07)),
+  sparkle: () => [1568, 2093, 2637, 3136, 3520].forEach((f, i) => tone(f, .28, .022, 'sine', 0, i * .045)),
+  unlock: () => { tone(180, .15, .06, 'sine', 120); [988, 1319].forEach((f, i) => tone(f, .35, .03, 'sine', 0, .08 + i * .06)); },
+  undo: () => tone(760, .1, .045, 'triangle', 480)
+};
+function haptic(kind){
+  if (NATIVE && NATIVE.haptic){ try { NATIVE.haptic(kind); } catch (e) {} return; }
+  try { navigator.vibrate && navigator.vibrate({ tick: 4, soft: 8, pop: 12, snap: 6, thud: [0, 18], send: [0, 20, 60, 30], poof: [0, 14, 40, 10] }[kind] || 6); } catch (e) {}
+}
+function springy(el){ if (!RM && el && el.animate) el.animate([{ transform: 'scale(.82)' }, { transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.8,.45,1)' }); }
+function toast(s, ms){ const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), ms || 2200); }
+
+/* ================= the note ================= */
+// Everything is stored in 0..1 of the screen, sizes in "units" where the screen is 400 units wide,
+// so a note fits any phone it lands on. Times are ms since the note was started: that's what the replay plays back.
+let doc = blank();
+function blank(){ return { v: 2, start: Date.now(), bg: 'dusk', strokes: [], items: [] }; }
+const BGS = {};            // id -> { url, img }
+let hist = [], fut = [];
+const snap = () => JSON.stringify({ bg: doc.bg, strokes: doc.strokes, items: doc.items });
+function remember(){ hist.push(snap()); if (hist.length > 80) hist.shift(); fut = []; updUndo(); save(); }
+function restore(s){ const o = JSON.parse(s); doc.bg = o.bg; doc.strokes = o.strokes; doc.items = o.items; paintBg(); renderInk(); renderItems(); updUndo(); save(); }
+function undo(){ if (!hist.length) return; fut.push(snap()); restore(hist.pop()); SND.undo(); haptic('soft'); }
+function updUndo(){ $('#bUndo').disabled = !hist.length; $('#dUndo').disabled = !hist.length; $('#dUndo').style.opacity = hist.length ? 1 : .4; }
+const now = () => Date.now() - doc.start;
+let saveT = 0;
+function save(){ clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({ doc, bgUrl: doc.bg.startsWith('u:') ? BGS[doc.bg].url : '' })); } catch (e) {} }, 300); }
+
+/* ================= stage and layers ================= */
+const stage = $('#stage'), bgc = $('#bgc'), ink = $('#ink'), ictx = ink.getContext('2d'), bctx = bgc.getContext('2d');
+let W = 0, H = 0, DPR = 1, U = 1;
+const base = document.createElement('canvas'), basectx = base.getContext('2d');   // the ink before the stroke you're drawing
+const tmp = document.createElement('canvas'), tctx = tmp.getContext('2d');
+// The stage keeps its height while the keyboard is up, so the drawing doesn't squash under it.
+let fixedH = 0;
+function resize(){
+  const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea');
+  if (!fixedH || !typing || innerWidth !== resize.w){ fixedH = innerHeight; resize.w = innerWidth; }
+  stage.style.bottom = 'auto'; stage.style.height = fixedH + 'px';
+  const r = stage.getBoundingClientRect(); W = r.width; H = r.height; DPR = Math.min(2.5, devicePixelRatio || 1); U = W / 400;
+  for (const c of [bgc, ink, base, tmp]){ c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }
+  paintBg(); renderInk(); renderItems();
+}
+addEventListener('resize', () => { clearTimeout(resize.t); resize.t = setTimeout(resize, 80); });
+
+/* backgrounds: made here, so the demo has something lovely without your camera roll */
+const SAMPLES = {
+  dusk:   (c, w, h) => { grad(c, h, ['#2a1b4d', '#7b3f8c', '#f08a7e', '#ffc98b']); stars(c, w, h * .45, 60, 1); hills(c, w, h, '#1d1633', .78); },
+  peach:  (c, w, h) => { grad(c, h, ['#ffd3c2', '#f5a3a6', '#c88fd8']); blobs(c, w, h, ['#fff1e0', '#ffb199', '#a77bd6'], 7); },
+  ocean:  (c, w, h) => { grad(c, h, ['#0b2545', '#13406b', '#3f88c5', '#9ed8f0']); waves(c, w, h); },
+  forest: (c, w, h) => { grad(c, h, ['#cfe3d4', '#6f9c86', '#21473f', '#0f2621']); for (let i = 0; i < 4; i++) hills(c, w, h, ['#9ab8a6', '#5d8a74', '#2f5a4b', '#173a31'][i], .45 + i * .12); },
+  night:  (c, w, h) => { grad(c, h, ['#05060f', '#141a3a', '#2a2f6b']); stars(c, w, h, 160, 1.3); moon(c, w * .7, h * .22, w * .09); },
+  blush:  (c, w, h) => { grad(c, h, ['#14110f', '#3a2224', '#14110f']); blobs(c, w, h, ['#f5a3a6', '#ff8a65', '#c4a0ff'], 5, .35); }
+};
+function grad(c, h, cols){ const g = c.createLinearGradient(0, 0, 0, h); cols.forEach((k, i) => g.addColorStop(i / (cols.length - 1), k)); c.fillStyle = g; c.fillRect(0, 0, c.canvas.width, h); }
+function stars(c, w, h, n, s){ let z = 7; const r = () => (z = z * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++){ c.globalAlpha = .3 + r() * .7; c.fillStyle = '#fff'; c.beginPath(); c.arc(r() * w, r() * h, r() * 1.4 * s + .3, 0, 7); c.fill(); } c.globalAlpha = 1; }
+function hills(c, w, h, col, y){ c.fillStyle = col; c.beginPath(); c.moveTo(0, h); c.lineTo(0, h * y); for (let x = 0; x <= w; x += w / 8) c.quadraticCurveTo(x + w / 16, h * y - h * .05 * Math.sin(x * 9.1 + y * 20), x + w / 8, h * y + h * .02 * Math.cos(x * 3 + y * 7)); c.lineTo(w, h); c.fill(); }
+function blobs(c, w, h, cols, n, a){ let z = 11; const r = () => (z = z * 16807 % 2147483647) / 2147483647; c.filter = `blur(${Math.round(w * .09)}px)`; for (let i = 0; i < n; i++){ c.globalAlpha = a || .7; c.fillStyle = cols[i % cols.length]; c.beginPath(); c.arc(r() * w, r() * h, w * (.2 + r() * .3), 0, 7); c.fill(); } c.filter = 'none'; c.globalAlpha = 1; }
+function waves(c, w, h){ for (let k = 0; k < 6; k++){ c.strokeStyle = `rgba(255,255,255,${.06 + k * .03})`; c.lineWidth = w * .01; c.beginPath(); for (let x = 0; x <= w; x += 4){ const y = h * (.55 + k * .07) + Math.sin(x / w * 9 + k) * h * .015; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } }
+function moon(c, x, y, r){ const g = c.createRadialGradient(x, y, r * .2, x, y, r * 3); g.addColorStop(0, 'rgba(255,240,210,.35)'); g.addColorStop(1, 'rgba(255,240,210,0)'); c.fillStyle = g; c.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); c.fillStyle = '#fff4dc'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+function sampleUrl(id, w, h){
+  const c = document.createElement('canvas'); c.width = w; c.height = h; SAMPLES[id](c.getContext('2d'), w, h);
+  return c.toDataURL('image/jpeg', .9);
+}
+function ensureBg(id){
+  if (BGS[id]) return BGS[id];
+  const url = id.startsWith('u:') ? '' : sampleUrl(id, 720, 1560);
+  const img = new Image(); img.src = url; BGS[id] = { url, img };
+  img.onload = () => paintBg();
+  return BGS[id];
+}
+function drawCover(c, img, w, h){
+  if (!img || !img.naturalWidth) return;
+  const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k;
+  c.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
+}
+function paintBg(){
+  bctx.setTransform(DPR, 0, 0, DPR, 0, 0); bctx.fillStyle = '#14110f'; bctx.fillRect(0, 0, W, H);
+  const b = ensureBg(doc.bg); drawCover(bctx, b.img, W, H);
+}
+function setBg(id, url){
+  remember();
+  if (url){ const img = new Image(); img.src = url; BGS[id] = { url, img }; img.onload = () => paintBg(); }
+  doc.bg = id; paintBg(); save();
+  const f = $('#fx').animate ? stage.animate([{ filter: 'brightness(1.6)' }, { filter: 'none' }], { duration: 380 }) : 0;
+}
+
+/* ================= brushes ================= */
+const BRUSHES = [
+  { id: 'pen', name: 'Pen', icon: '<path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>' },
+  { id: 'marker', name: 'Marker', icon: '<path d="M6 18l2-6 7-7 4 4-7 7-6 2z" fill="currentColor" opacity=".9"/><path d="M4 21h9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' },
+  { id: 'neon', name: 'Neon', icon: '<path d="M5 16c3-8 6 4 9-4s4 2 5 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="filter:drop-shadow(0 0 3px currentColor)"/>' },
+  { id: 'highlighter', name: 'Highlighter', icon: '<rect x="4" y="10" width="16" height="6" rx="1" fill="currentColor" opacity=".45"/><path d="M4 13h16" stroke="currentColor" stroke-width="1.5"/>' },
+  { id: 'hearts', name: 'Hearts', icon: '<path d="M8 10.5C5.5 8.2 3 9.8 4.2 12.3 5 14 8 16 8 16s3-2 3.8-3.7C13 9.8 10.5 8.2 8 10.5z" fill="currentColor"/><path d="M16.5 6.5c-1.6-1.4-3.2-.4-2.4 1.2.5 1.1 2.4 2.3 2.4 2.3s1.9-1.2 2.4-2.3c.8-1.6-.8-2.6-2.4-1.2z" fill="currentColor"/>' },
+  { id: 'eraser', name: 'Eraser', icon: '<path d="M8 19h11M5.5 15.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8l-6.5 6.5H9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>' }
+];
+let tool = 'pen', color = '#ffffff', size = 9, hueY = 0.02;
+const ALPHA = { marker: .82, highlighter: .42 };
+function strokePath(c, pts, n){
+  const p0 = pts[0]; c.beginPath(); c.moveTo(p0[0] * W, p0[1] * H);
+  if (n === 1){ c.lineTo(p0[0] * W + .01, p0[1] * H + .01); return; }
+  for (let i = 1; i < n - 1; i++){ const a = pts[i], b = pts[i + 1]; c.quadraticCurveTo(a[0] * W, a[1] * H, (a[0] + b[0]) / 2 * W, (a[1] + b[1]) / 2 * H); }
+  const l = pts[n - 1]; c.lineTo(l[0] * W, l[1] * H);
+}
+function heartAt(c, x, y, s, rot){ c.save(); c.translate(x, y); c.rotate(rot); c.beginPath(); c.moveTo(0, s * .35); c.bezierCurveTo(-s * 1.1, -s * .35, -s * .45, -s * 1.05, 0, -s * .45); c.bezierCurveTo(s * .45, -s * 1.05, s * 1.1, -s * .35, 0, s * .35); c.fill(); c.restore(); }
+// Paints one stroke (its first n points) onto c. Strokes with see-through ink are drawn solid on a
+// scratch canvas first and laid down at once, so they don't darken where they cross themselves.
+function paintStroke(c, s, n){
+  n = Math.min(n == null ? s.p.length : n, s.p.length); if (n < 1) return;
+  const w = s.w * U;
+  if (ALPHA[s.tool]){
+    tctx.setTransform(DPR, 0, 0, DPR, 0, 0); tctx.clearRect(0, 0, W, H);
+    tctx.lineCap = s.tool === 'highlighter' ? 'butt' : 'round'; tctx.lineJoin = 'round';
+    tctx.strokeStyle = s.c; tctx.lineWidth = s.tool === 'highlighter' ? w * 2.6 : w * 1.6;
+    strokePath(tctx, s.p, n); tctx.stroke();
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = ALPHA[s.tool]; c.drawImage(tmp, 0, 0); c.restore();
+    return;
+  }
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  if (s.tool === 'eraser'){ c.globalCompositeOperation = 'destination-out'; c.lineWidth = w * 2.2; strokePath(c, s.p, n); c.stroke(); }
+  else if (s.tool === 'neon'){
+    c.strokeStyle = s.c; c.shadowColor = s.c; c.lineWidth = w; c.shadowBlur = w * 2.6 * DPR; strokePath(c, s.p, n); c.stroke();
+    c.shadowBlur = w * 1.2 * DPR; c.stroke(); c.shadowBlur = 0; c.strokeStyle = 'rgba(255,255,255,.92)'; c.lineWidth = w * .42; c.stroke();
+  } else if (s.tool === 'hearts'){
+    c.fillStyle = s.c; c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = 3 * DPR;
+    let acc = 0, z = s.seed || 1; const r = () => (z = z * 16807 % 2147483647) / 2147483647, gap = w * 2.4;
+    for (let i = 1; i < n; i++){
+      const a = s.p[i - 1], b = s.p[i], dx = (b[0] - a[0]) * W, dy = (b[1] - a[1]) * H, d = Math.hypot(dx, dy);
+      acc += d;
+      while (acc >= gap){ acc -= gap; const k = 1 - acc / Math.max(d, .001); heartAt(c, a[0] * W + dx * k, a[1] * H + dy * k, w * (1.3 + r() * .9), (r() - .5) * .9); }
+    }
+    if (n === 1) heartAt(c, s.p[0][0] * W, s.p[0][1] * H, w * 1.6, 0);
+  } else { c.strokeStyle = s.c; c.lineWidth = w; strokePath(c, s.p, n); c.stroke(); }
+  c.restore();
+}
+function renderInk(){
+  ictx.setTransform(DPR, 0, 0, DPR, 0, 0); ictx.clearRect(0, 0, W, H);
+  for (const s of doc.strokes) paintStroke(ictx, s);
+}
+
+/* drawing */
+let mode = 'idle', cur = null, lastPt = null, raf = 0;
+function setMode(m){
+  mode = m; document.body.classList.toggle('drawing', m === 'draw');
+  stage.style.cursor = m === 'draw' ? 'crosshair' : '';
+}
+function startStroke(e){
+  const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / W, y = (e.clientY - r.top) / H;
+  cur = { tool, c: color, w: tool === 'eraser' ? size * 1.2 : size, t: now(), seed: 1 + Math.floor(Math.random() * 1e6), p: [[x, y, 0]] };
+  basectx.setTransform(1, 0, 0, 1, 0, 0); basectx.clearRect(0, 0, base.width, base.height); basectx.drawImage(ink, 0, 0);
+  lastPt = { x: e.clientX, y: e.clientY, t: performance.now() };
+  document.body.classList.add('hide-chrome'); scratch.start(tool); haptic('tick'); drawLive();
+}
+function moveStroke(e){
+  if (!cur) return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e], r = stage.getBoundingClientRect();
+  for (const ev of evs){
+    const x = (ev.clientX - r.left) / W, y = (ev.clientY - r.top) / H, l = cur.p[cur.p.length - 1];
+    if (Math.hypot((x - l[0]) * W, (y - l[1]) * H) < 1.5) continue;
+    cur.p.push([+x.toFixed(4), +y.toFixed(4), now() - cur.t]);
+  }
+  const t = performance.now(), v = Math.hypot(e.clientX - lastPt.x, e.clientY - lastPt.y) / Math.max(1, t - lastPt.t) * 60;
+  lastPt = { x: e.clientX, y: e.clientY, t }; scratch.speed(v);
+  if (!raf) raf = requestAnimationFrame(drawLive);
+}
+function drawLive(){
+  raf = 0; if (!cur) return;
+  ictx.setTransform(1, 0, 0, 1, 0, 0); ictx.clearRect(0, 0, ink.width, ink.height); ictx.drawImage(base, 0, 0);
+  ictx.setTransform(DPR, 0, 0, DPR, 0, 0); paintStroke(ictx, cur);
+}
+function endStroke(){
+  if (!cur) return;
+  scratch.stop(); document.body.classList.remove('hide-chrome');
+  hist.push(JSON.stringify({ bg: doc.bg, strokes: doc.strokes, items: doc.items })); fut = [];
+  doc.strokes.push(cur); cur = null; updUndo(); save(); drawLive();
+  if (doc.strokes.length === 1 && !doc.items.length) setTimeout(() => toast('Lovely. Keep going, or send it.'), 300);
+}
+
+/* colour slider */
+const hue = $('#hue'), knob = $('#knob'), bubble = $('#bubble');
+function colourAt(f){
+  if (f < .05) return '#ffffff'; if (f > .95) return '#111111';
+  const k = (f - .08) / .84, h = Math.max(0, Math.min(1, k)) * 350;
+  return `hsl(${h.toFixed(0)} 90% ${(h > 40 && h < 70 ? 56 : 61)}%)`;
+}
+function paintHue(){ knob.style.top = (hueY * 100) + '%'; knob.style.background = color; bubble.style.background = color; bubble.style.top = (hue.offsetTop + hueY * hue.offsetHeight) + 'px'; }
+let lastTickY = 0;
+function hueDrag(e){
+  const r = hue.getBoundingClientRect(); hueY = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+  color = colourAt(hueY); paintHue();
+  if (Math.abs(hueY - lastTickY) > .05){ lastTickY = hueY; haptic('tick'); SND.tick(); }
+}
+hue.addEventListener('pointerdown', e => { e.stopPropagation(); hue.setPointerCapture(e.pointerId); hue.classList.add('active'); hueDrag(e); });
+hue.addEventListener('pointermove', e => { if (hue.hasPointerCapture(e.pointerId)) hueDrag(e); });
+hue.addEventListener('pointerup', () => { hue.classList.remove('active'); if (tool === 'eraser') pickBrush('pen'); });
+
+/* size slider */
+const sizer = $('#sizer'), sknob = $('#sknob'), sizeprev = $('#sizeprev');
+const sizeOf = f => 2 + Math.pow(1 - f, 1.6) * 38;
+let sizeF = .72, lastSizeTick = 0;
+function paintSize(){ sknob.style.top = (sizeF * 100) + '%'; const d = Math.max(4, size * U * (tool === 'eraser' ? 2.2 : tool === 'highlighter' ? 2.6 : tool === 'marker' ? 1.6 : 1)); sizeprev.style.width = sizeprev.style.height = d + 'px'; sizeprev.style.background = tool === 'eraser' ? 'rgba(255,255,255,.25)' : color; }
+function sizeDrag(e){ const r = sizer.getBoundingClientRect(); sizeF = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); size = +sizeOf(sizeF).toFixed(1); paintSize(); if (Math.abs(sizeF - lastSizeTick) > .06){ lastSizeTick = sizeF; haptic('tick'); SND.soft(); } }
+sizer.addEventListener('pointerdown', e => { e.stopPropagation(); sizer.setPointerCapture(e.pointerId); sizeprev.classList.add('on'); sizeDrag(e); });
+sizer.addEventListener('pointermove', e => { if (sizer.hasPointerCapture(e.pointerId)) sizeDrag(e); });
+sizer.addEventListener('pointerup', () => sizeprev.classList.remove('on'));
+
+/* brush chips */
+$('#brushes').innerHTML = BRUSHES.map(b => `<button class="brush" data-b="${b.id}" aria-label="${b.name}" aria-pressed="${b.id === tool}"><svg viewBox="0 0 24 24">${b.icon}</svg></button>`).join('');
+function pickBrush(id){
+  tool = id; for (const b of document.querySelectorAll('.brush')) b.setAttribute('aria-pressed', String(b.dataset.b === id));
+  const bn = $('#bname'); bn.textContent = BRUSHES.find(b => b.id === id).name; bn.classList.add('on'); clearTimeout(pickBrush.t); pickBrush.t = setTimeout(() => bn.classList.remove('on'), 900);
+  paintSize();
+}
+$('#brushes').addEventListener('click', e => { const b = e.target.closest('.brush'); if (!b) return; pickBrush(b.dataset.b); springy(b); haptic('soft'); SND.pop(1 + BRUSHES.findIndex(x => x.id === b.dataset.b) * .08); });
+
+/* ================= text and stickers ================= */
+const STYLES = [
+  { id: 'classic', name: 'Classic' }, { id: 'strong', name: 'Strong' }, { id: 'neon', name: 'Neon' },
+  { id: 'type', name: 'Typewriter' }, { id: 'serif', name: 'Serif' }, { id: 'script', name: 'Script' }
+];
+const TCOLS = ['#ffffff', '#111111', '#f5a3a6', '#ff5d73', '#ff8a65', '#ffd666', '#8cd9b2', '#5ec8f2', '#82a8ff', '#c4a0ff', '#ff7ad9', '#7c4a2d'];
+const lum = c => { const m = /^#(..)(..)(..)$/.exec(c); if (!m) return 1; const [r, g, b] = m.slice(1).map(x => parseInt(x, 16) / 255); return .2126 * r + .7152 * g + .0722 * b; };
+function fontFor(st){ return { classic: ['800', 30, 'Nunito'], strong: ['900', 28, 'Nunito'], neon: ['700', 30, 'Nunito'], type: ['700', 24, '"Courier Prime", "Courier New", monospace'], serif: ['italic 500', 34, 'Newsreader, Georgia, serif'], script: ['400', 30, 'Pacifico, cursive'] }[st]; }
+function textLayout(c, it){
+  const [wt, fs, fam] = fontFor(it.style); c.font = `${wt} ${fs}px ${fam}`;
+  const lines = it.text.split('\n'), lh = fs * (it.style === 'script' ? 1.45 : 1.22), pad = it.style === 'strong' || it.style === 'type' ? 10 : 6;
+  const widths = lines.map(l => c.measureText(l || ' ').width), w = Math.max(...widths) + pad * 2 + (it.style === 'neon' ? 24 : 8), h = lines.length * lh + pad * 2 + (it.style === 'neon' ? 24 : 6);
+  return { lines, widths, lh, fs, pad, w, h, font: c.font };
+}
+const mctx = document.createElement('canvas').getContext('2d');
+function measure(it){
+  if (it.kind === 'text') { const L = textLayout(mctx, it); return { w: L.w, h: L.h }; }
+  if (it.kind === 'emoji') return { w: 90, h: 90 };
+  const s = STICKERS[it.sticker]; return { w: s.w || 120, h: s.h || 120 };
+}
+// Draws an item centred on (0,0), k pixels per unit. The same code draws it in the editor, in the
+// export for their phone, and in the replay, so it looks identical everywhere.
+function drawItem(c, it, k){
+  c.save(); c.scale(k, k);
+  if (it.kind === 'emoji'){ c.font = '72px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(it.emoji, 0, 4); c.restore(); return; }
+  if (it.kind === 'sticker'){ STICKERS[it.sticker].draw(c, it); c.restore(); return; }
+  const L = textLayout(c, it), x0 = it.align === 'left' ? -L.w / 2 + L.pad + 4 : it.align === 'right' ? L.w / 2 - L.pad - 4 : 0;
+  c.textAlign = it.align === 'left' ? 'left' : it.align === 'right' ? 'right' : 'center'; c.textBaseline = 'middle';
+  const top = -L.h / 2 + L.pad + (it.style === 'neon' ? 12 : 3) + L.lh / 2;
+  L.lines.forEach((ln, i) => {
+    const y = top + i * L.lh, lw = L.widths[i], bx = it.align === 'left' ? x0 - 8 : it.align === 'right' ? x0 - lw - 8 : -lw / 2 - 8;
+    if (it.style === 'strong' && ln.trim()){ c.fillStyle = it.color; rr(c, bx - 4, y - L.lh / 2 - 1, lw + 24, L.lh + 2, 9); c.fill(); c.fillStyle = lum(it.color) > .6 ? '#111' : '#fff'; c.fillText(ln, x0 + (it.align === 'left' ? 4 : it.align === 'right' ? 4 : 0), y + 1); return; }
+    if (it.style === 'type' && ln.trim()){ c.fillStyle = lum(it.color) > .6 ? 'rgba(20,17,15,.78)' : 'rgba(255,248,241,.9)'; c.fillRect(bx - 2, y - L.lh / 2, lw + 20, L.lh); c.fillStyle = it.color; c.fillText(ln, x0 + (it.align === 'center' ? 0 : 4), y + 1); return; }
+    if (it.style === 'neon'){ c.shadowColor = it.color; c.shadowBlur = 16; c.fillStyle = it.color; c.fillText(ln, x0, y); c.shadowBlur = 6; c.fillText(ln, x0, y); c.shadowBlur = 0; c.fillStyle = 'rgba(255,255,255,.9)'; c.fillText(ln, x0, y); return; }
+    c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 6; c.shadowOffsetY = 1.5; c.fillStyle = it.color; c.fillText(ln, x0, y); c.shadowColor = 'transparent';
+  });
+  c.restore();
+}
+function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+/* hand-made stickers, drawn in code */
+function heart(c, x, y, s){ c.beginPath(); c.moveTo(x, y + s * .38); c.bezierCurveTo(x - s * 1.15, y - s * .3, x - s * .5, y - s * 1.1, x, y - s * .42); c.bezierCurveTo(x + s * .5, y - s * 1.1, x + s * 1.15, y - s * .3, x, y + s * .38); c.closePath(); }
+function badge(c, text, bg, ink, font, w, h, tilt, extra){
+  c.rotate(tilt); c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+  c.fillStyle = '#fff'; rr(c, -w / 2 - 4, -h / 2 - 4, w + 8, h + 8, h / 2 + 4); c.fill(); c.shadowColor = 'transparent';
+  c.fillStyle = bg; rr(c, -w / 2, -h / 2, w, h, h / 2); c.fill();
+  c.fillStyle = ink; c.font = font; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, extra ? -8 : 0, 2);
+  if (extra) extra(c, w, h);
+}
+const STICKERS = {
+  heart: { w: 110, h: 100, draw(c){ const g = c.createLinearGradient(0, -45, 0, 40); g.addColorStop(0, '#ff7b8a'); g.addColorStop(1, '#e0284a'); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 10; c.shadowOffsetY = 4; c.fillStyle = '#fff'; heart(c, 0, 2, 56); c.fill(); c.shadowColor = 'transparent'; c.fillStyle = g; heart(c, 0, 2, 48); c.fill(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(-17, -18, 8, 5, -.7, 0, 7); c.fill(); } },
+  hearts: { w: 130, h: 110, draw(c){ [[-26, 12, 30, '#ff8fa3', -.25], [24, -14, 26, '#f5a3a6', .3], [16, 28, 18, '#ff5d73', .15]].forEach(([x, y, s, col, r]) => { c.save(); c.translate(x, y); c.rotate(r); c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = 6; c.fillStyle = '#fff'; heart(c, 0, 0, s + 6); c.fill(); c.shadowColor = 'transparent'; c.fillStyle = col; heart(c, 0, 0, s); c.fill(); c.restore(); }); } },
+  missyou: { w: 190, h: 70, draw(c){ badge(c, 'miss you', '#f5a3a6', '#2a1013', '900 30px Nunito', 170, 52, -.06, (c, w) => { c.fillStyle = '#e0284a'; heart(c, w / 2 - 22, 2, 12); c.fill(); }); } },
+  gm: { w: 230, h: 70, draw(c){ badge(c, 'good morning ☀', '#ffd666', '#3b2a00', '900 26px Nunito', 214, 50, .04); } },
+  gn: { w: 210, h: 70, draw(c){ badge(c, 'good night ☾', '#1f2557', '#fff4dc', '900 26px Nunito', 196, 50, -.04, (c, w, h) => { c.fillStyle = '#ffd666'; [[-w / 2 + 14, -h / 2 + 6], [w / 2 - 10, h / 2 - 8], [w / 2 - 34, -h / 2 + 3]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill(); }); }); } },
+  xoxo: { w: 170, h: 80, draw(c){ c.rotate(-.08); c.font = '900 52px Nunito'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 14; c.strokeStyle = '#fff'; c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 8; c.strokeText('xoxo', 0, 2); c.shadowColor = 'transparent'; const g = c.createLinearGradient(-70, 0, 70, 0); g.addColorStop(0, '#ff5d73'); g.addColorStop(1, '#c4a0ff'); c.fillStyle = g; c.fillText('xoxo', 0, 2); } },
+  youme: { w: 120, h: 120, draw(c){ c.rotate(.1); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 8; c.fillStyle = '#fff8f1'; c.beginPath(); c.arc(0, 0, 54, 0, 7); c.fill(); c.shadowColor = 'transparent'; c.strokeStyle = '#e0284a'; c.lineWidth = 3; c.setLineDash([5, 5]); c.beginPath(); c.arc(0, 0, 46, 0, 7); c.stroke(); c.setLineDash([]); c.fillStyle = '#e0284a'; c.font = '900 24px Nunito'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('you', 0, -16); c.fillText('me', 0, 20); heart(c, 0, 4, 9); c.fill(); } },
+  sparkle: { w: 110, h: 110, draw(c){ const star = (x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill(); }; c.shadowColor = 'rgba(255,214,102,.8)'; c.shadowBlur = 14; star(-6, 4, 40, '#ffd666'); c.shadowBlur = 0; star(-6, 4, 26, '#fff4c2'); star(32, -30, 14, '#fff'); star(30, 34, 9, '#ffd666'); } },
+  letter: { w: 130, h: 100, draw(c){ c.rotate(-.08); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 10; c.shadowOffsetY = 4; c.fillStyle = '#fff8f1'; rr(c, -55, -38, 110, 76, 8); c.fill(); c.shadowColor = 'transparent'; c.strokeStyle = '#e8d6c6'; c.lineWidth = 3; c.beginPath(); c.moveTo(-52, -34); c.lineTo(0, 6); c.lineTo(52, -34); c.stroke(); c.fillStyle = '#e0284a'; c.beginPath(); c.arc(0, 4, 15, 0, 7); c.fill(); c.fillStyle = '#fff'; heart(c, 0, 5, 8); c.fill(); } },
+  kiss: { w: 120, h: 90, draw(c){ c.rotate(.12); c.font = '80px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('💋', 0, 4); } },
+  flower: { w: 110, h: 110, draw(c){ c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = 8; for (let i = 0; i < 6; i++){ c.save(); c.rotate(i * Math.PI / 3); c.fillStyle = i % 2 ? '#ffd0dc' : '#ffb3c6'; c.beginPath(); c.ellipse(0, -26, 17, 26, 0, 0, 7); c.fill(); c.restore(); } c.shadowColor = 'transparent'; c.fillStyle = '#ffd666'; c.beginPath(); c.arc(0, 0, 16, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(-5, -5, 5, 0, 7); c.fill(); } },
+  thinking: { w: 240, h: 74, draw(c){ badge(c, 'thinking of you', '#fff8f1', '#e0284a', '900 25px Nunito', 222, 52, .05); } },
+  // "Now" stickers capture the moment you add them
+  time: { w: 180, h: 80, draw(c, it){ c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 10; c.fillStyle = 'rgba(20,17,15,.55)'; rr(c, -84, -34, 168, 68, 22); c.fill(); c.shadowColor = 'transparent'; c.fillStyle = '#fff8f1'; c.font = '900 44px Nunito'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(it.label || clockNow(), 0, 3); } },
+  date: { w: 200, h: 80, draw(c, it){ c.rotate(-.04); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 8; c.fillStyle = '#fff8f1'; rr(c, -92, -30, 184, 60, 14); c.fill(); c.shadowColor = 'transparent'; c.fillStyle = '#e0284a'; rr(c, -92, -30, 44, 60, 14); c.fill(); c.fillRect(-60, -30, 12, 60); c.fillStyle = '#fff'; c.font = '900 20px Nunito'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('♥', -70, 1); c.fillStyle = '#2a1013'; c.font = '900 26px Nunito'; c.fillText(it.label || dateNow(), 22, 2); } },
+  sleep: { w: 150, h: 90, draw(c, it){ c.rotate(.06); badge(c, (it.label || clockNow()) + ' here', '#c4a0ff', '#1f0f3a', '900 26px Nunito', 140, 52, 0); } }
+};
+const clockNow = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const dateNow = () => new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const PACKS = {
+  love: ['heart', 'hearts', 'missyou', 'thinking', 'xoxo', 'youme', 'letter', 'kiss', 'sparkle', 'flower', 'gm', 'gn'],
+  now: ['time', 'date', 'sleep'],
+  emoji: ['❤️', '🥰', '😘', '😍', '🫶', '💕', '💖', '💌', '✨', '🌸', '🌹', '💐', '🌙', '☀️', '⭐', '🌈', '🔥', '😂', '🥺', '🙈', '😴', '🤗', '😎', '🫠', '☕', '🍕', '🍓', '🍦', '🎂', '🍷', '🎉', '🎈', '🧸', '🐶', '🐱', '🦋', '🌊', '🌻', '✈️', '🏠', '🎧', '📸', '👀', '💋', '🤍', '💯', '👑', '📍']
+};
+
+/* items on the stage */
+const itemsEl = $('#items');
+let itemSeq = 0;
+function itemEl(it){
+  let el = itemsEl.querySelector(`[data-id="${it.id}"]`);
+  if (!el){ el = document.createElement('div'); el.className = 'item'; el.dataset.id = it.id; el.appendChild(document.createElement('canvas')); itemsEl.appendChild(el); }
+  return el;
+}
+function paintItem(it){
+  const el = itemEl(it), cv = el.firstChild, m = measure(it), q = DPR * 2.2;      // drawn sharp enough to enlarge
+  cv.width = Math.ceil(m.w * U * q); cv.height = Math.ceil(m.h * U * q); cv.style.width = m.w * U + 'px'; cv.style.height = m.h * U + 'px';
+  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, cv.width / 2, cv.height / 2); drawItem(c, it, U * q);
+  placeItem(it);
+}
+function placeItem(it){
+  const el = itemEl(it), m = measure(it);
+  el.style.transform = `translate(${it.x * W - m.w * U / 2}px, ${it.y * H - m.h * U / 2}px) rotate(${it.r}rad) scale(${it.s})`;
+}
+function renderItems(){
+  const ids = new Set(doc.items.map(i => i.id));
+  for (const el of [...itemsEl.children]) if (!ids.has(el.dataset.id)) el.remove();
+  doc.items.forEach(it => { paintItem(it); itemsEl.appendChild(itemEl(it)); });
+}
+function addItem(it, fromX, fromY){
+  remember();
+  const busy = doc.items.filter(o => Math.abs(o.x - .5) < .08 && Math.abs(o.y - .42) < .06).length;
+  Object.assign(it, { id: 'i' + Date.now().toString(36) + (itemSeq++), x: .5 + (busy ? (busy % 2 ? .12 : -.12) : 0), y: .42 + busy * .09, s: 1, r: 0, t: now() });
+  if (it.kind === 'sticker' && (it.sticker === 'time' || it.sticker === 'sleep')) it.label = clockNow();
+  if (it.kind === 'sticker' && it.sticker === 'date') it.label = dateNow();
+  if (it.kind !== 'text'){ it.r = (Math.random() - .5) * .25; it.s = it.kind === 'emoji' ? 1.1 : 1; }
+  doc.items.push(it); paintItem(it); const el = itemEl(it); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  SND.pop(1.1); haptic('pop'); save();
+}
+
+/* ================= gestures: draw, or move, pinch and turn an item ================= */
+const ptrs = new Map();
+let g = null;          // the gesture on an item
+const bin = $('#bin'), gv = $('#gv'), gh = $('#gh');
+function itemAt(x, y){
+  const els = document.elementsFromPoint(x, y);
+  const el = els.find(e => e.classList && e.classList.contains('item'));
+  return el ? doc.items.find(i => i.id === el.dataset.id) : null;
+}
+stage.addEventListener('pointerdown', e => {
+  if (mode === 'text') return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  stage.setPointerCapture(e.pointerId);
+  if (g && ptrs.size === 2){ beginPinch(); return; }
+  const it = mode === 'draw' ? null : itemAt(e.clientX, e.clientY);
+  if (it){
+    remember();
+    g = { it, ox: it.x, oy: it.y, sx: e.clientX, sy: e.clientY, moved: false, snapX: false, snapY: false, snapR: false, t: performance.now() };
+    doc.items.push(doc.items.splice(doc.items.indexOf(it), 1)[0]); itemsEl.appendChild(itemEl(it));     // brings it to the front
+    itemEl(it).style.transition = 'none'; haptic('tick'); SND.soft();
+    return;
+  }
+  if (mode === 'draw' && ptrs.size === 1) startStroke(e);
+  else if (mode === 'idle' && ptrs.size === 1) tapStart = { x: e.clientX, y: e.clientY, t: performance.now() };
+});
+let tapStart = null, lastTap = { t: 0, id: '' };
+stage.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (cur){ moveStroke(e); return; }
+  if (!g) return;
+  if (g.pinch){ doPinch(); return; }
+  const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
+  if (!g.moved && Math.hypot(dx, dy) > 4){ g.moved = true; bin.classList.add('on'); }
+  if (!g.moved) return;
+  let x = g.ox + dx / W, y = g.oy + dy / H;
+  const sx = Math.abs(x - .5) < .018, sy = Math.abs(y - .42) < .014 || Math.abs(y - .5) < .014;
+  if (sx){ x = .5; if (!g.snapX){ haptic('snap'); SND.tick(); } } if (sy){ y = Math.abs(y - .5) < .014 ? .5 : .42; if (!g.snapY){ haptic('snap'); SND.tick(); } }
+  g.snapX = sx; g.snapY = sy; gv.classList.toggle('on', sx); gh.classList.toggle('on', sy); gh.style.top = (y * 100) + '%';
+  g.it.x = x; g.it.y = y;
+  const br = bin.getBoundingClientRect(), hot = Math.hypot(e.clientX - (br.left + br.width / 2), e.clientY - (br.top + br.height / 2)) < 60;
+  if (hot !== g.hot){ g.hot = hot; bin.classList.toggle('hot', hot); itemEl(g.it).classList.toggle('doomed', hot); haptic(hot ? 'thud' : 'tick'); if (hot) SND.plop(); }
+  placeItem(g.it); if (hot) itemEl(g.it).style.transform += ' scale(.55)';
+});
+function beginPinch(){
+  const [a, b] = [...ptrs.values()];
+  g.pinch = { d: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x), s: g.it.s, r: g.it.r, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, ox: g.it.x, oy: g.it.y };
+  g.moved = true; bin.classList.remove('on');
+}
+function doPinch(){
+  const [a, b] = [...ptrs.values()], p = g.pinch;
+  const d = Math.hypot(b.x - a.x, b.y - a.y), an = Math.atan2(b.y - a.y, b.x - a.x);
+  g.it.s = Math.max(.25, Math.min(6, p.s * d / p.d));
+  let r = p.r + an - p.a; const near = Math.abs(((r % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI) < .06;   // snaps level
+  if (near){ r = Math.round(r / (Math.PI * 2)) * Math.PI * 2; if (!g.snapR){ haptic('snap'); SND.tick(); } } g.snapR = near;
+  g.it.r = r; g.it.x = p.ox + ((a.x + b.x) / 2 - p.cx) / W; g.it.y = p.oy + ((a.y + b.y) / 2 - p.cy) / H;
+  placeItem(g.it);
+}
+function endPointer(e){
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (cur && !ptrs.size){ endStroke(); return; }
+  if (g){
+    if (ptrs.size === 1 && g.pinch){ const [p] = [...ptrs.values()]; g.pinch = null; g.sx = p.x; g.sy = p.y; g.ox = g.it.x; g.oy = g.it.y; return; }
+    if (ptrs.size) return;
+    const it = g.it, el = itemEl(it); el.style.transition = '';
+    bin.classList.remove('on', 'hot'); gv.classList.remove('on'); gh.classList.remove('on'); el.classList.remove('doomed');
+    if (g.hot){ poof(e.clientX, e.clientY); doc.items.splice(doc.items.indexOf(it), 1); el.remove(); SND.poof(); haptic('poof'); save(); }
+    else if (!g.moved){
+      hist.pop(); updUndo();
+      const t = performance.now();
+      if (it.kind === 'text' && t - lastTap.t < 320 && lastTap.id === it.id) openText(it);
+      else if (it.kind === 'text' && t - g.t < 250){ lastTap = { t, id: it.id }; setTimeout(() => { if (lastTap.id === it.id && performance.now() - lastTap.t >= 300 && mode !== 'text'){ lastTap = { t: 0, id: '' }; openText(it); } }, 320); }
+      else if (it.kind === 'sticker' && STICKERS[it.sticker].draw.length > 1){ it.label = it.sticker === 'date' ? dateNow() : clockNow(); paintItem(it); springy(el); }
+      else springy(el.firstChild);
+    } else { paintItem(it); save(); }
+    g = null; return;
+  }
+  if (tapStart && mode === 'idle' && !ptrs.size){
+    const d = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y);
+    if (d < 8 && performance.now() - tapStart.t < 350) openText(null, (e.clientY - stage.getBoundingClientRect().top) / H);   // tap anywhere to write, like Snapchat
+    tapStart = null;
+  }
+}
+stage.addEventListener('pointerup', endPointer); stage.addEventListener('pointercancel', endPointer);
+stage.addEventListener('wheel', e => {
+  const it = itemAt(e.clientX, e.clientY); if (!it) return; e.preventDefault();
+  if (e.shiftKey) it.r += e.deltaY * .003; else it.s = Math.max(.25, Math.min(6, it.s * (1 - e.deltaY * .0015)));
+  placeItem(it); clearTimeout(stage.wt); stage.wt = setTimeout(() => { paintItem(it); save(); }, 200);
+}, { passive: false });
+
+function poof(x, y){
+  const fx = $('#fx');
+  for (let i = 0; i < 12; i++){
+    const d = document.createElement('i'), a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 50;
+    d.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:10px;height:10px;border-radius:50%;background:rgba(255,248,241,.9)`;
+    fx.appendChild(d); d.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r - 5}px,${Math.sin(a) * r - 5}px) scale(.2)`, opacity: 0 }], { duration: 450, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => d.remove();
+  }
+}
+
+/* ================= text editor ================= */
+const texted = $('#texted'), tin = $('#tinput');
+let editing = null, tStyle = 'classic', tColor = '#ffffff', tAlign = 'center', tY = .42;
+$('#tsw').innerHTML = TCOLS.map(c => `<button class="sw" style="background:${c}" data-c="${c}" aria-label="Colour ${c}"></button>`).join('');
+function styleInput(){
+  const [wt, fs, fam] = fontFor(tStyle), k = Math.min(1.1, W / 400) * (fs >= 34 ? .95 : 1);
+  tin.style.font = `${wt} ${fs * k}px/${tStyle === 'script' ? 1.45 : 1.22} ${fam}`; tin.style.textAlign = tAlign;
+  tin.style.color = tStyle === 'strong' ? (lum(tColor) > .6 ? '#111' : '#fff') : tStyle === 'neon' ? '#fff' : tColor;
+  tin.style.background = tStyle === 'strong' ? tColor : tStyle === 'type' ? (lum(tColor) > .6 ? 'rgba(20,17,15,.78)' : 'rgba(255,248,241,.9)') : 'transparent';
+  tin.style.textShadow = tStyle === 'neon' ? `0 0 6px ${tColor},0 0 16px ${tColor}` : tStyle === 'classic' ? '0 1px 6px rgba(0,0,0,.35)' : 'none';
+  $('#tStyle').textContent = STYLES.find(s => s.id === tStyle).name;
+  $('#tAlign').textContent = tAlign === 'left' ? '⇤' : tAlign === 'right' ? '⇥' : '≡';
+  for (const b of document.querySelectorAll('#tsw .sw')) b.setAttribute('aria-pressed', String(b.dataset.c === tColor));
+  grow();
+}
+function grow(){ tin.style.height = 'auto'; tin.style.height = tin.scrollHeight + 'px'; }
+function openText(it, y){
+  if (mode === 'draw') setMode('idle');
+  editing = it; tY = y != null ? Math.max(.12, Math.min(.85, y)) : .42;
+  if (it){ tStyle = it.style; tColor = it.color; tAlign = it.align; tin.value = it.text; itemEl(it).style.opacity = 0; }
+  else tin.value = '';
+  mode = 'text'; texted.classList.add('on'); document.body.classList.add('texting'); styleInput(); setTimeout(() => tin.focus(), 30); SND.soft(); haptic('soft');
+}
+function closeText(){
+  const text = tin.value.replace(/\s+$/, '');
+  texted.classList.remove('on'); document.body.classList.remove('texting'); mode = 'idle'; tin.blur();
+  if (editing){
+    itemEl(editing).style.opacity = '';
+    if (!text){ remember(); doc.items.splice(doc.items.indexOf(editing), 1); itemEl(editing).remove(); save(); }
+    else if (text !== editing.text || tStyle !== editing.style || tColor !== editing.color || tAlign !== editing.align){ remember(); Object.assign(editing, { text, style: tStyle, color: tColor, align: tAlign }); paintItem(editing); springy(itemEl(editing).firstChild); SND.pop(); save(); }
+  } else if (text){
+    addItem({ kind: 'text', text, style: tStyle, color: tColor, align: tAlign });
+    const it = doc.items[doc.items.length - 1]; it.y = tY; it.r = 0; placeItem(it);
+  }
+  editing = null;
+}
+tin.addEventListener('input', grow);
+$('#tDone').addEventListener('click', closeText);
+texted.addEventListener('pointerdown', e => { if (e.target === texted || e.target.classList.contains('tbox')) closeText(); });
+$('#tStyle').addEventListener('click', e => { const i = STYLES.findIndex(s => s.id === tStyle); tStyle = STYLES[(i + 1) % STYLES.length].id; styleInput(); springy(e.currentTarget); haptic('tick'); SND.pop(1 + i * .07); tin.focus(); });
+$('#tAlign').addEventListener('click', e => { tAlign = tAlign === 'center' ? 'left' : tAlign === 'left' ? 'right' : 'center'; styleInput(); springy(e.currentTarget); haptic('tick'); SND.tick(); tin.focus(); });
+$('#tsw').addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; tColor = b.dataset.c; styleInput(); springy(b); haptic('tick'); SND.pop(1.2); tin.focus(); });
+tin.addEventListener('keydown', e => { if (e.key === 'Escape') closeText(); });
+
+/* ================= sheets ================= */
+const scrim = $('#scrim');
+let sheetOpen = null;
+function openSheet(id){ closeSheet(); sheetOpen = $('#' + id); sheetOpen.classList.add('on'); scrim.classList.add('on'); SND.whoosh(); haptic('soft'); }
+function closeSheet(){ if (sheetOpen) sheetOpen.classList.remove('on'); sheetOpen = null; scrim.classList.remove('on'); }
+scrim.addEventListener('click', closeSheet);
+function stickerThumb(id){
+  const c = document.createElement('canvas'), s = STICKERS[id], k = 2;
+  const m = { w: s.w || 120, h: s.h || 120 }, side = Math.max(m.w, m.h);
+  c.width = c.height = Math.round(side * k); const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2);
+  drawItem(x, { kind: 'sticker', sticker: id, label: id === 'date' ? dateNow() : id === 'time' || id === 'sleep' ? clockNow() : '' }, k);
+  return c;
+}
+function showPack(p){
+  for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-selected', String(t.dataset.tab === p));
+  const gEl = $('#sgrid'); gEl.className = 'grid' + (p === 'emoji' ? ' emoji' : ''); gEl.innerHTML = '';
+  for (const id of PACKS[p]){
+    const b = document.createElement('button'); b.className = 'st' + (p === 'emoji' ? ' e' : '');
+    if (p === 'emoji'){ b.textContent = id; b.dataset.emoji = id; b.setAttribute('aria-label', id); }
+    else { b.dataset.sticker = id; b.setAttribute('aria-label', id); b.appendChild(stickerThumb(id)); }
+    gEl.appendChild(b);
+  }
+}
+document.querySelector('.tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; showPack(t.dataset.tab); SND.tick(); haptic('tick'); });
+$('#sgrid').addEventListener('click', e => {
+  const b = e.target.closest('.st'); if (!b) return; springy(b);
+  closeSheet();
+  setTimeout(() => addItem(b.dataset.emoji ? { kind: 'emoji', emoji: b.dataset.emoji } : { kind: 'sticker', sticker: b.dataset.sticker }), 120);
+});
+
+/* backgrounds */
+$('#bgrow').innerHTML = Object.keys(SAMPLES).map(id => `<button class="bgopt" data-bg="${id}" aria-label="${id}"></button>`).join('');
+function paintBgThumbs(){ for (const b of document.querySelectorAll('.bgopt')) if (!b.style.backgroundImage) b.style.backgroundImage = `url("${sampleUrl(b.dataset.bg, 180, 320)}")`; }
+$('#bgrow').addEventListener('click', e => { const b = e.target.closest('.bgopt'); if (!b) return; springy(b); setBg(b.dataset.bg); closeSheet(); SND.chime(); haptic('pop'); });
+$('#bgPhoto').addEventListener('click', () => { if (NATIVE && NATIVE.pickPhoto){ NATIVE.pickPhoto(); return; } $('#file').click(); });
+$('#bgWall').addEventListener('click', () => {
+  if (NATIVE && NATIVE.wallpaper){ NATIVE.wallpaper(); return; }
+  toast('In the app this grabs your phone’s wallpaper. Here, pick a photo or one of these.', 3200); haptic('soft');
+});
+// The app hands a picked photo or the wallpaper back here.
+window.InSyncSetBackground = url => { const id = 'u:' + Date.now().toString(36); setBg(id, url); closeSheet(); SND.chime(); haptic('pop'); };
+$('#file').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return; e.target.value = '';
+  const img = new Image(), u = URL.createObjectURL(f);
+  img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); window.InSyncSetBackground(c.toDataURL('image/jpeg', .85)); };
+  img.onerror = () => toast('That photo wouldn’t open. Try another?');
+  img.src = u;
+});
+
+/* ================= rail ================= */
+$('#bText').addEventListener('click', e => { springy(e.currentTarget); openText(null); });
+$('#bDraw').addEventListener('click', e => { springy(e.currentTarget); setMode('draw'); paintHue(); paintSize(); pickBrush(tool); SND.pop(); haptic('soft'); });
+$('#dDone').addEventListener('click', () => { setMode('idle'); SND.pop(.9); haptic('soft'); });
+$('#bSticker').addEventListener('click', e => { springy(e.currentTarget); openSheet('stickers'); });
+$('#bBg').addEventListener('click', e => { springy(e.currentTarget); paintBgThumbs(); openSheet('bgs'); });
+$('#bUndo').addEventListener('click', e => { springy(e.currentTarget); undo(); });
+$('#dUndo').addEventListener('click', e => { springy(e.currentTarget); undo(); });
+addEventListener('keydown', e => {
+  if (mode === 'text') return;
+  if ((e.metaKey || e.ctrlKey) && e.key === 'z'){ e.preventDefault(); undo(); }
+  else if (e.key === 'Escape'){ if (sheetOpen) closeSheet(); else if (mode === 'draw') setMode('idle'); }
+});
+
+/* ================= replay: how it draws itself on their phone ================= */
+// Builds a timeline from when each stroke and item was made, squeezing long pauses and slow
+// strokes so the whole note plays in a few seconds, however long you spent on it.
+function timeline(d){
+  const ev = [...d.strokes.map(s => ({ kind: 's', t: s.t, dur: s.p[s.p.length - 1][2] || 0, s })), ...d.items.map(it => ({ kind: 'i', t: it.t, dur: 0, it }))].sort((a, b) => a.t - b.t);
+  let clock = 350, prevEnd = null;
+  for (const e of ev){
+    const gap = prevEnd == null ? 0 : Math.max(0, e.t - prevEnd);
+    clock += Math.min(gap, 260) + 60;
+    e.at = clock; e.len = e.kind === 's' ? Math.max(160, Math.min(e.dur * .7, 1500)) : 520;
+    clock += e.kind === 's' ? e.len : 220; prevEnd = e.t + e.dur;
+  }
+  const total = clock + 600, k = total > 9000 ? 9000 / total : 1;
+  for (const e of ev){ e.at *= k; e.len *= k; }
+  return { ev, total: total * k };
+}
+function replay(canvas, d, bgImg, done){
+  const c = canvas.getContext('2d'), w = canvas.width / DPR, h = canvas.height / DPR;
+  const layer = document.createElement('canvas'); layer.width = canvas.width; layer.height = canvas.height;
+  const lc = layer.getContext('2d'); const tl = timeline(d), t0 = performance.now();
+  // the replay draws with the same brush code, at their screen's size
+  const keep = { W, H, U }; let stopped = false, lastStroke = -1;
+  const frame = () => {
+    if (stopped) return;
+    const t = performance.now() - t0;
+    [W, H, U] = [w, h, w / 400];
+    c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, w, h); drawCover(c, bgImg, w, h);
+    lc.setTransform(DPR, 0, 0, DPR, 0, 0); lc.clearRect(0, 0, w, h);
+    tl.ev.forEach((e, idx) => {
+      if (e.kind !== 's' || t < e.at) return;
+      const f = Math.min(1, (t - e.at) / e.len), pts = e.s.p, endT = pts[pts.length - 1][2] || 1;
+      let n = pts.length; if (f < 1){ n = 1; const target = f * endT; while (n < pts.length && pts[n][2] <= target) n++; }
+      paintStroke(lc, e.s, n);
+      if (idx > lastStroke && f < 1){ lastStroke = idx; if (!muted) tone(1900 + Math.random() * 600, .04, .012); }
+    });
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(layer, 0, 0);
+    for (const e of tl.ev){
+      if (e.kind !== 'i' || t < e.at) continue;
+      const f = Math.min(1, (t - e.at) / e.len), sp = f >= 1 ? 1 : 1 + Math.sin(f * Math.PI * 1.2) * .35 * (1 - f) - (1 - f) * .9 * (1 - Math.min(1, f * 4));
+      if (!e.popped){ e.popped = true; SND.pop(1.15); haptic('pop'); }
+      c.save(); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.translate(e.it.x * w, e.it.y * h); c.rotate(e.it.r); c.scale(e.it.s * Math.max(.05, sp), e.it.s * Math.max(.05, sp)); c.globalAlpha = Math.min(1, f * 3);
+      drawItem(c, e.it, w / 400); c.restore();
+    }
+    [W, H, U] = [keep.W, keep.H, keep.U];
+    if (t < tl.total) requestAnimationFrame(frame); else { SND.sparkle(); done && done(); }
+  };
+  requestAnimationFrame(frame);
+  return () => { stopped = true; [W, H, U] = [keep.W, keep.H, keep.U]; };
+}
+
+/* ================= their phone ================= */
+const phone = $('#phone'), pc = $('#pc'), lock = $('#lock'), home = $('#home');
+let showing = null, stopReplay = null;
+function openPhone(d, bgImg, from, fromName){
+  showing = { d, bgImg, from };
+  phone.classList.add('on'); lock.classList.remove('gone'); home.classList.remove('on'); $('#hacts').classList.remove('on');
+  const r = phone.getBoundingClientRect(); pc.width = r.width * DPR; pc.height = r.height * DPR;
+  // Locked, they still see the wallpaper they had; the new note only appears once they unlock.
+  const lockImg = ensureBg('night').img;
+  const paintLock = () => { if (lock.classList.contains('gone')) return; const c = pc.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = '#000'; c.fillRect(0, 0, r.width, r.height); drawCover(c, lockImg, r.width, r.height); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, 0, r.width, r.height); };
+  if (lockImg.complete && lockImg.naturalWidth) paintLock(); else lockImg.addEventListener('load', paintLock, { once: true });
+  if (!bgImg.complete) bgImg.addEventListener('load', () => {}, { once: true });
+  const t = new Date(); $('#lclock').textContent = $('#hclock').textContent = t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  $('#ldate').textContent = t.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#nBody').textContent = from === 'me' ? 'Their lock screen. Swipe up, as if you were them.' : 'Your lock screen. Swipe up, as you would any time.';
+  $('#pReply').style.display = from === 'me' ? 'none' : '';
+  setTimeout(() => { SND.pop(1.3); haptic('pop'); }, 450);
+}
+function unlock(){
+  if (lock.classList.contains('gone')) return;
+  lock.classList.add('gone'); home.classList.add('on'); SND.unlock(); haptic('thud');
+  if (stopReplay) stopReplay();
+  setTimeout(() => { stopReplay = replay(pc, showing.d, showing.bgImg, () => $('#hacts').classList.add('on')); }, 380);
+}
+let lockY = null;
+lock.addEventListener('pointerdown', e => { lockY = e.clientY; lock.setPointerCapture(e.pointerId); });
+lock.addEventListener('pointermove', e => { if (lockY != null){ const dy = Math.min(0, e.clientY - lockY); lock.style.transform = `translateY(${dy * .6}px)`; lock.style.opacity = 1 + dy / 500; } });
+lock.addEventListener('pointerup', e => { const dy = lockY == null ? 0 : e.clientY - lockY; lockY = null; lock.style.transform = lock.style.opacity = ''; if (dy < -60 || Math.abs(dy) < 6) unlock(); });
+$('#pReplay').addEventListener('click', e => { springy(e.currentTarget); $('#hacts').classList.remove('on'); if (stopReplay) stopReplay(); stopReplay = replay(pc, showing.d, showing.bgImg, () => $('#hacts').classList.add('on')); });
+$('#pClose').addEventListener('click', () => { if (stopReplay) stopReplay(); phone.classList.remove('on'); SND.pop(.8); });
+$('#pReply').addEventListener('click', () => {
+  if (stopReplay) stopReplay(); phone.classList.remove('on');
+  hist = []; doc = blank(); const id = 'u:reply' + Date.now().toString(36);
+  BGS[id] = { url: showing.bgImg.src, img: showing.bgImg }; doc.bg = id; resize(); updUndo(); save();
+  toast('Their background, ready for your reply ✎'); SND.chime();
+});
+$('#bPreview').addEventListener('click', e => { springy(e.currentTarget); openPhone(JSON.parse(JSON.stringify(doc)), ensureBg(doc.bg).img, 'me'); });
+
+
+/* ================= people and permissions ================= */
+// Permissions go one way: someone can draw on your wallpaper only if you allow them, and you can draw on
+// theirs only if they allow you. "mine" = people allowed to draw on my wallpaper; "theirs" = people whose
+// wallpaper I can draw on. In the app this talks to the InSync server; on the shelf it's a pretend one.
+const hueOf = u => { let h = 0; for (const ch of (u || '?')) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+const avBg = u => `hsl(${hueOf(u.username)} 80% 78%)`;
+const ini = u => (u.name || u.username || '?').trim()[0].toUpperCase();
+function avatar(u, px){ return `<span class="av" style="width:${px}px;height:${px}px;font-size:${Math.round(px * .42)}px;background:${avBg(u)}">${esc(ini(u))}</span>`; }
+const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const normPhone = p => { const d = String(p || '').replace(/[^\d+]/g, ''); return d.startsWith('+') ? d : d.startsWith('0') ? '+44' + d.slice(1) : d ? '+' + d : ''; };
+const normQ = q => q.trim().toLowerCase();
+
+function Http(base, token){
+  const call = async (method, path, body) => {
+    const r = await fetch(base.replace(/\/+$/, '') + path, { method, headers: { 'Content-Type': 'application/json', ...(token() ? { Authorization: 'Bearer ' + token() } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'The InSync server said no (' + r.status + ').');
+    return d;
+  };
+  return {
+    signup: b => call('POST', '/api/signup', b), me: () => call('GET', '/api/me'), saveMe: b => call('PATCH', '/api/me', b),
+    find: q => call('GET', '/api/find?q=' + encodeURIComponent(q)).then(d => d.results),
+    people: () => call('GET', '/api/people'),
+    ask: id => call('POST', '/api/ask', { to: id }), allow: id => call('POST', '/api/allow', { user: id }),
+    decline: rid => call('POST', '/api/decline', { request: rid }), cancel: rid => call('POST', '/api/cancel', { request: rid }),
+    stopMine: id => call('POST', '/api/stop-mine', { user: id }), stopTheirs: id => call('POST', '/api/stop-theirs', { user: id }),
+    send: (note, bg, to) => call('POST', '/api/notes', { to, note, bg })
+  };
+}
+function Demo(){
+  const K = 'insync.v2.people';
+  const seed = () => ({
+    me: { id: 'me', name: 'You', username: 'you', email: '', phone: '' },
+    users: {
+      sam: { id: 'sam', name: 'Sam', username: 'sam', email: 'sam@example.com', phone: '+447700900001' },
+      priya: { id: 'priya', name: 'Priya', username: 'priya.k', email: 'priya@example.com', phone: '+447700900002' },
+      jordan: { id: 'jordan', name: 'Jordan', username: 'jordz', email: 'jordan@example.com', phone: '+447700900003' },
+      mum: { id: 'mum', name: 'Mum', username: 'mumsy', email: 'mum@example.com', phone: '+447700900004' },
+      alex: { id: 'alex', name: 'Alex Rivera', username: 'alexr', email: 'alex@example.com', phone: '+447700900123' },
+      lou: { id: 'lou', name: 'Lou', username: 'loulou', email: 'lou@example.com', phone: '+447700900456' }
+    },
+    mine: ['sam', 'mum'], theirs: ['sam', 'priya'], incoming: [{ id: 'r1', from: 'jordan' }], outgoing: []
+  });
+  let st; try { st = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {} if (!st || !st.users) st = seed();
+  const save = () => { try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) {} };
+  const wait = v => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(v))), 120));
+  const view = () => ({ me: st.me, users: st.users, mine: st.mine, theirs: st.theirs, incoming: st.incoming, outgoing: st.outgoing });
+  const rm = (a, v) => { const i = a.indexOf(v); if (i >= 0) a.splice(i, 1); };
+  return {
+    me: () => wait(st.me),
+    saveMe: b => {
+      const u = String(b.username || '').toLowerCase().replace(/^@/, '');
+      if (!/^[a-z0-9._]{3,20}$/.test(u)) return Promise.reject(new Error('Usernames are 3–20 letters, numbers, dots or underscores.'));
+      if (Object.values(st.users).some(x => x.username === u)) return Promise.reject(new Error('@' + u + ' is taken.'));
+      Object.assign(st.me, { name: String(b.name || '').slice(0, 40) || u, username: u, email: String(b.email || '').trim().toLowerCase(), phone: normPhone(b.phone) }); save(); return wait(st.me);
+    },
+    find: q => {
+      q = normQ(q); const all = Object.values(st.users); let r = [];
+      if (/^\+?[\d\s()-]{7,}$/.test(q)){ const p = normPhone(q); r = all.filter(u => u.phone === p).map(u => ({ ...u, by: 'phone' })); }
+      else if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(q)) r = all.filter(u => u.email === q).map(u => ({ ...u, by: 'email' }));
+      else { const u = q.replace(/^@/, ''); if (u) r = all.filter(x => x.username.startsWith(u) || x.name.toLowerCase().startsWith(u)).map(x => ({ ...x, by: 'username' })); }
+      return wait(r.map(({ email, phone, ...x }) => x));       // only names and @usernames ever come back
+    },
+    people: () => wait(view()),
+    ask: id => {
+      if (!st.outgoing.some(o => o.to === id) && !st.theirs.includes(id)) st.outgoing.push({ id: 'o' + Date.now(), to: id });
+      save();
+      // in the demo, people say yes after a moment (except the one who's busy)
+      if (id !== 'lou') setTimeout(() => { if (!st.outgoing.some(o => o.to === id)) return; st.outgoing = st.outgoing.filter(o => o.to !== id); if (!st.theirs.includes(id)) st.theirs.push(id); save(); onChange && onChange(st.users[id].name + ' said yes ♥ You can draw on their wallpaper now.'); }, 4200);
+      return wait(view());
+    },
+    allow: id => { if (!st.mine.includes(id)) st.mine.push(id); st.incoming = st.incoming.filter(r => r.from !== id); save(); return wait(view()); },
+    decline: rid => { st.incoming = st.incoming.filter(r => r.id !== rid); save(); return wait(view()); },
+    cancel: rid => { st.outgoing = st.outgoing.filter(r => r.id !== rid); save(); return wait(view()); },
+    stopMine: id => { rm(st.mine, id); save(); return wait(view()); },
+    stopTheirs: id => { rm(st.theirs, id); save(); return wait(view()); },
+    send: (note, bg, to) => wait({ sent: to.length })
+  };
+}
+let onChange = null;
+const SERVER = NATIVE && NATIVE.server ? NATIVE.server() : '';
+const api = SERVER ? Http(SERVER, () => NATIVE.token()) : Demo();
+let P = null;            // the people view
+async function refreshPeople(){
+  if (SERVER && !(NATIVE.token && NATIVE.token())) return;
+  try { P = await api.people(); } catch (e) { toast(e.message); return; }
+  $('#meIni').textContent = ini(P.me); $('#meBtn').style.background = avBg(P.me);
+  const n = P.incoming.length, dot = $('#meDot'); dot.textContent = n; dot.classList.toggle('on', n > 0);
+  if ($('#people').classList.contains('on')) renderPeople();
+  if ($('#person').classList.contains('on') && personId) renderPerson(personId);
+}
+onChange = msg => { refreshPeople(); toast(msg, 3200); SND.chime(); haptic('pop'); };
+const rel = id => ({ mine: P.mine.includes(id), theirs: P.theirs.includes(id), asked: P.outgoing.find(o => o.to === id), asking: P.incoming.find(r => r.from === id) });
+function relBadge(id){
+  const r = rel(id);
+  if (r.mine && r.theirs) return '<span class="badge both">♥ Each other’s</span>';
+  if (r.theirs) return '<span class="badge">You draw on theirs</span>';
+  if (r.mine) return '<span class="badge">Draws on yours</span>';
+  if (r.asked) return '<span class="badge">Asked</span>';
+  return '';
+}
+function personRow(u, extra){ return `<button class="row" data-person="${esc(u.id)}">${avatar(u, 46)}<span class="nm"><b>${esc(u.name)}</b><span>@${esc(u.username)}${u.by && u.by !== 'username' ? ' · found by ' + u.by : ''}</span></span>${extra || relBadge(u.id)}</button>`; }
+function renderPeople(){
+  const U = P.users, sec = (t, n) => `<div class="sec"><span>${t}</span><span>${n || ''}</span></div>`;
+  const isWall = NATIVE && NATIVE.isWallpaper ? NATIVE.isWallpaper() : null;
+  $('#wallCard').innerHTML = isWall === false ? `<div class="perm" style="background:rgba(245,163,166,.16);margin:0 0 10px"><div><b>Make InSync your wallpaper</b><span>Then notes draw themselves on your screen, with nothing to open. Your current background stays until someone draws on it.</span></div><button class="mini" id="setWall">Set</button></div>`
+    : isWall === true ? `<div class="perm" style="margin:0 0 10px"><div><b>On my lock screen too</b><span>After a note plays, it stays on your lock screen.</span></div><button class="tog" role="switch" id="lockTog" aria-checked="${NATIVE.lockToo()}" aria-label="Notes on my lock screen too"></button></div>` : '';
+  const sw = $('#setWall'); if (sw) sw.onclick = makeWallpaper;
+  const lt = $('#lockTog'); if (lt) lt.onclick = () => { const on = lt.getAttribute('aria-checked') !== 'true'; lt.setAttribute('aria-checked', String(on)); NATIVE.setLockToo(on); haptic('tick'); SND.tick(); };
+  if (NATIVE && !SERVER) $('#wallCard').innerHTML += `<div class="perm" style="margin:0 0 10px;flex-wrap:wrap"><div><b>Connect to your InSync server</b><span>Until then, the people here are pretend.</span></div><div class="search" style="width:100%;margin:4px 0 0"><input id="srvUrl" placeholder="https://insync.yourname.workers.dev" autocapitalize="off" spellcheck="false"></div><button class="mini" id="srvGo">Connect</button></div>`;
+  const sg = $('#srvGo'); if (sg) sg.onclick = () => { const u = $('#srvUrl').value.trim(); if (!/^https:\/\/[\w.-]+/.test(u)){ toast('That should start with https://'); return; } NATIVE.setServer(u); };
+  $('#meRow').innerHTML = `${avatar(P.me, 52)}<span class="nm"><b>${esc(P.me.name)}</b><span>@${esc(P.me.username)} · Edit your profile</span></span><span class="badge">›</span>`;
+  let h = '';
+  if (P.incoming.length){
+    h += sec('Asking you', P.incoming.length);
+    h += P.incoming.map(r => { const u = U[r.from]; return `<div class="row">${avatar(u, 46)}<span class="nm"><b>${esc(u.name)}</b><span>wants to draw on your wallpaper</span></span><button class="mini" data-allow="${esc(u.id)}">Allow</button><button class="mini ghost" data-decline="${esc(r.id)}" aria-label="Not now">✕</button></div>`; }).join('');
+  }
+  const both = P.mine.filter(id => P.theirs.includes(id)), onlyTheirs = P.theirs.filter(id => !P.mine.includes(id)), onlyMine = P.mine.filter(id => !P.theirs.includes(id));
+  h += sec('Your people', P.theirs.length + P.mine.length ? '' : '');
+  const list = [...both, ...onlyTheirs, ...onlyMine].map(id => U[id]).filter(Boolean);
+  h += list.length ? list.map(u => personRow(u)).join('') : '<p class="empty">Nobody yet. Search above to find someone.</p>';
+  if (P.outgoing.length){ h += sec('Waiting for a yes'); h += P.outgoing.map(o => personRow(U[o.to], `<button class="mini ghost" data-cancel="${esc(o.id)}">Cancel</button>`)).join(''); }
+  $('#lists').innerHTML = h;
+}
+let qT = 0;
+$('#q').addEventListener('input', () => {
+  clearTimeout(qT); const q = $('#q').value;
+  if (!q.trim()){ $('#results').innerHTML = ''; return; }
+  qT = setTimeout(async () => {
+    let r = []; try { r = await api.find(q); } catch (e) { $('#results').innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
+    r = r.filter(u => u.id !== P.me.id);
+    $('#results').innerHTML = r.length ? '<div class="sec"><span>Found</span></div>' + r.map(u => personRow(u)).join('') : `<p class="empty">${/@.+\./.test(q) || /\d{6,}/.test(q) ? 'Nobody on InSync with that yet. Emails and phone numbers have to match exactly.' : 'No one by that name yet.'}</p>`;
+  }, 220);
+});
+let personId = null;
+function renderPerson(id){
+  personId = id; const u = P.users[id] || P.users[id]; if (!u) return; const r = rel(id);
+  $('#person h2').textContent = '';
+  let h = `<div class="prof">${avatar(u, 88)}<h3>${esc(u.name)}</h3><span>@${esc(u.username)}</span></div>`;
+  if (r.asking) h += `<div class="perm" style="background:rgba(245,163,166,.14)"><div><b>${esc(u.name)} is asking</b><span>to draw on your wallpaper</span></div><button class="mini" data-allow="${esc(id)}">Allow</button></div>`;
+  h += `<div class="perm"><div><b>Can draw on my wallpaper</b><span>${r.mine ? 'Their notes show up on your lock and home screens.' : 'Off. They can’t send you notes.'}</span></div><button class="tog" role="switch" aria-checked="${r.mine}" data-mine="${esc(id)}" aria-label="${esc(u.name)} can draw on my wallpaper"></button></div>`;
+  h += `<div class="perm"><div><b>I can draw on theirs</b><span>${r.theirs ? 'Allowed. Send them something.' : r.asked ? 'Asked. Waiting for them to say yes.' : 'Only they can allow this.'}</span></div>${r.theirs ? `<button class="mini ghost" data-stoptheirs="${esc(id)}">Stop</button>` : r.asked ? `<button class="mini ghost" data-cancel="${esc(r.asked.id)}">Cancel</button>` : `<button class="mini" data-ask="${esc(id)}">Ask</button>`}</div>`;
+  if (r.theirs) h += `<button class="pill send wide" data-drawfor="${esc(id)}">Draw something for ${esc(u.name.split(' ')[0])} ✎</button>`;
+  $('#personBody').innerHTML = h;
+}
+function openPanel(id){ $('#' + id).classList.add('on'); SND.whoosh(); haptic('soft'); }
+function closePanel(id){ $('#' + id).classList.remove('on'); SND.pop(.85); }
+$('#meBtn').addEventListener('click', async e => { springy(e.currentTarget); await refreshPeople(); renderPeople(); openPanel('people'); });
+$('#peopleX').addEventListener('click', () => closePanel('people'));
+$('#personX').addEventListener('click', () => { closePanel('person'); personId = null; });
+$('#profileX').addEventListener('click', () => closePanel('profile'));
+let sendPick = new Set(), preferSend = null;
+async function act(fn, msg){ try { P = await fn(); renderPeople(); if (personId) renderPerson(personId); refreshPeople(); if (msg){ toast(msg); } SND.pop(1.1); haptic('pop'); } catch (e) { toast(e.message); SND.plop(); } }
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-person],[data-allow],[data-decline],[data-cancel],[data-ask],[data-mine],[data-stoptheirs],[data-drawfor]');
+  if (!t || !P) return; springy(t);
+  const d = t.dataset;
+  if (d.allow) return act(() => api.allow(d.allow), (P.users[d.allow].name) + ' can draw on your wallpaper now.');
+  if (d.decline) return act(() => api.decline(d.decline));
+  if (d.cancel) return act(() => api.cancel(d.cancel), 'Request cancelled.');
+  if (d.ask) return act(() => api.ask(d.ask), 'Asked. You’ll hear when they say yes.');
+  if (d.stoptheirs) return act(() => api.stopTheirs(d.stoptheirs), 'You won’t draw on their wallpaper any more.');
+  if (d.mine){ const on = t.getAttribute('aria-checked') !== 'true'; t.setAttribute('aria-checked', String(on)); return act(() => on ? api.allow(d.mine) : api.stopMine(d.mine), on ? 'Allowed.' : 'Done. They can’t draw on yours now.'); }
+  if (d.drawfor){ preferSend = d.drawfor; closePanel('person'); closePanel('people'); personId = null; toast('Draw away. It’ll go to ' + P.users[d.drawfor].name.split(' ')[0] + ' ✎'); return; }
+  if (d.person){ renderPerson(d.person); openPanel('person'); }
+});
+$('#meRow').addEventListener('click', () => {
+  const m = P.me;
+  $('#profileBody').innerHTML = `<div class="prof">${avatar(m, 88)}</div>
+    <label class="sec" style="margin-top:6px"><span>Name</span></label><div class="search"><input id="pfName" value="${esc(m.name)}" maxlength="40"></div>
+    <label class="sec"><span>Username</span></label><div class="search"><b style="opacity:.6">@</b><input id="pfUser" value="${esc(m.username)}" maxlength="20" autocapitalize="off"></div>
+    <label class="sec"><span>Email</span><span>optional</span></label><div class="search"><input id="pfEmail" value="${esc(m.email || '')}" type="email" placeholder="So people can find you"></div>
+    <label class="sec"><span>Phone</span><span>optional</span></label><div class="search"><input id="pfPhone" value="${esc(m.phone || '')}" type="tel" placeholder="So people can find you"></div>
+    <p class="empty">People only find you by email or phone if they type it exactly. Nobody sees yours.</p>
+    <button class="pill send wide" id="pfSave">Save</button>`;
+  openPanel('profile');
+  $('#pfSave').onclick = async () => { try { await api.saveMe({ name: $('#pfName').value, username: $('#pfUser').value, email: $('#pfEmail').value, phone: $('#pfPhone').value }); closePanel('profile'); await refreshPeople(); renderPeople(); toast('Saved ♥'); SND.chime(); } catch (e) { toast(e.message); SND.plop(); haptic('thud'); } };
+});
+
+/* ================= send ================= */
+$('#bSend').addEventListener('click', async e => {
+  springy(e.currentTarget);
+  if (!doc.strokes.length && !doc.items.length){ toast('Draw something first ✎'); SND.plop(); haptic('soft'); return; }
+  if (!P) await refreshPeople(); if (!P) return;
+  const can = P.theirs.map(id => P.users[id]).filter(Boolean);
+  if (!can.length){ toast('Nobody’s let you draw on their wallpaper yet. Find someone and ask ♥', 3200); openPanel('people'); renderPeople(); return; }
+  if (!sendPick.size || [...sendPick].some(id => !P.theirs.includes(id))) sendPick = new Set(preferSend && P.theirs.includes(preferSend) ? [preferSend] : [can[0].id]);
+  paintSendChips(); openSheet('sendSheet');
+});
+function paintSendChips(){
+  const can = P.theirs.map(id => P.users[id]).filter(Boolean);
+  $('#sendChips').innerHTML = can.map(u => `<button class="chip" data-pick="${esc(u.id)}" aria-pressed="${sendPick.has(u.id)}">${avatar(u, 60)}<b>${esc(u.name.split(' ')[0])}</b></button>`).join('');
+  const n = sendPick.size; $('#sendGo').firstChild.textContent = n ? (n === 1 ? 'Send to ' + P.users[[...sendPick][0]].name.split(' ')[0] + ' ' : 'Send to ' + n + ' ') : 'Pick someone ';
+  $('#sendGo').style.opacity = n ? 1 : .5; $('#sendAll').textContent = n === can.length ? 'None' : 'All';
+}
+$('#sendChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; const id = c.dataset.pick; sendPick.has(id) ? sendPick.delete(id) : sendPick.add(id); paintSendChips(); springy(c.querySelector('.av')); haptic('tick'); SND.pop(sendPick.has(id) ? 1.2 : .9); });
+$('#sendAll').addEventListener('click', () => { const can = P.theirs; sendPick = sendPick.size === can.length ? new Set() : new Set(can); paintSendChips(); haptic('tick'); SND.tick(); });
+$('#sendGo').addEventListener('click', async e => {
+  if (!sendPick.size){ SND.plop(); return; }
+  springy(e.currentTarget);
+  const to = [...sendPick], names = to.map(id => P.users[id].name.split(' ')[0]);
+  const payload = JSON.parse(JSON.stringify(doc)), bgUrl = BGS[doc.bg].url;
+  if (SERVER) for (const it of payload.items) Object.assign(it, exportItem(it));
+  closeSheet();
+  api.send(payload, bgUrl, to).catch(err => toast('Couldn’t send: ' + err.message, 3600));
+  // the note folds into a paper plane and flies off
+  SND.whoosh(); haptic('send');
+  const a = stage.animate([{ transform: 'none', opacity: 1, borderRadius: '0' }, { transform: 'scale(.5) rotate(-6deg)', opacity: 1, borderRadius: '28px', offset: .45 }, { transform: 'translate(60%,-80%) scale(.05) rotate(-20deg)', opacity: 0, borderRadius: '28px' }], { duration: RM ? 10 : 850, easing: 'cubic-bezier(.5,0,.3,1)' });
+  hearts(innerWidth * .8, innerHeight * .85);
+  a.onfinish = () => {
+    lastSent = { d: payload, img: ensureBg(doc.bg).img };
+    stage.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'ease-out' });
+    SND.chime(); toast('Sent ♥ It’ll draw itself when ' + (names.length > 2 ? names.length + ' people unlock.' : names.join(' and ') + ' unlock' + (names.length > 1 ? '.' : 's.')), 3200);
+    remember(); doc.strokes = []; doc.items = []; doc.start = Date.now(); renderInk(); renderItems(); save(); preferSend = null;
+  };
+});
+let lastSent = null;
+function exportItem(it){
+  const m = measure(it), k = Math.min(9, 2.8 * Math.max(1, it.s)), c = document.createElement('canvas');
+  c.width = Math.ceil(m.w * k); c.height = Math.ceil(m.h * k);
+  const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); drawItem(x, it, k);
+  return { png: c.toDataURL('image/png'), pk: k };
+}
+function hearts(x, y){
+  const fx = $('#fx');
+  for (let i = 0; i < 14; i++){
+    const h = document.createElement('i'); h.textContent = '♥';
+    h.style.cssText = `position:absolute;left:${x}px;top:${y}px;color:${['#f5a3a6', '#ff5d73', '#ffd0dc'][i % 3]};font-size:${14 + Math.random() * 18}px;font-style:normal`;
+    fx.appendChild(h);
+    h.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 1 }, { transform: `translate(${(Math.random() - .5) * 220}px,${-120 - Math.random() * 260}px) rotate(${(Math.random() - .5) * 90}deg) scale(1)`, opacity: 0 }], { duration: 1100 + Math.random() * 600, easing: 'cubic-bezier(.2,.7,.3,1)', delay: i * 30 }).onfinish = () => h.remove();
+  }
+}
+
+/* ================= a note from them (the demo's partner) ================= */
+// A made-up note, drawn by code with real timings, so you can feel the unlock.
+function partnerNote(){
+  const d = { v: 2, start: 0, bg: 'peach', strokes: [], items: [] };
+  const hp = [], N = 70;
+  for (let i = 0; i <= N; i++){ const a = i / N * Math.PI * 2, x = 16 * Math.pow(Math.sin(a), 3), y = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)); hp.push([+(.5 + x / 17 * .3).toFixed(4), +(.4 + y / 17 * .3 * (9 / 19.5)).toFixed(4), Math.round(i * 22)]); }
+  d.strokes.push({ tool: 'neon', c: '#ff5d73', w: 7, t: 0, p: hp });
+  const sq = []; for (let i = 0; i <= 40; i++){ const x = .2 + i / 40 * .6; sq.push([+x.toFixed(4), +(.62 + Math.sin(i / 3) * .012).toFixed(4), i * 18]); }
+  d.strokes.push({ tool: 'highlighter', c: '#ffd666', w: 10, t: 2100, p: sq });
+  d.items.push({ id: 'p1', kind: 'text', text: 'miss you already', style: 'script', color: '#ffffff', align: 'center', x: .5, y: .61, s: 1, r: -.04, t: 2600 });
+  d.items.push({ id: 'p2', kind: 'sticker', sticker: 'sparkle', x: .8, y: .24, s: .8, r: .2, t: 3400 });
+  d.items.push({ id: 'p3', kind: 'emoji', emoji: '🥰', x: .22, y: .78, s: 1, r: -.2, t: 3800 });
+  d.items.push({ id: 'p4', kind: 'sticker', sticker: 'time', label: '07:42', x: .72, y: .8, s: .75, r: .08, t: 4300 });
+  return d;
+}
+$('#inbox').addEventListener('click', e => {
+  springy(e.currentTarget); e.currentTarget.classList.remove('on');
+  if (SERVER){ NATIVE.playInbox && NATIVE.playInbox(); return; }
+  try { localStorage.setItem('insync.v2.seen', '1'); } catch (err) {}
+  openPhone(partnerNote(), ensureBg('peach').img, 'them');
+});
+// The app calls this when a note arrives.
+window.InSyncIncoming = (json, bgUrl, from) => { const d = JSON.parse(json), img = new Image(); img.src = bgUrl || ensureBg('dusk').url; img.onload = () => openPhone(d, img, 'them', from); };
+window.InSyncToast = (m, ms) => toast(m, ms);
+// Your wallpaper keeps the background you have here until someone draws on it.
+function makeWallpaper(){ if (!NATIVE || !NATIVE.setWallpaper) return; try { NATIVE.setHomeBackground && NATIVE.setHomeBackground(BGS[doc.bg].url); } catch (e) {} NATIVE.setWallpaper(); }
+// The phone's back button: closes whatever is on top. Returns true if something was closed.
+window.InSyncBack = () => {
+  if (phone.classList.contains('on')){ $('#pClose').click(); return true; }
+  if (mode === 'text'){ closeText(); return true; }
+  for (const id of ['profile', 'person', 'people']) if ($('#' + id).classList.contains('on')){ closePanel(id); return true; }
+  if (sheetOpen){ closeSheet(); return true; }
+  if (mode === 'draw'){ setMode('idle'); return true; }
+  return false;
+};
+
+/* ================= start ================= */
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s && s.doc){ doc = s.doc; if (s.bgUrl && doc.bg.startsWith('u:')){ const img = new Image(); img.src = s.bgUrl; BGS[doc.bg] = { url: s.bgUrl, img }; img.onload = () => paintBg(); } else if (doc.bg.startsWith('u:')) doc.bg = 'dusk'; }
+} catch (e) {}
+showPack('love'); updUndo(); paintHue(); paintSize(); refreshPeople();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { resize(); });
+resize();
+let seen = false; try { seen = localStorage.getItem('insync.v2.seen') === '1'; } catch (e) {}
+if (!seen && !SERVER) setTimeout(() => { $('#inbox').classList.add('on'); SND.pop(1.3); haptic('pop'); }, 1600);
+// The app tells us when notes are waiting; tapping the pill plays the newest one.
+window.InSyncInbox = (n, from) => { if (!n){ $('#inbox').classList.remove('on'); return; } $('#inboxText').textContent = n > 1 ? n + ' new notes' : 'New from ' + from; $('#inbox').classList.add('on'); SND.pop(1.3); haptic('pop'); };
+if (SERVER && !(NATIVE.token && NATIVE.token())) setTimeout(() => { $('#welcome').classList.add('on'); }, 50);
+$('#wGo').addEventListener('click', async e => {
+  springy(e.currentTarget);
+  try {
+    const r = await api.signup({ name: $('#wName').value, username: $('#wUser').value, email: $('#wEmail').value, phone: $('#wPhone').value });
+    NATIVE.setToken(r.token, JSON.stringify(r.me));
+    $('#welcome').classList.remove('on'); SND.chime(); haptic('send'); await refreshPeople();
+    if (NATIVE.isWallpaper && !NATIVE.isWallpaper()){
+      toast('Welcome, @' + r.me.username + ' ♥ Last step: set InSync as your wallpaper.', 3200);
+      setTimeout(makeWallpaper, 1400);
+    } else toast('Welcome, @' + r.me.username + ' ♥ Find someone to draw for.', 3000);
+    setTimeout(() => { renderPeople(); openPanel('people'); }, 900);
+  } catch (err) { toast(err.message, 3200); SND.plop(); haptic('thud'); }
+});
+setTimeout(() => toast(doc.strokes.length || doc.items.length ? 'Welcome back ✎' : 'Tap anywhere to write, or pick the pen to draw.', 2600), 500);
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (phone.classList.contains('on')){ e.stopImmediatePropagation(); $('#pClose').click(); return; }
+  for (const id of ['profile', 'person', 'people']) if ($('#' + id).classList.contains('on')){ e.stopImmediatePropagation(); closePanel(id); return; }
+}, true);
+}
+</script>
+<script>addEventListener('keydown', e => { if (e.key === 'Escape' && parent !== window && !document.querySelector('.texted.on,.sheet.on,.phone.on,.panel.on,body.drawing')) parent.postMessage('shelf:close', '*'); });</script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EchoCan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:ital,opsz,wght@0,8..144,400;0,8..144,500;1,8..144,400;1,8..144,500&display=swap" rel="stylesheet">
+<style>
+/* EchoCan for Pixel Watch, as a browser demo. Sized in --u (1% of the round screen). */
+:root{--u:min(1vw,1vh);--cyan:#3fd0ff;--cyan2:#1a8fd6;--ink:#fff;--soft:#b9c7d1;--card:#162430;--chip:#14212b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;color:var(--ink);font-family:"Roboto Flex",Roboto,system-ui,sans-serif;overflow:hidden;user-select:none}
+#w{position:relative;width:calc(100*var(--u));height:calc(100*var(--u));margin:auto;top:50%;transform:translateY(-50%);overflow:hidden;border-radius:50%;background:#000}
+.time{position:absolute;top:3.2%;left:0;right:0;text-align:center;font-size:calc(5.4*var(--u));font-weight:500;z-index:5;pointer-events:none}
+.screen{position:absolute;inset:0;transition:transform .32s cubic-bezier(.2,.9,.3,1),opacity .25s}
+.screen.off{transform:translateX(100%);opacity:0;pointer-events:none}
+.screen.under{transform:translateX(-22%);opacity:0;pointer-events:none}
+button,input{font:inherit;color:inherit}
+button{all:unset;cursor:pointer}
+button:focus-visible{outline:calc(.8*var(--u)) solid #fff;outline-offset:calc(.6*var(--u))}
+.scroll{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;scroll-behavior:smooth}
+.scroll::-webkit-scrollbar{display:none}
+
+/* home */
+.top{min-height:calc(86*var(--u));padding-bottom:calc(3*var(--u));display:flex;flex-direction:column;align-items:center;padding-top:calc(13*var(--u))}
+.dev{display:flex;align-items:center;gap:calc(2*var(--u));background:var(--chip);border-radius:999px;padding:calc(2.2*var(--u)) calc(4.6*var(--u)) calc(2.2*var(--u)) calc(3.8*var(--u));font-size:calc(5.2*var(--u));font-weight:500}
+.dev:active{filter:brightness(1.4)}
+.dev svg{width:calc(5.2*var(--u));height:calc(5.2*var(--u))}
+.ringb{position:relative;width:calc(42*var(--u));height:calc(42*var(--u));margin-top:calc(6*var(--u));border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#16384c,#071722 70%)}
+.ringb:active{transform:scale(.96)}
+.ringb::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:50%;padding:calc(1.2*var(--u));background:linear-gradient(180deg,#8be6ff,var(--cyan) 40%,var(--cyan2));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.ringb>svg.mic{width:34%;height:34%}
+.arc{pointer-events:none;position:absolute;inset:calc(-.3*var(--u));width:calc(100% + .6*var(--u));height:calc(100% + .6*var(--u));opacity:0;transition:opacity .2s}
+.busy .arc{opacity:1;animation:spin 1.1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.listen .ringb{animation:breathe 1.4s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 0 calc(2.2*var(--u)) rgba(63,208,255,.22)}}
+.cap{margin-top:calc(4.6*var(--u));text-align:center;max-width:74%;min-height:calc(13*var(--u))}
+.cap .q{font-style:italic;font-weight:500;font-size:calc(4.8*var(--u))}
+.cap .a{font-size:calc(5.4*var(--u));color:var(--cyan);margin-top:calc(.8*var(--u));line-height:1.2}
+.cap .h{font-size:calc(4.7*var(--u));color:var(--soft)}
+.cap .s{font-size:calc(4.7*var(--u));color:var(--soft);margin-top:calc(.8*var(--u))}
+.more{padding:0 calc(11*var(--u)) calc(30*var(--u))}
+.more h2{font-size:calc(5.6*var(--u));font-weight:500;text-align:center;margin:0 0 calc(3*var(--u))}
+.card{display:flex;align-items:center;gap:calc(3*var(--u));width:100%;background:var(--card);border-radius:calc(9*var(--u));padding:calc(3.6*var(--u)) calc(5*var(--u));margin-bottom:calc(2*var(--u));font-size:calc(5*var(--u))}
+.card:active{filter:brightness(1.3)}
+.card svg{flex:none;width:calc(5.6*var(--u));height:calc(5.6*var(--u))}
+.card .sub{font-size:calc(4.1*var(--u));color:var(--soft);margin-top:calc(.3*var(--u))}
+.card.sel{box-shadow:inset 0 0 0 calc(.6*var(--u)) var(--cyan)}
+
+/* speak sheet (the watch's speech recogniser) */
+#speak{background:#000;display:flex;flex-direction:column;align-items:center;padding:calc(14*var(--u)) calc(13*var(--u)) 0}
+.dots{display:flex;gap:calc(2.6*var(--u));height:calc(10*var(--u));align-items:center}
+.dots i{width:calc(3.4*var(--u));height:calc(3.4*var(--u));border-radius:50%;animation:dot 1s ease-in-out infinite}
+.dots i:nth-child(1){background:#4285f4}.dots i:nth-child(2){background:#ea4335;animation-delay:.12s}.dots i:nth-child(3){background:#fbbc04;animation-delay:.24s}.dots i:nth-child(4){background:#34a853;animation-delay:.36s}
+@keyframes dot{50%{transform:translateY(calc(-2.4*var(--u))) scale(1.25)}}
+.say{font-size:calc(5.4*var(--u));font-weight:500;margin:calc(2*var(--u)) 0 calc(3.5*var(--u))}
+.sugg{width:100%;display:flex;flex-direction:column;gap:calc(1.8*var(--u));overflow-y:auto;scrollbar-width:none;max-height:calc(36*var(--u));padding-bottom:calc(2*var(--u))}
+.sugg::-webkit-scrollbar{display:none}
+.sugg button{background:var(--card);border-radius:999px;padding:calc(2.6*var(--u)) calc(4.4*var(--u));font-size:calc(4.6*var(--u));text-align:center}
+.sugg button:active{filter:brightness(1.35)}
+form{display:flex;gap:calc(1.6*var(--u));width:76%;margin-top:calc(2.4*var(--u))}
+form input{flex:1;min-width:0;background:#0f1a22;border:calc(.4*var(--u)) solid #2a3d4b;border-radius:999px;padding:calc(2.4*var(--u)) calc(4*var(--u));font-size:calc(4.4*var(--u));outline:none}
+form input:focus{border-color:var(--cyan)}
+form button{background:var(--cyan);color:#00202d;border-radius:999px;padding:calc(2.4*var(--u)) calc(4*var(--u));font-size:calc(4.4*var(--u));font-weight:500}
+.edge{position:absolute;right:2.4%;top:42%;width:calc(1.6*var(--u));height:calc(12*var(--u));border-radius:9px;background:#556;opacity:0;transition:opacity .3s;z-index:6}
+.edge.on{opacity:.8}
+</style>
+</head>
+<body>
+<div id="w" aria-label="EchoCan on a Pixel Watch">
+  <div class="time" id="time">7:20</div>
+
+  <section class="screen" id="home"><div class="scroll" id="homeScroll">
+    <div class="top" id="top">
+      <button class="dev" id="devBtn" aria-label="Choose an Echo"><svg viewBox="0 0 24 24" fill="#3fd0ff"><path d="M17 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-5 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm0 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg><span id="devName">Kitchen</span></button>
+      <button class="ringb" id="talk" aria-label="Tap and speak">
+        <svg class="arc" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="70 236"/></svg>
+        <svg class="mic" viewBox="0 0 24 24" fill="#fff"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
+      </button>
+      <div class="cap" id="cap"><div class="h">Tap and speak</div></div>
+    </div>
+    <div class="more"><h2>Say again</h2><div id="again"></div></div>
+  </div></section>
+
+  <section class="screen off" id="devs"><div class="scroll" style="padding:16% 12% 26%"><h2 style="font-size:calc(5.8*var(--u));font-weight:500;text-align:center;margin-bottom:4%">Send to</h2><div id="devList"></div></div></section>
+
+  <section class="screen off" id="speak">
+    <div class="dots"><i></i><i></i><i></i><i></i></div>
+    <div class="say">Speak now</div>
+    <div class="sugg" id="sugg"></div>
+    <form id="typeForm" autocomplete="off"><input id="typed" placeholder="or type it" aria-label="Type a command"><button>Send</button></form>
+  </section>
+  <div class="edge" id="edge"></div>
+</div>
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const KEY = 'echocan.demo.v1';
+const DEVICES = [['Kitchen','Echo Show 8'],['Living room','Echo Studio'],['Bedroom','Echo Dot'],['Office','Echo Pop']];
+const TRY = ['What time is it?','What’s the weather?','Turn on the lights','Set a timer for 10 minutes','Play Radio 2','What’s on my calendar?','Tell me a joke'];
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+if (!S || !S.dev) S = { dev: 'Kitchen', again: ['Turn off the lights','What’s the weather?','Play Radio 2'] };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function tick(){ const d = new Date(); $('#time').textContent = (d.getHours()%12||12) + ':' + String(d.getMinutes()).padStart(2,'0'); }
+tick(); setInterval(tick, 10000);
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch(e) {} };
+
+/* Alexa's answers, as voice history would give them back. Commands that only do something reply "Done". */
+const nums = { a:1, an:1, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, fifteen:15, twenty:20, thirty:30, forty:40, sixty:60 };
+function reply(q){
+  const t = q.toLowerCase(), d = new Date(), dev = S.dev;
+  if (/\btime\b/.test(t) && !/timer/.test(t)) return `It’s ${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')} ${d.getHours()<12?'AM':'PM'}.`;
+  if (/date|what day|today\b/.test(t) && !/weather|calendar/.test(t)) return `Today is ${d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}.`;
+  if (/weather|rain|cold|warm|temperature/.test(t)) return 'It’s 7 degrees and cloudy, with a high of 9.';
+  if (/timer/.test(t)) { const m = t.match(/(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|sixty)\s*(minute|min|second|sec|hour)/);
+    if (m) { const n = /\d/.test(m[1]) ? +m[1] : nums[m[1]]; const u = m[2].startsWith('h') ? 'hour' : m[2].startsWith('s') ? 'second' : 'minute'; return `${n} ${u}${n>1?'s':''}, starting now.`; }
+    return 'How long for?'; }
+  if (/alarm/.test(t)) { const m = t.match(/(\d{1,2})(?::(\d\d))?\s*(am|pm)?/); return m ? `Alarm set for ${m[1]}${m[2]?':'+m[2]:''}${m[3]?' '+m[3].toUpperCase():''}.` : 'What time?'; }
+  if (/\b(play|radio|music|song)\b/.test(t)) { const what = (q.match(/play (.+)/i) || [,'some music'])[1].replace(/[?.!]+$/,''); return `Playing ${what} on ${dev}.`; }
+  if (/stop|pause/.test(t)) return null;
+  if (/calendar|diary|schedule/.test(t)) return 'One thing today: the gym at 6 PM.';
+  if (/joke/.test(t)) return 'What do you call a fish with no eyes? A fsh.';
+  if (/shopping|add .* to/.test(t)) { const m = q.match(/add (.+?) to/i); return `I’ve added ${m ? m[1] : 'that'} to your shopping list.`; }
+  if (/volume|louder|quieter/.test(t)) return null;
+  if (/light|lamp|plug|heating|tv\b/.test(t)) return null;  // smart-home commands just happen
+  if (/hello|^hi\b|how are you/.test(t)) return 'Hi! I’m doing well, thanks for asking.';
+  return 'Sorry, I’m not sure about that.';
+}
+
+/* screens */
+const stack = ['home'];
+function go(id){ $('#'+stack[stack.length-1]).classList.add('under'); $('#'+id).classList.remove('off','under'); stack.push(id); }
+function back(){
+  if (stack.length < 2) { parent.postMessage('shelf:close', '*'); return; }
+  const cur = stack.pop(); $('#'+cur).classList.add('off'); $('#'+stack[stack.length-1]).classList.remove('under');
+  if (cur === 'speak') setCap();
+}
+addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); back(); } });
+let sx = null, sy = 0;
+addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+addEventListener('pointerup', e => { if (sx != null && e.clientX - sx > innerWidth*0.28 && Math.abs(e.clientY - sy) < innerHeight*0.25) back(); sx = null; });
+
+function setCap(html){ $('#cap').innerHTML = html || '<div class="h">Tap and speak</div>'; }
+function renderAgain(){
+  $('#again').innerHTML = S.again.length ? S.again.map((c, i) => `<button class="card" data-i="${i}"><svg viewBox="0 0 24 24" fill="#3fd0ff"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg><span>${esc(c)}</span></button>`).join('')
+    : '<div class="h" style="text-align:center;color:var(--soft);font-size:calc(4.4*var(--u))">Your recent commands land here.</div>';
+  $('#again').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { $('#homeScroll').scrollTop = 0; setTimeout(() => send(S.again[+b.dataset.i]), 250); });
+}
+function renderDevs(){
+  $('#devList').innerHTML = DEVICES.map(([n, k]) => `<button class="card ${n===S.dev?'sel':''}" data-d="${esc(n)}"><svg viewBox="0 0 24 24" fill="#3fd0ff"><path d="M17 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-5 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm0 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/></svg><div><div>${esc(n)}</div><div class="sub">${k}</div></div></button>`).join('');
+  $('#devList').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { S.dev = b.dataset.d; save(); $('#devName').textContent = S.dev; buzz(15); back(); });
+}
+$('#devBtn').onclick = () => { renderDevs(); go('devs'); };
+$('#devName').textContent = S.dev;
+
+$('#talk').onclick = () => {
+  if (busy) return; buzz(25);
+  $('#sugg').innerHTML = TRY.map(t => `<button>${esc(t)}</button>`).join('');
+  $('#sugg').querySelectorAll('button').forEach(b => b.onclick = () => { back(); send(b.textContent); });
+  $('#typed').value = ''; go('speak');
+};
+$('#typeForm').onsubmit = e => { e.preventDefault(); const v = $('#typed').value.trim(); if (!v) return; $('#typed').blur(); back(); send(v); };
+
+let busy = false, capT;
+function speakOut(text){ try { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.rate = 1.05; speechSynthesis.speak(u); } catch(e) {} }
+function send(cmd){
+  if (busy) return; busy = true; clearTimeout(capT);
+  const q = cmd.replace(/[?.!]+$/,'');
+  setCap(`<div class="q">“${esc(q.charAt(0).toLowerCase()+q.slice(1))}”</div><div class="s">${esc(S.dev)} is on it…</div>`);
+  $('#top').classList.add('busy');
+  S.again = [cmd, ...S.again.filter(c => c.toLowerCase() !== cmd.toLowerCase())].slice(0, 6); save(); renderAgain();
+  setTimeout(() => {
+    $('#top').classList.remove('busy'); busy = false; buzz([20, 40, 20]);
+    const a = reply(cmd);
+    setCap(`<div class="q">“${esc(q.charAt(0).toLowerCase()+q.slice(1))}”</div><div class="a">${a ? esc(a) : '✓ Done'}</div>`);
+    if (a) speakOut(a);
+    capT = setTimeout(() => setCap(), 9000);
+  }, 1300 + Math.random()*700);
+}
+const hs = $('#homeScroll');
+hs.addEventListener('scroll', () => { const e = $('#edge'); e.classList.add('on'); clearTimeout(hs._t); hs._t = setTimeout(() => e.classList.remove('on'), 700); });
+renderAgain(); save();
+})();
+</script>
+</body>
+</html>
