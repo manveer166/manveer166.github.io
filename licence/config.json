@@ -1,0 +1,426 @@
+{
+ "_readme": "Payments switch for M's apps. 'server' is the licence server's address (empty = payments off everywhere). Set an app's paywall to true to switch its payments on; apps pick it up within an hour.",
+ "server": "",
+ "apps": {
+  "spindle": {
+   "paywall": false
+  },
+  "foldhome": {
+   "paywall": false
+  },
+  "lifeboard": {
+   "paywall": false
+  },
+  "lastly": {
+   "paywall": false
+  },
+  "ramble": {
+   "paywall": false
+  },
+  "dailyfloor": {
+   "paywall": false
+  },
+  "ringway": {
+   "paywall": false
+  },
+  "transmission2": {
+   "paywall": false
+  },
+  "transmission": {
+   "paywall": false
+  },
+  "echocan": {
+   "paywall": false
+  },
+  "insync": {
+   "paywall": false
+  },
+  "gratitudejar": {
+   "paywall": false
+  },
+  "flowmind": {
+   "paywall": false
+  },
+  "decktracker": {
+   "paywall": false
+  },
+  "donutwars": {
+   "paywall": false
+  }
+ },
+ "catalogue": {
+  "currency": "gbp",
+  "apps": {
+   "spindle": {
+    "name": "Spindle Pod",
+    "product": "Spindle Pod",
+    "trialDays": 14,
+    "plans": [
+     {
+      "id": "once",
+      "kind": "once",
+      "gbp": 3.99,
+      "stripe": false,
+      "play": "spindle_lifetime",
+      "playType": "inapp"
+     },
+     {
+      "id": "monthly",
+      "kind": "monthly",
+      "gbp": 0.49,
+      "stripe": false,
+      "play": "spindle_monthly",
+      "playType": "subs"
+     }
+    ]
+   },
+   "foldhome": {
+    "name": "FoldHome",
+    "product": "FoldHome Pro",
+    "trialDays": 14,
+    "plans": [
+     {
+      "id": "once",
+      "kind": "once",
+      "gbp": 1.99,
+      "stripe": false,
+      "play": "foldhome_lifetime",
+      "playType": "inapp"
+     },
+     {
+      "id": "monthly",
+      "kind": "monthly",
+      "gbp": 0.49,
+      "stripe": false,
+      "play": "foldhome_monthly",
+      "playType": "subs"
+     }
+    ]
+   },
+   "lifeboard": {
+    "name": "Life board",
+    "product": "Life board Pro",
+    "trialDays": 14,
+    "plans": [
+     {
+      "id": "once",
+      "kind": "once",
+      "gbp": 3.99,
+      "stripe": false,
+      "play": "lifeboard_lifetime",
+      "playType": "inapp"
+     },
+     {
+      "id": "monthly",
+      "kind": "monthly",
+      "gbp": 0.49,
+      "stripe": false,
+      "play": "lifeboard_monthly",
+      "playType": "subs"
+     }
+    ]
+   },
+   "lastly": {
+    "name": "Lastly",
+    "product": "Lastly Plus",
+    "trialDays": 14,
+    "plans": [
+     {
+      "id": "once",
+      "kind": "once",
+      "gbp": 24.99,
+      "stripe": true,
+      "play": "lastly_lifetime",
+      "playType": "inapp"
+     },
+     {
+      "id": "monthly",
+      "kind": "monthly",
+      "gbp": 1.99,
+      "stripe": true,
+      "play": "lastly_monthly",
+      "playType": "subs"
+     }
+    ]
+   },
+   "ramble": {
+    "name": "Ramble",
+    "product": "Ramble",
+    "trialDays": 14,
+    "plans": [
+     {
+      "id": "once",
+      "kind": "once",
+      "gbp": 14.99,
+      "stripe": true,
+      "play": "ramble_lifetime",
+      "playType": "inapp"
+     },
+     {
+      "id": "monthly",
+      "kind": "monthly",
+      "gbp": 1.49,
+      "stripe": true,
+      "play": "ramble_monthly",
+      "playType": "subs"
+     },
+     {
+      "id": "yearly",
+      "kind": "yearly",
+      "gbp": 6.99,
+      "stripe": true,
+      "play": "ramble_yearly",
+      "playType": "subs"
+     }
+    ]
+   },
+   "dailyfloor": {
+    "name": "Daily Floor",
+    "product": "Daily Floor Pro",
+    "trialDays": 14,
+    "plans": [
+     {
+      "id": "once",
+      "kind": "once",
+      "gbp": 3.99,
+      "stripe": true,
+      "play": null,
+      "playType": "inapp"
+     },
+     {
+      "id": "monthly",
+      "kind": "monthly",
+      "gbp": 0.49,
+      "stripe": true,
+      "play": null,
+      "playType": "subs"
+     }
+    ]
+   },
+   "ringway": {
+    "name": "Ringway",
+    "product": "Ringway Full Game",
+    "trialDays": 14,
+    "plans": [
+     {
+      "id": "once",
+      "kind": "once",
+      "gbp": 2.99,
+      "stripe": true,
+      "play": null,
+      "playType": "inapp"
+     },
+     {
+      "id": "monthly",
+      "kind": "monthly",
+      "gbp": 0.49,
+      "stripe": true,
+      "play": null,
+      "playType": "subs"
+     }
+    ]
+   },
+   "transmission2": {
+    "name": "Transmission 2.0",
+    "product": "Transmission 2.0 for Mac",
+    "trialDays": 14,
+    "plans": [
+     {
+      "id": "once",
+      "kind": "once",
+      "gbp": 9.99,
+      "stripe": true,
+      "play": null,
+      "playType": "inapp"
+     },
+     {
+      "id": "monthly",
+      "kind": "monthly",
+      "gbp": 0.99,
+      "stripe": true,
+      "play": null,
+      "playType": "subs"
+     }
+    ]
+   },
+   "transmission": {
+    "name": "Transmission",
+    "product": "Transmission for Mac",
+    "trialDays": 14,
+    "plans": [
+     {
+      "id": "once",
+      "kind": "once",
+      "gbp": 14.99,
+      "stripe": true,
+      "play": null,
+      "playType": "inapp"
+     },
+     {
+      "id": "monthly",
+      "kind": "monthly",
+      "gbp": 1.49,
+      "stripe": true,
+      "play": null,
+      "playType": "subs"
+     }
+    ]
+   },
+   "echocan": {
+    "name": "EchoCan",
+    "product": "EchoCan",
+    "trialDays": 14,
+    "plans": [
+     {
+      "id": "once",
+      "kind": "once",
+      "gbp": 2.99,
+      "stripe": true,
+      "play": null,
+      "playType": "inapp"
+     },
+     {
+      "id": "monthly",
+      "kind": "monthly",
+      "gbp": 0.49,
+      "stripe": true,
+      "play": null,
+      "playType": "subs"
+     }
+    ]
+   },
+   "insync": {
+    "name": "InSync",
+    "product": "InSync Plus",
+    "trialDays": 0,
+    "plans": [
+     {
+      "id": "monthly",
+      "kind": "monthly",
+      "gbp": 1.99,
+      "stripe": false,
+      "play": "insync_monthly",
+      "playType": "subs"
+     },
+     {
+      "id": "yearly",
+      "kind": "yearly",
+      "gbp": 14.99,
+      "stripe": false,
+      "play": "insync_yearly",
+      "playType": "subs"
+     }
+    ]
+   },
+   "gratitudejar": {
+    "name": "Gratitude Jar",
+    "product": "Gratitude Jar Premium",
+    "trialDays": 0,
+    "plans": [
+     {
+      "id": "monthly",
+      "kind": "monthly",
+      "gbp": 2.99,
+      "stripe": true,
+      "play": null,
+      "playType": "subs"
+     },
+     {
+      "id": "yearly",
+      "kind": "yearly",
+      "gbp": 19.99,
+      "stripe": true,
+      "play": null,
+      "playType": "subs"
+     }
+    ]
+   },
+   "flowmind": {
+    "name": "FlowMind",
+    "product": "FlowMind Pro",
+    "trialDays": 14,
+    "plans": [
+     {
+      "id": "monthly",
+      "kind": "monthly",
+      "gbp": 5.99,
+      "stripe": true,
+      "play": null,
+      "playType": "subs"
+     },
+     {
+      "id": "yearly",
+      "kind": "yearly",
+      "gbp": 49.99,
+      "stripe": true,
+      "play": null,
+      "playType": "subs"
+     }
+    ]
+   },
+   "decktracker": {
+    "name": "Cloud Deck Tracker",
+    "product": "Cloud Deck Tracker Coach",
+    "trialDays": 0,
+    "plans": [
+     {
+      "id": "monthly",
+      "kind": "monthly",
+      "gbp": 2.99,
+      "stripe": true,
+      "play": null,
+      "playType": "subs"
+     },
+     {
+      "id": "yearly",
+      "kind": "yearly",
+      "gbp": 19.99,
+      "stripe": true,
+      "play": null,
+      "playType": "subs"
+     }
+    ]
+   },
+   "donutwars": {
+    "name": "Donut Wars",
+    "product": "Donut Wars taps",
+    "trialDays": 0,
+    "plans": [
+     {
+      "id": "taps50",
+      "kind": "consumable",
+      "gbp": 0.49,
+      "stripe": true,
+      "play": null,
+      "playType": null,
+      "grants": {
+       "taps": 50
+      }
+     },
+     {
+      "id": "taps100",
+      "kind": "consumable",
+      "gbp": 0.99,
+      "stripe": true,
+      "play": null,
+      "playType": null,
+      "grants": {
+       "taps": 100
+      }
+     },
+     {
+      "id": "taps500",
+      "kind": "consumable",
+      "gbp": 4.99,
+      "stripe": true,
+      "play": null,
+      "playType": null,
+      "grants": {
+       "taps": 500
+      }
+     }
+    ]
+   }
+  }
+ }
+}
