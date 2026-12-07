@@ -142,6 +142,10 @@ button,a{font:inherit;color:inherit}
 .layout>.shelf,.layout>.stage{width:100%}
 @media(min-width:641px){.shelf{order:2}}
 .tile .tx{display:flex;flex-direction:column;align-items:inherit;gap:4px}
+.pf{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:2px}
+.pf i{font:700 11px/1 "Nunito Sans",sans-serif;font-style:normal;letter-spacing:.01em;padding:4px 7px;border-radius:999px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
+.tiles.feat .tile .pf{justify-content:flex-start}
+.nextcard .nm{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}.nextcard .nm .pf{margin:0}
 /* Tier 1: the three featured apps, as wide cards under the banner */
 .tiles.feat{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .tiles.feat .tile{flex-direction:row;justify-content:flex-start;align-items:center;text-align:left;gap:16px;padding:18px 20px}
@@ -149,7 +153,7 @@ button,a{font:inherit;color:inherit}
 .tiles.feat .tile .tx{align-items:flex-start}
 .tiles.feat .tile b{font-size:21px}
 .tiles.feat .tile small{font-size:14px}
-@media(max-width:900px){.tiles.feat .tile{flex-direction:column;align-items:center;text-align:center;padding:14px 8px 12px;gap:8px}.tiles.feat .tile .ic{width:64px}.tiles.feat .tile .tx{align-items:center}}
+@media(max-width:900px){.tiles.feat .tile{flex-direction:column;align-items:center;text-align:center;padding:14px 8px 12px;gap:8px}.tiles.feat .tile .ic{width:64px}.tiles.feat .tile .tx{align-items:center}.tiles.feat .tile .pf{justify-content:center}}
 @media(max-width:640px){.tiles.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin-inline:0;padding:12px 0 8px;gap:10px}.tiles.feat .tile{width:100%}.tiles.feat .tile b{font-size:15px}}
 /* Tier 2: InSync, one card */
 .tier{max-width:1240px;margin:0 auto;padding:10px max(5vw,16px) 8px}
@@ -298,7 +302,7 @@ const APPS = [
     state:'Not on Google Play yet',
     acts:[['Try it in the browser','#demo'],['Test build','lifeboard'],['Watch test build','lbwatch']],
     note:'Installs over 1.1. The watch app installs from your Mac with adb, or through Google Play once it’s listed.' },
-  { key:'gratitudejar', on:['web','android'], tier:3, name:'Gratitude Jar', ver:'Web, iPhone and Android', tag:'Gratitude', bg:'#1c1645', fg:'#f5e9c8', btnBg:'#f5c843', btnInk:'#1a1205', ring:'#f5c843',
+  { key:'gratitudejar', on:['web','android','iphone'], tier:3, name:'Gratitude Jar', ver:'Web, iPhone and Android', tag:'Gratitude', bg:'#1c1645', fg:'#f5e9c8', btnBg:'#f5c843', btnInk:'#1a1205', ring:'#f5c843',
     pitch:'Every good moment becomes a glowing star in your jar. Tap one to read it again, send one to a friend, and keep the streak going.',
     news:['A star for every gratitude, in a jar that fills and glows','Streak rewards, from Sprouting at three days and One Week at seven up to Legend','Send a star to a friend, or a rose from a secret admirer','Jar styles and colour schemes in the store'],
     state:'Live at gratefuljar.netlify.app',
@@ -415,14 +419,17 @@ function show(i, how){
   if (how !== 'quiet'){ b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap'); }
   if (!fits(a)){ plat = 'all'; render(); }
   for (const t of document.querySelectorAll('[data-i]')) t.setAttribute('aria-current', String(+t.dataset.i === sel));
-  if (a.tier === 3) $('#more').open = true;
   if (location.hash !== '#' + a.key) history.replaceState(null, '', '#' + a.key);
 }
 
 // Three tiers: the featured apps under the banner, InSync as "Next up", the rest folded under "More from the workshop".
-const tile = (a, i) => `<li><button class="tile" data-i="${i}" style="--ring:${a.ring}" aria-label="${esc(a.name)}"><span class="ic">${ICONS[a.key]}</span><span class="tx"><b>${esc(a.name)}</b><small>${esc(a.hook || a.tag)}</small></span></button></li>`;
-const card = (a, i) => `<button class="nextcard" data-i="${i}" style="--ring:${a.ring}" aria-label="${esc(a.name)}"><span class="ic">${ICONS[a.key]}</span><span><b>${esc(a.name)}</b><span class="desc">${esc(a.pitch)}</span></span><span class="go" style="background:${a.bg};color:${a.fg}">Take a look</span></button>`;
-// Platform tabs filter every tier. A tier with nothing on that platform hides; if only folded-away apps match, "More" opens.
+const PNAME = { android:'Android', iphone:'iPhone', mac:'Mac', watch:'Watch', web:'Web' };
+const pnames = a => Object.keys(PNAME).filter(p => a.on.includes(p)).map(p => PNAME[p]);
+const pf = a => `<span class="pf">${pnames(a).map(n => `<i>${n}</i>`).join('')}</span>`;
+const label = a => esc(a.name + ', ' + pnames(a).join(', '));
+const tile = (a, i) => `<li><button class="tile" data-i="${i}" style="--ring:${a.ring}" aria-label="${label(a)}"><span class="ic">${ICONS[a.key]}</span><span class="tx"><b>${esc(a.name)}</b><small>${esc(a.hook || a.tag)}</small>${pf(a)}</span></button></li>`;
+const card = (a, i) => `<button class="nextcard" data-i="${i}" style="--ring:${a.ring}" aria-label="${label(a)}"><span class="ic">${ICONS[a.key]}</span><span><span class="nm"><b>${esc(a.name)}</b>${pf(a)}</span><span class="desc">${esc(a.pitch)}</span></span><span class="go" style="background:${a.bg};color:${a.fg}">Take a look</span></button>`;
+// Platform tabs filter every tier. A tier with nothing on that platform hides. The workshop stays folded until it's opened.
 const PLATS = [['all', 'All'], ['android', 'Android'], ['mac', 'Mac'], ['watch', 'Watch'], ['web', 'Web']];
 $('#plats').innerHTML = PLATS.map(([p, label]) => `<button data-p="${p}" aria-pressed="false">${label}<span>${p === 'all' ? APPS.length : APPS.filter(a => a.on.includes(p)).length}</span></button>`).join('');
 function render(){
@@ -433,12 +440,11 @@ function render(){
   $('#mini').innerHTML = m.map(i => tile(APPS[i], i)).join('');
   $('.shelf').hidden = !f.length; $('.next').hidden = !n.length; $('#more').hidden = !m.length;
   $('#more-count').textContent = m.length + (m.length === 1 ? ' app' : ' apps');
-  if (plat !== 'all' && !f.length && !n.length) $('#more').open = true;
   for (const b of document.querySelectorAll('#plats button')) b.setAttribute('aria-pressed', String(b.dataset.p === plat));
 }
 function setPlat(p){
   if (p === plat) return;
-  plat = p; $('#more').open = false; render();
+  plat = p; render();
   show(fits(APPS[sel]) ? sel : APPS.findIndex(fits), fits(APPS[sel]) ? 'quiet' : undefined);
 }
 $('#plats').addEventListener('click', e => {
