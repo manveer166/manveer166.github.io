@@ -133,10 +133,11 @@ button,a{font:inherit;color:inherit}
 .letter .go:focus-visible{outline:3px solid var(--base);outline-offset:3px}
 .letter .go svg{width:18px;height:18px}
 .letter .small{font-size:14px;opacity:.7;margin:12px 0 0}
-.letter ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;counter-reset:part}
-.letter li{counter-increment:part;padding:16px 18px;border-radius:22px;background:color-mix(in srgb,var(--base) 9%,transparent)}
+.letter ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.letter li{padding:16px 18px;border-radius:22px;background:color-mix(in srgb,var(--base) 9%,transparent)}
 .letter li b{display:block;font:900 18px/1.1 Nunito,sans-serif;margin-bottom:6px}
-.letter li b::before{content:counter(part) "  ";opacity:.45}
+.letter li.lead{grid-column:1/-1;background:color-mix(in srgb,var(--base) 16%,transparent)}
+.letter li.lead b{font-size:21px}
 .letter li span{font-size:15px;opacity:.85}
 @media(max-width:760px){.letter{grid-template-columns:1fr;border-radius:28px}.letter ol{grid-template-columns:1fr}}
 </style>
@@ -145,12 +146,13 @@ button,a{font:inherit;color:inherit}
     <div>
       <span class="eyebrow">The newsletter</span>
       <h2 id="newsletter-h">Manv’s Musings</h2>
-      <p class="pitch">A weekly letter in four parts. Read the ones you came for and skip the rest.</p>
+      <p class="pitch">A weekly letter: one musing from my week, then quick hits you can pick from.</p>
       <a class="go" id="nl-go" href="https://manveersahota.substack.com/s/manvs-musings" target="_blank" rel="noopener">Subscribe free<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <p class="small">Free, sent through Substack. Unsubscribe any time.</p>
     </div>
     <ol>
-      <li><b>Markets</b><span>One idea from rates and macro, from six years trading at Barclays, Morgan Stanley and QRT.</span></li>
+      <li class="lead"><b>The musing</b><span>A story or lesson from my week, written like a letter to a friend.</span></li>
+      <li><b>Markets</b><span>One rates or macro idea, from six years trading at Barclays, Morgan Stanley and QRT.</span></li>
       <li><b>Systems</b><span>How I run my days: sleep, energy, training and focus.</span></li>
       <li><b>Building</b><span>What’s new in the apps on this page.</span></li>
       <li><b>Worth your time</b><span>Three things I read, watched or used.</span></li>
