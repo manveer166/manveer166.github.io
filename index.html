@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>M's App Shelf</title>
-<meta name="description" content="Every app Manveer Sahota has built, each with a demo you can play in the browser.">
+<meta name="description" content="Lastly, Transmission and Spindle Pod, plus everything else Manveer Sahota has built, each with a demo you can play in the browser.">
+<meta property="og:title" content="M's App Shelf">
+<meta property="og:description" content="Lastly, Transmission and Spindle Pod, each with a demo you can play in the browser.">
+<meta property="og:url" content="https://manveer166.github.io/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
 <style>
@@ -46,7 +51,7 @@ button,a{font:inherit;color:inherit}
 
 <style>
 .stage{max-width:1240px;margin:0 auto;padding:10px max(5vw,16px) 0}
-.banner{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);border-radius:34px;overflow:hidden;background:var(--app);color:var(--appInk);min-height:420px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.banner{scroll-margin-top:12px;position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);border-radius:34px;overflow:hidden;background:var(--app);color:var(--appInk);min-height:420px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
 .banner.swap{animation:swap .5s cubic-bezier(.3,1.35,.45,1)}
 @keyframes swap{from{transform:translateY(14px) scale(.985);opacity:.4}}
 .art{position:relative;min-height:300px}
@@ -74,8 +79,8 @@ button,a{font:inherit;color:inherit}
 @media(max-width:760px){.banner{grid-template-columns:1fr;min-height:0;border-radius:28px}.art{min-height:230px}.art .big{width:min(40%,170px)}}
 </style>
 <div class="layout">
-<nav class="shelf" aria-label="Apps">
-  <ul class="tiles" id="tiles"></ul>
+<nav class="shelf" aria-label="Featured apps">
+  <ul class="tiles feat" id="feat"></ul>
 </nav>
 <main class="stage">
   <section class="banner" id="banner" aria-live="polite">
@@ -92,6 +97,17 @@ button,a{font:inherit;color:inherit}
   </section>
 </main>
 </div>
+
+<section class="tier next" aria-labelledby="next-h">
+  <h2 class="tier-h" id="next-h">Next up</h2>
+  <div id="next"></div>
+</section>
+
+<details class="tier more" id="more">
+  <summary><span class="tier-h">More from the workshop</span><span class="count" id="more-count"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+  <p class="more-intro">Side projects and experiments, each with a demo you can try.</p>
+  <ul class="tiles mini" id="mini"></ul>
+</details>
 
 <style>
 .shelf{max-width:1240px;margin:0 auto;padding:22px max(5vw,16px) 12px}
@@ -113,6 +129,46 @@ button,a{font:inherit;color:inherit}
 .layout{display:flex;flex-direction:column}
 .layout>.shelf,.layout>.stage{width:100%}
 @media(min-width:641px){.shelf{order:2}}
+.tile .tx{display:flex;flex-direction:column;align-items:inherit;gap:4px}
+/* Tier 1: the three featured apps, as wide cards under the banner */
+.tiles.feat{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tiles.feat .tile{flex-direction:row;justify-content:flex-start;align-items:center;text-align:left;gap:16px;padding:18px 20px}
+.tiles.feat .tile .ic{width:84px;flex:none}
+.tiles.feat .tile .tx{align-items:flex-start}
+.tiles.feat .tile b{font-size:21px}
+.tiles.feat .tile small{font-size:14px}
+@media(max-width:900px){.tiles.feat .tile{flex-direction:column;align-items:center;text-align:center;padding:14px 8px 12px;gap:8px}.tiles.feat .tile .ic{width:64px}.tiles.feat .tile .tx{align-items:center}}
+@media(max-width:640px){.tiles.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin-inline:0;padding:12px 0 8px;gap:10px}.tiles.feat .tile{width:100%}.tiles.feat .tile b{font-size:15px}}
+/* Tier 2: InSync, one card */
+.tier{max-width:1240px;margin:0 auto;padding:10px max(5vw,16px) 8px}
+.tier-h{font:900 22px/1.1 Nunito,sans-serif;letter-spacing:-.01em;margin:0 0 12px}
+.nextcard{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:18px;width:100%;padding:16px 20px;border-radius:26px;background:var(--panel);transition:transform .4s cubic-bezier(.3,1.7,.45,1),box-shadow .25s}
+.nextcard:hover{transform:translateY(-2px)}
+.nextcard:active{transform:scale(.98);transition-duration:.08s}
+.nextcard[aria-current=true],.nextcard:focus-visible{box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--ring)}
+.nextcard .ic{width:72px;flex:none;aspect-ratio:1;border-radius:24%;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.14)}
+.nextcard .ic svg{width:100%;height:100%;display:block}
+.nextcard b{display:block;font:900 22px/1.1 Nunito,sans-serif}
+.nextcard .desc{display:block;margin-top:4px;font-size:15px;opacity:.8;max-width:62ch}
+.nextcard .go{margin-left:auto;flex:none;font:800 15px/1 Nunito,sans-serif;padding:13px 18px;border-radius:999px}
+@media(max-width:640px){.nextcard{flex-wrap:wrap;gap:12px;padding:14px 16px}.nextcard .ic{width:56px}.nextcard .go{margin-left:0}}
+/* Tier 3: everything else, folded away */
+.more{padding-top:14px}
+.more summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 20px;border-radius:22px;background:var(--panel)}
+.more summary::-webkit-details-marker{display:none}
+.more summary .tier-h{margin:0;font-size:18px}
+.more summary .count{font-size:14px;font-weight:700;opacity:.65}
+.more summary svg{margin-left:auto;width:20px;height:20px;transition:transform .3s}
+.more[open] summary svg{transform:rotate(180deg)}
+.more summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.more-intro{margin:14px 4px 0;font-size:14px;opacity:.75}
+.tiles.mini{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding-top:12px}
+.tiles.mini .tile{padding:12px 6px 10px;gap:8px;border-radius:20px}
+.tiles.mini .tile .ic{width:56px}
+.tiles.mini .tile b{font-size:14px}
+.tiles.mini .tile small{font-size:12px}
+@media(max-width:900px){.tiles.mini{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:640px){.tiles.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin-inline:0;padding:12px 0 4px}.tiles.mini .tile{width:100%}}
 .foot{max-width:1240px;margin:0 auto;padding:10px max(5vw,16px) 40px;color:var(--ink);opacity:.75;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 22px}
 .note .plink{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 .foot a{color:inherit;font-weight:700}
@@ -121,7 +177,7 @@ button,a{font:inherit;color:inherit}
 
 <footer class="foot">
   <span>Every app has a demo that runs right here; demos keep their changes in this browser only.</span>
-  <span>Android install buttons open M’s test builds in Google Drive and need his sign-in; the apps are on their way to Google Play. Lastly’s app and both Transmissions download for anyone.</span>
+  <span>Lastly’s Android app and both Transmissions download for anyone. “Test build” buttons open M’s own builds in Google Drive and need his sign-in; those apps are on their way to Google Play.</span>
   <span><a href="privacy/">Privacy policies</a> · Made by Manveer Sahota · <a href="https://github.com/manveer166/manveer166.github.io">Source on GitHub</a></span>
   <span><kbd>←</kbd> <kbd>→</kbd> to browse, <kbd>Enter</kbd> to try the app</span>
 </footer>
@@ -188,90 +244,90 @@ const ICONS = {
 };
 
 const APPS = [
-  { key:'spindle', name:'Spindle Pod', ver:'4.2 · Android', tag:'Music', bg:'#050505', fg:'#f2efe8', btnBg:'#f2efe8', btnInk:'#050505', ring:'#f2efe8',
-    pitch:'A rotary-dial music player on a pure black screen, for your own music offline plus Spotify and Apple Music.',
+  { key:'lastly', tier:1, hook:'Letters for later', name:'Lastly', ver:'4.0 · Android, and the website', tag:'Check-in', bg:'#0f1f21', fg:'#efe8dc', btnBg:'#c9a35b', btnInk:'#1b1508', ring:'#c9a35b',
+    pitch:'A letter, your photos and your files, each kept for the person it’s meant for. Check in now and then; if you stop, Lastly asks the people you trust, and only then passes everything on.',
+    news:['The Android app is now the same Lastly as the website: sign in with Google and everything is there','Reminders and a quick-settings tile to say “I’m alive”','Last wishes open to the people you chose as soon as a death is reported, and close again if it was a mistake','Your letters, wishes and boxes stay in your own Google Drive, and it starts in test mode'],
+    state:'Free · on the web and Android',
+    acts:[['Try it in the browser','#demo'],['Get the Android app','https://manveer166.github.io/lastly/Lastly.apk'],['Open Lastly','@lastly'],['Home page','https://manveer166.github.io/lastly/']],
+    note:'The demo runs Lastly’s real code with a made-up person, so nothing reaches anyone. Google shows “hasn’t verified this app” on sign-in until Lastly is verified: Advanced, then Go to Lastly.' },
+  { key:'transmission', tier:1, hook:'Run your Mac hands-free', name:'Transmission', ver:'Original and 2.0 · macOS', tag:'Mac', bg:'#1d2353', fg:'#f3efe6', btnBg:'#e0a63c', btnInk:'#1a1205', ring:'#e0a63c',
+    pitch:'Your hands run the show. The original adds effects you trigger on video calls; 2.0 lives in the menu bar and drives your Mac.',
+    news:['Original: vanish in flickering lines while the room stays live, a power-up aura, flash to another spot, an energy ball','Original: hair colour on a tap, and a title card for calls, out through OBS Virtual Camera','2.0: point to move a circle, thumbs up to click, pinch to zoom, V to scroll, a left thumbs down to dictate','2.0: fists for the app switcher and moving windows; both palms or a clap pauses, ⌥9 stops it'],
+    state:'Free download for Mac',
+    acts:[['Try 2.0','#tx:v2'],['Try the original','#tx:original'],['Download 2.0 for Mac','https://github.com/manveer166/manveer166.github.io/releases/download/transmission-2.0/Transmission-2.0-mac.zip'],['Download the original','https://github.com/manveer166/manveer166.github.io/releases/download/transmission-1.0/Transmission-1.0-mac.zip']],
+    note:'For Macs with Apple silicon and macOS 13 or later (downloads of about 430 MB for 2.0 and 490 MB for the original). It isn’t from the App Store, so the first time, open it, then go to System Settings › Privacy & Security and click Open Anyway. It asks for the camera, the microphone and Accessibility, so it can move the pointer. The demos here use a drawn stand-in and your mouse, because this page can’t use your camera.' },
+  { key:'spindle', tier:1, hook:'A dial for your music', name:'Spindle Pod', ver:'4.2 · Android', tag:'Music', bg:'#050505', fg:'#f2efe8', btnBg:'#f2efe8', btnInk:'#050505', ring:'#f2efe8',
+    pitch:'A rotary-dial music player on a pure black screen, for the music you own, offline.',
     news:['Soft clicks that rise in pitch as you travel down a list','Lists bump at the ends, and OK gives a little pop','A startup chime and greeting once a day','Play-count milestones, and something if you spin the dial very fast'],
-    state:'Not on Google Play yet',
-    acts:[['Play in the browser','#demo'],['Install on Android','spindle']],
+    state:'Coming to Google Play',
+    acts:[['Play in the browser','#demo'],['Test build','spindle']],
     note:'Installs over 4.1 and keeps your settings, playlists and play counts. Sounds stay off until you switch them on in Settings.' },
-  { key:'lifeboard', name:'Life board', ver:'1.2 · Android, Wear OS', tag:'Goals', bg:'#2E6B55', fg:'#ffffff', btnBg:'#F3C969', btnInk:'#15352B', ring:'#2E6B55',
-    pitch:'One goal, nine areas and an Eisenhower matrix, reachable from your phone, widget, watch, NFC tags and Claude.',
-    news:['Each tick in a week plays the next note up a scale','An area turns gold with a chime when it’s done for the week','All nine done: confetti, once a week','Kinder evening nudges, and a springier watch app'],
-    state:'Not on Google Play yet',
-    acts:[['Try it in the browser','#demo'],['Install on Android','lifeboard'],['Watch app','lbwatch']],
-    note:'Installs over 1.1. The watch app installs from your Mac with adb, or through Google Play once it’s listed.' },
-  { key:'insync', name:'InSync', ver:'2.0.1 · Android live wallpaper', tag:'Notes', bg:'#F5A3A6', fg:'#14110F', btnBg:'#14110F', btnInk:'#FFF8F1', ring:'#F5A3A6',
+  { key:'insync', tier:2, name:'InSync', ver:'2.0.1 · Android live wallpaper', tag:'Notes', bg:'#F5A3A6', fg:'#14110F', btnBg:'#14110F', btnInk:'#FFF8F1', ring:'#F5A3A6',
     pitch:'Draw on the wallpaper of the people who let you. Your note draws itself on their screen: no notification, nothing for them to open.',
     news:['It’s a live wallpaper: a new note draws itself the moment they unlock, or straight away if they’re on their home screen','Your wallpaper or any photo becomes the canvas','Pen, marker, neon, highlighter, a hearts brush and an eraser, with a colour slider','Text in six styles, stickers and emoji you can drag, pinch, turn or throw in the bin'],
     state:'Not on Google Play yet',
-    acts:[['Try it in the browser','#demo'],['Install on Android','insync']],
+    acts:[['Try it in the browser','#demo'],['Test build','insync']],
     note:'Installs over 1.0 and 2.0. Until its server is online, the app shows the same pretend people as this demo. Find people by @username, email or phone; each of you chooses who can draw on yours.' },
-  { key:'foldhome', name:'FoldHome', ver:'1.0 · Android 12+', tag:'Launcher', bg:'#3d5afe', fg:'#ffffff', btnBg:'#ffffff', btnInk:'#2335c9', ring:'#3d5afe',
-    pitch:'One phone, two homes: a different launcher for the cover screen and the inner screen of your Fold.',
-    news:['A little animated phone that folds and unfolds with you','Launcher cards with each app’s icon','A setup checklist that ticks itself off','Kinder notification text, and a joke if you fold the drawing a lot'],
-    state:'Not on Google Play yet',
-    acts:[['Try it in the browser','#demo'],['Install on Android','foldhome']],
-    note:'Needs usage access and “appear on top”; the setup screen walks you through both.' },
-  { key:'lastly', name:'Lastly', ver:'4.0 · Android, and the website', tag:'Check-in', bg:'#0f1f21', fg:'#efe8dc', btnBg:'#c9a35b', btnInk:'#1b1508', ring:'#c9a35b',
-    pitch:'A letter, your photos and your files, each kept for the person it’s meant for. Check in now and then; if you stop, Lastly asks the people you trust, and only then passes everything on.',
-    news:['The Android app is now the same Lastly as the website: sign in with Google and everything is there','Reminders and a quick-settings tile to say “I’m alive”','Last wishes open to the people you chose as soon as a death is reported, and close again if it was a mistake','Your letters, wishes and boxes stay in your own Google Drive, and it starts in test mode'],
-    state:'Not on Google Play yet',
-    acts:[['Try it in the browser','#demo'],['Get the Android app','https://manveer166.github.io/lastly/Lastly.apk'],['Open Lastly','@lastly'],['Home page','https://manveer166.github.io/lastly/']],
-    note:'The demo runs Lastly’s real code with a made-up person, so nothing reaches anyone. Google shows “hasn’t verified this app” on sign-in until Lastly is verified: Advanced, then Go to Lastly.' },
-  { key:'transmission', name:'Transmission', ver:'Original and 2.0 · macOS', tag:'Mac', bg:'#1d2353', fg:'#f3efe6', btnBg:'#e0a63c', btnInk:'#1a1205', ring:'#e0a63c',
-    pitch:'Your hands run the show. The original adds effects you trigger on video calls; 2.0 lives in the menu bar and drives your Mac.',
-    news:['Original: vanish in flickering lines while the room stays live, a power-up aura, flash to another spot, an energy ball','Original: hair colour on a tap, and a title card for calls, out through OBS Virtual Camera','2.0: point to move a circle, thumbs up to click, pinch to zoom, V to scroll, a left thumbs down to dictate','2.0: fists for the app switcher and moving windows; both palms or a clap pauses, ⌥9 stops it'],
-    state:'Mac only · not on the App Store',
-    acts:[['Try 2.0','#tx:v2'],['Try the original','#tx:original'],['Download 2.0 for Mac','https://github.com/manveer166/manveer166.github.io/releases/download/transmission-2.0/Transmission-2.0-mac.zip'],['Download the original','https://github.com/manveer166/manveer166.github.io/releases/download/transmission-1.0/Transmission-1.0-mac.zip']],
-    note:'For Macs with Apple silicon and macOS 13 or later (downloads of about 430 MB for 2.0 and 490 MB for the original). It isn’t from the App Store, so the first time, open it, then go to System Settings › Privacy & Security and click Open Anyway. It asks for the camera, the microphone and Accessibility, so it can move the pointer. The demos here use a drawn stand-in and your mouse, because this page can’t use your camera.' },
-  { key:'gratitudejar', name:'Gratitude Jar', ver:'Web, iPhone and Android', tag:'Gratitude', bg:'#1c1645', fg:'#f5e9c8', btnBg:'#f5c843', btnInk:'#1a1205', ring:'#f5c843',
-    pitch:'Every good moment becomes a glowing star in your jar. Tap one to read it again, send one to a friend, and keep the streak going.',
-    news:['A star for every gratitude, in a jar that fills and glows','Streak rewards, from Sprouting at three days and One Week at seven up to Legend','Send a star to a friend, or a rose from a secret admirer','Jar styles and colour schemes in the store'],
-    state:'Live at gratefuljar.netlify.app',
-    acts:[['Try it in the browser','#demo'],['Open Gratitude Jar','https://gratefuljar.netlify.app/']],
-    note:'The demo runs the live app as a guest, with a made-up week of stars and pretend friends. Add one today and the One Week reward pops.' },
-  { key:'flowmind', name:'FlowMind', ver:'Web · React', tag:'Planner', bg:'#0b0c10', fg:'#e8e9f0', btnBg:'#f0a500', btnInk:'#0b0c10', ring:'#f0a500',
-    pitch:'Motion-style auto-scheduling and Taskade-style projects in one place, with an AI brain beside your day and TickTick, Notion and Google Calendar alongside.',
-    news:['Your day laid out in time blocks from your tasks','Ask it to schedule the day, pick your top three or map a project','Tap the date for the month, with tasks and calendar events','The 🙏 button opens Gratitude Jar'],
-    state:'Prototype · not online yet',
-    acts:[['Try it in the browser','#web']],
-    note:'In the demo the AI is a scripted stand-in and the sync is pretend; the real FlowMind asks Claude.' },
-  { key:'donutwars', name:'Donut Wars', ver:'Web game', tag:'Game', bg:'#2a0f3d', fg:'#fff5e0', btnBg:'#f5a623', btnInk:'#2a0f3d', ring:'#f5a623',
-    pitch:'Tap your donut from baby size to the size of the world, 50 taps a day. Step into the arena and other donuts can eat you, or you them.',
-    news:['Eleven sizes, from Baby Donut to World Size','Arena fights: the bigger donut usually wins, never always','Pick a topping to attack and one to defend; each beats one other','Shields, AI rivals, and a bite out of your donut when you lose'],
-    state:'Not published',
-    acts:[['Play in the browser','#demo']],
-    note:'This is the build from midway through its chat. The newest one, with Chomp, Glaze and Crunch, the rest bonus and the weekly league, is only the download in that chat; save it to Downloads and it takes this one’s place.' },
-  { key:'dailyfloor', name:'Daily Floor', ver:'Web app', tag:'Habits', bg:'#f1ede4', fg:'#1d1b16', btnBg:'#1d1b16', btnInk:'#f1ede4', ring:'#1d1b16',
-    pitch:'The minimum you do every day, ticked off in seconds, with your four training sessions a week beside it.',
-    news:['Day and week streaks for every habit','A five-week grid, and charts for sessions, tonnage and weight','A readiness card worked out from your training load','Log a session with its type, minutes and effort'],
-    state:'Runs on claude.ai',
-    acts:[['Try it in the browser','#demo']],
-    note:'The demo starts with example history and keeps changes in this browser; your real log stays in Daily Floor.' },
-  { key:'ringway', name:'Ringway', ver:'Web, Android soon', tag:'Game', bg:'#151a24', fg:'#ffd84a', btnBg:'#ffd84a', btnInk:'#151a24', ring:'#ffd84a',
+  { key:'ringway', tier:3, name:'Ringway', ver:'Web, Android soon', tag:'Game', bg:'#151a24', fg:'#ffd84a', btnBg:'#ffd84a', btnInk:'#151a24', ring:'#ffd84a',
     pitch:'A GTA 1-style top-down game on real UK streets, in pixel art, starting in Coventry.',
     news:['The built-in Coventry map, with real street names','Start at any UK postcode and the streets stream in','Phone-box missions, police, garages and safe houses','Multiplayer for up to four'],
     state:'Not on Google Play yet',
     acts:[['Play in the browser','#web']],
     note:'Play with the keyboard or a gamepad. Streaming other postcodes needs the internet, which this page can’t always reach, so the built-in Coventry map is the sure thing.' },
-  { key:'decktracker', name:'Cloud Deck Tracker', ver:'Mac, and the web', tag:'Hearthstone', bg:'#1d140f', fg:'#f3e6cf', btnBg:'#e8b04a', btnInk:'#1d140f', ring:'#e8b04a',
-    pitch:'A Battlegrounds companion for Hearthstone over GeForce NOW: it reads the game window, logs your rounds and tells you what to buy and when to level.',
-    news:['A coach you can ask: what do I buy, level now, which comp','A tier list of Battlegrounds minions to browse','Rounds and on-screen cards in the installed app','Floats over the game on the Mac'],
-    state:'Mac · not on the App Store',
-    acts:[['Try it in the browser','#web']],
-    note:'In the browser it’s the tier list; the coach answers inside the Claude app, and reading the screen needs the installed Mac app.' },
-  { key:'ramble', name:'Ramble', ver:'Pixel Watch · Wear OS', tag:'Voice notes', bg:'#2a1610', fg:'#fff1ea', btnBg:'#ff8a5c', btnInk:'#2a1610', ring:'#ff8a5c',
+  { key:'ramble', tier:3, name:'Ramble', ver:'Pixel Watch · Wear OS', tag:'Voice notes', bg:'#2a1610', fg:'#fff1ea', btnBg:'#ff8a5c', btnInk:'#2a1610', ring:'#ff8a5c',
     pitch:'One tap on your watch and you’re talking. The recording goes to Drive, your PC turns it into text, and Claude acts on it: calendar, WhatsApps, tasks. Anything else lands in your Life board inbox.',
     news:['Records from a tile, the watch face or the app, screen off, for up to an hour','Works offline: rambles wait on the watch and send themselves when it’s back online','Your PC transcribes for free with Whisper, then Claude does what you asked','A note in Drive for every ramble, saying what was done'],
     state:'Built · not on the watch yet',
     acts:[['Try it on the watch','#watch']],
     note:'In the demo, the recording and your PC’s part are acted out. Tap a ramble in the list to see what Claude did with it.' },
-  { key:'echocan', name:'EchoCan', ver:'Pixel Watch · Wear OS', tag:'Alexa', bg:'#071722', fg:'#e6f6ff', btnBg:'#3fd0ff', btnInk:'#04202d', ring:'#3fd0ff',
+  { key:'lifeboard', tier:3, name:'Life board', ver:'1.2 · Android, Wear OS', tag:'Goals', bg:'#2E6B55', fg:'#ffffff', btnBg:'#F3C969', btnInk:'#15352B', ring:'#2E6B55',
+    pitch:'One goal, nine areas and an Eisenhower matrix, reachable from your phone, widget, watch, NFC tags and Claude.',
+    news:['Each tick in a week plays the next note up a scale','An area turns gold with a chime when it’s done for the week','All nine done: confetti, once a week','Kinder evening nudges, and a springier watch app'],
+    state:'Not on Google Play yet',
+    acts:[['Try it in the browser','#demo'],['Test build','lifeboard'],['Watch test build','lbwatch']],
+    note:'Installs over 1.1. The watch app installs from your Mac with adb, or through Google Play once it’s listed.' },
+  { key:'gratitudejar', tier:3, name:'Gratitude Jar', ver:'Web, iPhone and Android', tag:'Gratitude', bg:'#1c1645', fg:'#f5e9c8', btnBg:'#f5c843', btnInk:'#1a1205', ring:'#f5c843',
+    pitch:'Every good moment becomes a glowing star in your jar. Tap one to read it again, send one to a friend, and keep the streak going.',
+    news:['A star for every gratitude, in a jar that fills and glows','Streak rewards, from Sprouting at three days and One Week at seven up to Legend','Send a star to a friend, or a rose from a secret admirer','Jar styles and colour schemes in the store'],
+    state:'Live at gratefuljar.netlify.app',
+    acts:[['Try it in the browser','#demo'],['Open Gratitude Jar','https://gratefuljar.netlify.app/']],
+    note:'The demo runs the live app as a guest, with a made-up week of stars and pretend friends. Add one today and the One Week reward pops.' },
+  { key:'echocan', tier:3, name:'EchoCan', ver:'Pixel Watch · Wear OS', tag:'Alexa', bg:'#071722', fg:'#e6f6ff', btnBg:'#3fd0ff', btnInk:'#04202d', ring:'#3fd0ff',
     pitch:'Alexa on your wrist. Tap, say what you want, and it runs on whichever Echo you pick, as if you’d said it in the room. Alexa’s answer comes back to the watch and is read out.',
     news:['Pick any Echo in the house','A “Say again” list of recent commands','Talks to Amazon straight from the watch, with no phone or PC in the middle','A tile and a watch-face shortcut'],
     state:'Built · not on the watch yet',
     acts:[['Try it on the watch','#watch']],
     note:'In the demo, tap a suggestion or type a command; Alexa’s answers are acted out. The real app listens with the watch’s speech recogniser.' },
+  { key:'foldhome', tier:3, name:'FoldHome', ver:'1.0 · Android 12+', tag:'Launcher', bg:'#3d5afe', fg:'#ffffff', btnBg:'#ffffff', btnInk:'#2335c9', ring:'#3d5afe',
+    pitch:'One phone, two homes: a different launcher for the cover screen and the inner screen of your Fold.',
+    news:['A little animated phone that folds and unfolds with you','Launcher cards with each app’s icon','A setup checklist that ticks itself off','Kinder notification text, and a joke if you fold the drawing a lot'],
+    state:'Not on Google Play yet',
+    acts:[['Try it in the browser','#demo'],['Test build','foldhome']],
+    note:'Needs usage access and “appear on top”; the setup screen walks you through both.' },
+  { key:'dailyfloor', tier:3, name:'Daily Floor', ver:'Web app', tag:'Habits', bg:'#f1ede4', fg:'#1d1b16', btnBg:'#1d1b16', btnInk:'#f1ede4', ring:'#1d1b16',
+    pitch:'The minimum you do every day, ticked off in seconds, with your four training sessions a week beside it.',
+    news:['Day and week streaks for every habit','A five-week grid, and charts for sessions, tonnage and weight','A readiness card worked out from your training load','Log a session with its type, minutes and effort'],
+    state:'Runs on claude.ai',
+    acts:[['Try it in the browser','#demo']],
+    note:'The demo starts with example history and keeps changes in this browser; your real log stays in Daily Floor.' },
+  { key:'flowmind', tier:3, name:'FlowMind', ver:'Web · React', tag:'Planner', bg:'#0b0c10', fg:'#e8e9f0', btnBg:'#f0a500', btnInk:'#0b0c10', ring:'#f0a500',
+    pitch:'Motion-style auto-scheduling and Taskade-style projects in one place, with an AI brain beside your day and TickTick, Notion and Google Calendar alongside.',
+    news:['Your day laid out in time blocks from your tasks','Ask it to schedule the day, pick your top three or map a project','Tap the date for the month, with tasks and calendar events','The 🙏 button opens Gratitude Jar'],
+    state:'Prototype · not online yet',
+    acts:[['Try it in the browser','#web']],
+    note:'In the demo the AI is a scripted stand-in and the sync is pretend; the real FlowMind asks Claude.' },
+  { key:'decktracker', tier:3, name:'Cloud Deck Tracker', ver:'Mac, and the web', tag:'Hearthstone', bg:'#1d140f', fg:'#f3e6cf', btnBg:'#e8b04a', btnInk:'#1d140f', ring:'#e8b04a',
+    pitch:'A Battlegrounds companion for Hearthstone over GeForce NOW: it reads the game window, logs your rounds and tells you what to buy and when to level.',
+    news:['A coach you can ask: what do I buy, level now, which comp','A tier list of Battlegrounds minions to browse','Rounds and on-screen cards in the installed app','Floats over the game on the Mac'],
+    state:'Mac · not on the App Store',
+    acts:[['Try it in the browser','#web']],
+    note:'In the browser it’s the tier list; the coach answers inside the Claude app, and reading the screen needs the installed Mac app.' },
+  { key:'donutwars', tier:3, name:'Donut Wars', ver:'Web game', tag:'Game', bg:'#2a0f3d', fg:'#fff5e0', btnBg:'#f5a623', btnInk:'#2a0f3d', ring:'#f5a623',
+    pitch:'Tap your donut from baby size to the size of the world, 50 taps a day. Step into the arena and other donuts can eat you, or you them.',
+    news:['Eleven sizes, from Baby Donut to World Size','Arena fights: the bigger donut usually wins, never always','Pick a topping to attack and one to defend; each beats one other','Shields, AI rivals, and a bite out of your donut when you lose'],
+    state:'Not published',
+    acts:[['Play in the browser','#demo']],
+    note:'This is the build from midway through its chat. The newest one, with Chomp, Glaze and Crunch, the rest bonus and the weekly league, is only the download in that chat; save it to Downloads and it takes this one’s place.' },
 ];
 
 const $ = s => document.querySelector(s);
@@ -344,19 +400,34 @@ function show(i, how){
     return `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener" data-go${style}>${j ? '' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>'}${esc(label)}</a>`;
   }).join('');
   if (how !== 'quiet'){ b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap'); }
-  for (const t of document.querySelectorAll('.tile')) t.setAttribute('aria-current', String(+t.dataset.i === sel));
-  try { localStorage.setItem('shelf.sel', a.key); } catch (e) {}
+  for (const t of document.querySelectorAll('[data-i]')) t.setAttribute('aria-current', String(+t.dataset.i === sel));
+  if (a.tier === 3) $('#more').open = true;
   if (location.hash !== '#' + a.key) history.replaceState(null, '', '#' + a.key);
 }
 
-$('#tiles').innerHTML = APPS.map((a, i) => `<li><button class="tile" data-i="${i}" style="--ring:${a.ring}" aria-label="${esc(a.name)}"><span class="ic">${ICONS[a.key]}</span><b>${esc(a.name)}</b><small>${esc(a.tag)}</small></button></li>`).join('');
+// Three tiers: the featured apps under the banner, InSync as "Next up", the rest folded under "More from the workshop".
+const tile = (a, i) => `<li><button class="tile" data-i="${i}" style="--ring:${a.ring}" aria-label="${esc(a.name)}"><span class="ic">${ICONS[a.key]}</span><span class="tx"><b>${esc(a.name)}</b><small>${esc(a.hook || a.tag)}</small></span></button></li>`;
+$('#feat').innerHTML = APPS.map((a, i) => a.tier === 1 ? tile(a, i) : '').join('');
+$('#mini').innerHTML = APPS.map((a, i) => a.tier === 3 ? tile(a, i) : '').join('');
+$('#next').innerHTML = APPS.map((a, i) => a.tier === 2 ? `<button class="nextcard" data-i="${i}" style="--ring:${a.ring}" aria-label="${esc(a.name)}"><span class="ic">${ICONS[a.key]}</span><span><b>${esc(a.name)}</b><span class="desc">${esc(a.pitch)}</span></span><span class="go" style="background:${a.bg};color:${a.fg}">Take a look</span></button>` : '').join('');
+$('#more-count').textContent = APPS.filter(a => a.tier === 3).length + ' apps';
 
-$('#tiles').addEventListener('click', e => {
-  const t = e.target.closest('.tile'); if (!t) return;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Apps picked from lower down open in the banner, so bring the banner back into view.
+function toBanner(){
+  const r = $('#banner').getBoundingClientRect();
+  if (r.top < 0 || r.top > innerHeight * .5) $('#banner').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
+}
+function pick(e){
+  const t = e.target.closest('[data-i]'); if (!t) return;
   const i = +t.dataset.i;
   t.classList.remove('bop'); void t.offsetWidth; t.classList.add('bop');
   pop(i); if (i !== sel) show(i);
-});
+  if (APPS[i].tier > 1) toBanner();
+}
+for (const id of ['#feat', '#next', '#mini']) $(id).addEventListener('click', pick);
+// The arrow keys step through the apps on show: the top four, plus the rest once "More" is open.
+const onShow = () => APPS.map((a, i) => i).filter(i => APPS[i].tier < 3 || $('#more').open);
 $('#acts').addEventListener('click', e => {
   if (e.target.closest('[data-demo]')){ openPlayer(APPS[sel]); return; }
   if (e.target.closest('[data-web]')){ openWeb(APPS[sel]); return; }
@@ -367,9 +438,10 @@ $('#acts').addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if ($('#player').classList.contains('open')){ if (e.key === 'Escape') closePlayer(); return; }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
-    const i = sel + (e.key === 'ArrowRight' ? 1 : -1);
-    show(i); pop((i + APPS.length) % APPS.length);
-    document.querySelector(`.tile[data-i="${sel}"]`).focus({ preventScroll: true });
+    const list = onShow(), p = Math.max(0, list.indexOf(sel));
+    const i = list[(p + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length];
+    show(i); pop(i);
+    document.querySelector(`[data-i="${sel}"]`).focus({ preventScroll: true });
   } else if (e.key === 'Enter' && !e.target.closest('button,a')){ const a = $('#acts a,#acts button'); if (a) a.click(); }
 });
 
@@ -436,8 +508,8 @@ function tickClock(){ const d = new Date(); $('#clock').textContent = d.toLocale
 tickClock(); setInterval(tickClock, 15000);
 
 const fromHash = () => APPS.findIndex(a => '#' + a.key === (location.hash === '#deadbox' ? '#lastly' : location.hash));
-let start = fromHash();
-if (start < 0){ try { start = APPS.findIndex(a => a.key === localStorage.getItem('shelf.sel')); } catch (e) {} }
+// A visit opens on Lastly, unless the link names another app.
+const start = fromHash();
 show(start < 0 ? 0 : start, 'quiet');
 addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0 && i !== sel) show(i); });
 }
