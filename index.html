@@ -42,6 +42,7 @@ button,a{font:inherit;color:inherit}
 </style>
 <header class="top">
   <h1>M's App Shelf</h1>
+  <a class="nl-link" href="#newsletter">Newsletter</a>
   <span class="clock" id="clock" aria-label="Time"></span>
   <button class="snd" id="snd" aria-pressed="true" aria-label="Sounds">
     <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
@@ -113,6 +114,48 @@ button,a{font:inherit;color:inherit}
 <section class="tier next" aria-labelledby="next-h">
   <h2 class="tier-h" id="next-h">Next up</h2>
   <div id="next"></div>
+</section>
+
+<style>
+.nl-link{margin-left:auto;display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;background:var(--ink);color:var(--base);text-decoration:none;font:800 15px/1 Nunito,sans-serif;transition:transform .3s cubic-bezier(.3,1.7,.45,1)}
+.nl-link:active{transform:scale(.94)}
+.nl-link:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.top .nl-link + .clock{margin-left:0}
+@media(max-width:640px){.top{gap:10px}.top h1{font-size:26px}.top .clock{display:none}.nl-link{min-height:38px;padding:0 13px;font-size:14px}}
+@media(max-width:380px){.top h1{font-size:22px}.top .snd{width:40px;height:40px}}
+.letter{scroll-margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,3vw,40px);align-items:center;margin-top:18px;padding:clamp(24px,3.4vw,44px);border-radius:34px;background:var(--ink);color:var(--base)}
+.letter .eyebrow{font:800 14px/1 Nunito,sans-serif;letter-spacing:.02em;opacity:.7}
+.letter h2{font-size:clamp(34px,4.6vw,48px);font-weight:900;margin:10px 0 12px}
+.letter .pitch{font-size:18px;margin:0 0 20px;max-width:36ch}
+.letter .go{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border-radius:999px;background:var(--base);color:var(--ink);text-decoration:none;font:900 17px/1 Nunito,sans-serif;transition:transform .35s cubic-bezier(.3,1.7,.45,1),filter .2s}
+.letter .go:hover{filter:brightness(.95)}
+.letter .go:active{transform:scale(.95)}
+.letter .go:focus-visible{outline:3px solid var(--base);outline-offset:3px}
+.letter .go svg{width:18px;height:18px}
+.letter .small{font-size:14px;opacity:.7;margin:12px 0 0}
+.letter ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;counter-reset:part}
+.letter li{counter-increment:part;padding:16px 18px;border-radius:22px;background:color-mix(in srgb,var(--base) 9%,transparent)}
+.letter li b{display:block;font:900 18px/1.1 Nunito,sans-serif;margin-bottom:6px}
+.letter li b::before{content:counter(part) "  ";opacity:.45}
+.letter li span{font-size:15px;opacity:.85}
+@media(max-width:760px){.letter{grid-template-columns:1fr;border-radius:28px}.letter ol{grid-template-columns:1fr}}
+</style>
+<section class="tier" aria-labelledby="newsletter-h">
+  <div class="letter" id="newsletter">
+    <div>
+      <span class="eyebrow">The newsletter</span>
+      <h2 id="newsletter-h">Manv’s Musings</h2>
+      <p class="pitch">A weekly letter in four parts. Read the ones you came for and skip the rest.</p>
+      <a class="go" id="nl-go" href="https://manveersahota.substack.com/subscribe" target="_blank" rel="noopener">Subscribe free<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <p class="small">Free, sent through Substack. Unsubscribe any time.</p>
+    </div>
+    <ol>
+      <li><b>Markets</b><span>One idea from rates and macro, from six years trading at Barclays, Morgan Stanley and QRT.</span></li>
+      <li><b>Systems</b><span>How I run my days: sleep, energy, training and focus.</span></li>
+      <li><b>Building</b><span>What’s new in the apps on this page.</span></li>
+      <li><b>Worth your time</b><span>Three things I read, watched or used.</span></li>
+    </ol>
+  </div>
 </section>
 
 <details class="tier more" id="more">
@@ -552,8 +595,10 @@ const fromHash = () => APPS.findIndex(a => '#' + a.key === (location.hash === '#
 const isPlat = h => PLATS.some(([p]) => p !== 'all' && '#' + p === h);
 if (isPlat(location.hash)) plat = location.hash.slice(1);
 render();
-const start = fromHash();
+const start = fromHash(), toLetter = location.hash === '#newsletter';
 show(start >= 0 ? start : Math.max(0, APPS.findIndex(fits)), 'quiet');
+// manveer166.github.io/#newsletter lands on the sign-up.
+if (toLetter){ history.replaceState(null, '', '#newsletter'); $('#newsletter').scrollIntoView({ block: 'start' }); }
 addEventListener('hashchange', () => {
   if (isPlat(location.hash)) return setPlat(location.hash.slice(1));
   const i = fromHash(); if (i >= 0 && i !== sel) show(i);
