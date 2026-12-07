@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <!--PWA-->
-<title>Ringway — Coventry prototype</title>
+<title>Carjacking 6 Retro — Coventry prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -66,7 +66,8 @@
   #start h1{font-size:28px;color:#ffe070;margin:0 0 10px;text-shadow:4px 4px 0 #000}
   #start h1.logo{font-size:36px;display:flex;justify-content:center;gap:3px;margin:4px 0 14px}
   #start h1.logo span{display:inline-block;animation:hop 2.2s ease-in-out infinite;color:#ffe070;text-shadow:3px 3px 0 #d2452e,6px 6px 0 #000}
-  #start h1.logo span:nth-child(even){color:#ffd23f;text-shadow:3px 3px 0 #2e6bd2,6px 6px 0 #000}
+  #start h1.logo{font-size:26px;flex-wrap:wrap;row-gap:12px}.logo .brk{flex-basis:100%;height:0;animation:none}.logo .sp{width:.6em;animation:none}
+.logo span:nth-child(even){color:#ffd23f;text-shadow:3px 3px 0 #2e6bd2,6px 6px 0 #000}
   @keyframes hop{0%,62%,100%{transform:translateY(0) rotate(0)}70%{transform:translateY(-10px) rotate(-5deg)}78%{transform:translateY(0) rotate(0) scale(1.08,.9)}84%{transform:scale(1)}}
   #start .sub{text-align:center}
   #sky{position:fixed;left:0;right:0;bottom:0;height:140px;pointer-events:none;z-index:-1;overflow:hidden;background:linear-gradient(to top,rgba(255,130,60,.22),rgba(255,130,60,0) 85%)}
@@ -109,7 +110,7 @@
 <body>
 <canvas id="gl"></canvas>
 <canvas id="hud"></canvas>
-<div id="start" class="panel" hidden><div class="stars"></div><div id="sky"><svg viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path fill="#222c40" d="M0 60V44h14v-8h10v8h8V30h12v14h6V38h10v6h10V24h4l3-14 3 14h4v20h8V34h14v10h10V28h8v-6h6v6h4v16h12V36h10v8h8V20l2-16 2 16v24h10V32h12v12h14V38h8v6h10V26h14v18h8V34h10v10h12V30h6v-8h8v8h4v14h10V40h12v4h14V32h10v12h12V36h8v8h10V28h12v16h8v16z"/><path fill="#141a26" d="M0 60V52h400v8z"/></svg><div class="car"></div><div class="car b"></div></div><form id="startform"><h1 class="logo" aria-label="Ringway"><span style="animation-delay:0.00s">R</span><span style="animation-delay:0.09s">I</span><span style="animation-delay:0.18s">N</span><span style="animation-delay:0.27s">G</span><span style="animation-delay:0.36s">W</span><span style="animation-delay:0.45s">A</span><span style="animation-delay:0.54s">Y</span></h1><p class="sub">A GTA-STYLE GAME BUILT FROM REAL UK STREETS</p>
+<div id="start" class="panel" hidden><div class="stars"></div><div id="sky"><svg viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path fill="#222c40" d="M0 60V44h14v-8h10v8h8V30h12v14h6V38h10v6h10V24h4l3-14 3 14h4v20h8V34h14v10h10V28h8v-6h6v6h4v16h12V36h10v8h8V20l2-16 2 16v24h10V32h12v12h14V38h8v6h10V26h14v18h8V34h10v10h12V30h6v-8h8v8h4v14h10V40h12v4h14V32h10v12h12V36h8v8h10V28h12v16h8v16z"/><path fill="#141a26" d="M0 60V52h400v8z"/></svg><div class="car"></div><div class="car b"></div></div><form id="startform"><h1 class="logo" aria-label="Carjacking 6 Retro"><span style="animation-delay:0.00s">C</span><span style="animation-delay:0.09s">A</span><span style="animation-delay:0.18s">R</span><span style="animation-delay:0.27s">J</span><span style="animation-delay:0.36s">A</span><span style="animation-delay:0.45s">C</span><span style="animation-delay:0.54s">K</span><span style="animation-delay:0.63s">I</span><span style="animation-delay:0.72s">N</span><span style="animation-delay:0.81s">G</span><span class="brk" aria-hidden="true"></span><span style="animation-delay:0.90s">6</span><span class="sp" aria-hidden="true"></span><span style="animation-delay:0.99s">R</span><span style="animation-delay:1.08s">E</span><span style="animation-delay:1.17s">T</span><span style="animation-delay:1.26s">R</span><span style="animation-delay:1.35s">O</span></h1><p class="sub">A GTA-STYLE GAME BUILT FROM REAL UK STREETS</p>
 <label for="startpc">START AT ANY UK POSTCODE</label><div class="row"><input id="startpc" autocomplete="postal-code" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="CV1 1JD"><button type="submit">PLAY</button></div>
 <button type="button" id="startcov">OR PLAY THE BUILT-IN COVENTRY MAP</button><button type="button" id="startmp" style="display:block;width:100%;margin-top:8px;background:transparent;color:#ff9a2a;border:2px solid #ff9a2a;line-height:1.6;padding:10px">MULTIPLAYER - UP TO FOUR</button><p id="startmsg"></p>
 <p id="startsave" class="fine" style="color:#7dff7d"></p><button type="button" id="startnew" hidden style="background:transparent;color:#ff9a8a;border:0;padding:6px 0;font-size:9px;min-height:0">START A NEW GAME INSTEAD</button>
@@ -130,7 +131,7 @@
 <div id="svkey" hidden><p>PASTE YOUR GOOGLE MAPS KEY. IT STAYS ON THIS DEVICE AND IS ONLY SENT TO GOOGLE.</p>
 <input id="svkeyin" autocomplete="off" spellcheck="false" placeholder="AIza..." aria-label="Google Maps API key"><p id="svkeymsg"></p>
 <button type="button" class="main" id="svkeysave">SAVE KEY</button><button type="button" id="svkeyback">BACK</button>
-<ol class="svsteps"><li>Go to console.cloud.google.com and sign in. Make a project called Ringway.</li><li>In APIs &amp; Services, Library, find <b>Maps Embed API</b> and press Enable. Google may ask you to set up billing for Maps, but the embed itself is free with no usage limit.</li><li>In APIs &amp; Services, Credentials, press Create credentials, then API key. Copy it.</li><li>Open the key, choose Restrict key under API restrictions, and tick only Maps Embed API. Then anyone who finds the key can only show free embedded maps with it.</li><li>For a website, you can also add Website restrictions with your site's address. For the Android app leave Application restrictions on None, because the app's page has no web address.</li><li>Paste the key above and save.</li></ol></div>
+<ol class="svsteps"><li>Go to console.cloud.google.com and sign in. Make a project called Carjacking 6 Retro.</li><li>In APIs &amp; Services, Library, find <b>Maps Embed API</b> and press Enable. Google may ask you to set up billing for Maps, but the embed itself is free with no usage limit.</li><li>In APIs &amp; Services, Credentials, press Create credentials, then API key. Copy it.</li><li>Open the key, choose Restrict key under API restrictions, and tick only Maps Embed API. Then anyone who finds the key can only show free embedded maps with it.</li><li>For a website, you can also add Website restrictions with your site's address. For the Android app leave Application restrictions on None, because the app's page has no web address.</li><li>Paste the key above and save.</li></ol></div>
 </div></div>
 <div id="xfer" class="panel" hidden><div class="box" role="dialog" aria-labelledby="xftitle"><h2 id="xftitle">MOVE YOUR SAVE</h2>
 <p id="xfmsg"></p>
@@ -158,7 +159,7 @@
 <script>
 'use strict';
 /*
-  Ringway: a top-down Coventry crime-driving prototype.
+  Carjacking 6 Retro: a top-down Coventry crime-driving prototype.
   Map data (c) OpenStreetMap contributors, available under the Open Database Licence (ODbL).
   Building extrusion and fake-3D camera after Mike Dailly's GTA_Prototypes
   (https://github.com/mikedailly/GTA_Prototypes, MIT licence, (c) Mike Dailly).

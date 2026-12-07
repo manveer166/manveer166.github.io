@@ -329,7 +329,7 @@ const APPS = [
     state:'Not on Google Play yet',
     acts:[['Try it in the browser','#demo'],['Test build','insync']],
     note:'Installs over 1.0 and 2.0. Until its server is online, the app shows the same pretend people as this demo. Find people by @username, email or phone; each of you chooses who can draw on yours.' },
-  { key:'ringway', on:['web','android'], tier:3, name:'Ringway', ver:'Web, Android soon', tag:'Game', bg:'#151a24', fg:'#ffd84a', btnBg:'#ffd84a', btnInk:'#151a24', ring:'#ffd84a',
+  { key:'ringway', on:['web','android'], tier:3, name:'Carjacking 6 Retro', ver:'Web, Android soon', tag:'Game', bg:'#151a24', fg:'#ffd84a', btnBg:'#ffd84a', btnInk:'#151a24', ring:'#ffd84a',
     pitch:'A GTA 1-style top-down game on real UK streets, in pixel art, starting in Coventry.',
     news:['The built-in Coventry map, with real street names','Start at any UK postcode and the streets stream in','Phone-box missions, police, garages and safe houses','Multiplayer for up to four'],
     state:'Not on Google Play yet',
@@ -555,7 +555,7 @@ function openWatch(a){
   const p = $('#player'); p.classList.remove('mac', 'web'); p.classList.add('watch'); p.setAttribute('aria-label', a.name + ' on a watch');
   p.classList.add('open'); chime(); $('#close').focus();
 }
-// Web apps (FlowMind, Ringway, the tracker) open on the same laptop, without the version switch.
+// Web apps (FlowMind, Carjacking 6 Retro, the tracker) open on the same laptop, without the version switch.
 function openWeb(a){
   const f = $('#macframe'), src = DEMOS[a.key];
   if (!f.src.endsWith(src)) f.src = src;
