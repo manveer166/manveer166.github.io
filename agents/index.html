@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Macro Manv Agents</title>
+<meta name="claude:search" content="A product site for AI analyst agents aimed at rates, macro and economics professionals: a rates analyst, research librarian, central bank watcher, risk, auctions, data-day, week-ahead and review agents. Visitors browse agent tiles, open each agent's banner and try a live in-browser demo on real data, read a sample note and book a demo. Navy, cream and red newspaper styling, like an app shelf or a research desk's product page.">
+<link rel="icon" href="singh.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* VOICE work: a research desk selling its analysts to other desks, calm and exact
+   IDEA the Macro Manv morning sheet: navy masthead, cream paper, red rule, levels in tables
+   PICTURE each agent's banner carries its real output: today's curves, the spread board, the pipeline
+   COLOUR cream ground, navy fields, ink text, Macro Manv red for marks and the call to action
+   TYPE Lora for display, Source Sans 3 for text and figures
+   LAYOUT masthead, agent tiles over a two-part banner, then proof, method, newsletter, contact */
+:root{color-scheme:light dark;--bg:light-dark(#F6F1E4,#0E1520);--paper:light-dark(#FBF8F0,#152132);--ink:light-dark(#14202E,#EEE7D7);--mute:light-dark(#5B6170,#A9A496);--line:light-dark(#DDD4BF,#2A3748);--navy:light-dark(#1E3A6E,#1A3260);--red:light-dark(#B32316,#E0503F);--cream:#F6F1E4;--c-us:#F6F1E4;--c-uk:#F2907F;--c-eu:#8EC3CB}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Lora,Georgia,"Times New Roman",serif;margin:0;line-height:1.08;letter-spacing:-.015em;text-wrap:balance}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.band{padding-top:clamp(36px,5vw,72px);padding-bottom:clamp(36px,5vw,72px)}
+.h2{font-size:clamp(30px,3.6vw,40px);font-weight:600}
+.lede{font-size:18px;color:var(--mute);max-width:62ch;margin:12px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:6px;font:700 16px/1 "Source Sans 3",sans-serif;text-decoration:none;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer;transition:transform .15s}
+.btn.solid{background:var(--red);border-color:var(--red);color:#fff}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.mast{background:var(--navy);color:var(--cream)}
+.mast .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap;min-height:76px;padding-top:12px;padding-bottom:12px}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none}
+.logo img{width:44px;height:44px;border-radius:10px}
+.logo b{font:700 22px/1 Lora,serif;letter-spacing:-.01em}
+.logo span{display:block;font-size:14px;opacity:.8;margin-top:3px}
+.mast nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.mast nav a{padding:10px 12px;text-decoration:none;font-weight:600;font-size:16px;border-radius:4px}
+.mast nav a:hover{background:rgba(255,255,255,.1)}
+.mast .btn{border-color:var(--cream);min-height:42px}
+.rule{height:5px;background:var(--red)}
+@media(max-width:760px){.mast nav{display:none}.mast .btn{margin-left:auto}}
+@media(max-width:400px){.logo span{display:none}.mast .btn{padding:0 14px}}
+</style>
+<header class="mast">
+  <div class="wrap">
+    <a class="logo" href="#agents"><img src="singh.png" alt=""><div><b>Macro Manv</b><span>AI analysts for rates and macro</span></div></a>
+    <nav aria-label="Sections"><a href="#agents">Agents</a><a href="#this-morning">This morning</a><a href="#how">How it works</a><a href="#newsletter">Newsletter</a></nav>
+    <a class="btn" href="#contact">Book a demo</a>
+  </div>
+</header>
+<div class="rule"></div>
+
+<style>
+.intro{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end;padding-top:clamp(28px,4vw,52px)}
+.intro h1{font-size:clamp(34px,4.6vw,52px);font-weight:600}
+.intro p{margin:0;font-size:18px;color:var(--mute)}
+.tiles{list-style:none;margin:26px 0 18px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.tile{width:100%;display:flex;align-items:center;gap:14px;padding:12px 14px;min-height:76px;text-align:left;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;cursor:pointer;font:inherit;transition:border-color .2s,transform .15s}
+.tile:hover{border-color:var(--mute)}
+.tile{position:relative;transition:transform .2s ease,box-shadow .2s ease,border-color .2s}
+.tile[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 -4px 0 var(--red)}
+.tile .pre{display:block;font:700 12px/1.2 "Source Sans 3",sans-serif;color:var(--mute);margin-bottom:2px}
+.tile.pop{z-index:4;transform:translateY(-3px);border-radius:10px 10px 0 0;box-shadow:inset 0 -4px 0 var(--red),0 18px 34px rgba(20,32,46,.22)}
+.tile .ln{display:none;position:absolute;left:-1px;right:-1px;top:100%;padding:10px 14px 13px;background:var(--paper);border:1px solid var(--red);border-top:0;border-radius:0 0 10px 10px;box-shadow:0 18px 34px rgba(20,32,46,.22);font:15px/1.4 "Source Sans 3",sans-serif;color:var(--ink);text-align:left}
+.tile.pop .ln{display:block}
+.tile.pop b{color:var(--red)}
+.tile.hid{opacity:0;pointer-events:none;transform:scale(.97);transition:opacity .2s ease,transform .2s ease}
+.tile .ic{flex:none;width:46px;height:46px;border-radius:10px;overflow:hidden}
+.tile .ic img,.tile .ic svg{width:100%;height:100%;display:block}
+.tile b{display:block;font:600 18px/1.15 Lora,serif}
+.tile small{display:block;font-size:14px;color:var(--mute);margin-top:3px}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 16px;padding:10px 14px;border-left:4px solid var(--red);background:var(--paper);font-size:17px}
+.pick b{font:600 18px Lora,serif}
+.pick button{margin-left:auto;min-height:40px;padding:0 16px;border-radius:6px;border:2px solid var(--red);background:var(--red);color:#fff;font:700 15px "Source Sans 3",sans-serif;cursor:pointer}
+.banner{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:var(--app,#1E3A6E);color:var(--cream);border-radius:14px;overflow:hidden;min-height:460px}
+.banner.swap .info{animation:rise .45s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.art{position:relative;min-height:340px;background:rgba(0,0,0,.14)}
+.art>svg{position:absolute;inset:0;width:100%;height:100%}
+.art .at{font:600 17px Lora,serif;fill:var(--cream);margin:0}
+.art .as{font-size:14px;fill:var(--cream);opacity:.72;margin:2px 0 0}
+.art .ax{font-size:13px;fill:var(--cream);opacity:.72}
+.art .el{font:700 14px "Source Sans 3",sans-serif;paint-order:stroke;stroke:var(--app,#1E3A6E);stroke-width:4px}
+.art .gl{stroke:var(--cream);stroke-opacity:.16}
+.info{padding:clamp(22px,3vw,40px);display:flex;flex-direction:column;gap:12px}
+.ver{font-size:14px;opacity:.8}
+.info h2{font-size:clamp(36px,4vw,48px);font-weight:600}
+.pitch{font-size:18px;margin:0;max-width:46ch}
+.state{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.state i{width:9px;height:9px;border-radius:50%;background:#7FD69A;box-shadow:0 0 0 4px rgba(127,214,154,.22)}
+.state.soon i{background:#F2C14E;box-shadow:0 0 0 4px rgba(242,193,78,.22)}
+#news{margin:2px 0 0;padding:0 0 0 18px;font-size:16px}
+#news li{margin:5px 0}
+#news li::marker{color:var(--c-uk)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.acts .btn{color:var(--cream)}
+.acts .btn.solid{background:var(--cream);border-color:var(--cream);color:var(--app,#1E3A6E)}
+.note{font-size:14px;opacity:.78;margin:0}
+.sp{position:absolute;inset:0;padding:26px clamp(18px,3vw,36px);display:flex;flex-direction:column;justify-content:center;gap:12px}
+.sr{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.6em 3.8em;align-items:center;gap:10px;font-size:15px}
+.sr i{display:block;height:22px;width:var(--w);background:var(--cream);border-radius:2px}
+.sr:first-of-type i{background:var(--c-uk)}
+.sr b,.sr em{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sr em{font-style:normal;opacity:.72}
+.rt{list-style:none;margin:0;padding:0;position:relative}
+.rt::before{content:"";position:absolute;left:8px;top:12px;bottom:12px;width:2px;background:var(--cream);opacity:.35}
+.rt li{position:relative;padding:7px 0 7px 32px;font-size:16px}
+.rt li::before{content:"";position:absolute;left:2px;top:13px;width:14px;height:14px;border-radius:50%;background:var(--app);border:2px solid var(--cream)}
+.rt li.you::before{background:var(--cream)}
+.rt li.you{font-weight:700}
+.bigicon{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:18px;padding:24px}
+.bigicon img{width:min(46%,220px);aspect-ratio:1;border-radius:22%;box-shadow:0 22px 50px rgba(0,0,0,.35)}
+.bigicon p{margin:0;font-size:15px;opacity:.85;text-align:center;max-width:30ch}
+@media(max-width:860px){.intro{grid-template-columns:1fr}.banner{grid-template-columns:1fr}.art{min-height:300px}}
+@media(max-width:1080px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{min-height:64px;padding:10px;gap:10px}.tile .ic{width:38px;height:38px}.tile b{font-size:16px}.tile small{font-size:13px}.sr{grid-template-columns:6.6em minmax(0,1fr) 3.4em;font-size:14px}.sr em{display:none}}
+</style>
+<main id="agents" class="wrap">
+  <div class="intro">
+    <h1>AI analysts for rates and macro desks</h1>
+    <p>Eight agents, each doing one part of a desk analyst's job end to end. Each shows its working and waits for your approval before anything goes out. Every one has a demo you can try here, on real data.</p>
+  </div>
+  <ul class="tiles" id="feat" aria-label="Agents"></ul>
+  <section class="banner" id="banner" aria-live="polite">
+    <div class="art" id="art"></div>
+    <div class="info">
+      <span class="ver" id="ver"></span>
+      <h2 id="name"></h2>
+      <p class="pitch" id="pitch"></p>
+      <span class="state" id="state"><i></i><span></span></span>
+      <ul id="news"></ul>
+      <div class="acts" id="acts"></div>
+      <p class="note" id="note"></p>
+    </div>
+  </section>
+</main>
+
+<style>
+.next{display:grid;grid-template-columns:repeat(auto-fill,minmax(17em,1fr));gap:14px;margin-top:22px}
+.agent{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:start}
+.agent img{width:56px;height:56px;border-radius:13px}
+.agent small{display:block;font-size:14px;color:var(--mute);margin:-2px 0 8px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:20px}
+.card h3{font-size:21px;font-weight:600;margin-bottom:6px}
+.card p{margin:0;font-size:16px;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--red);margin-bottom:8px}
+@media(max-width:760px){.next{grid-template-columns:1fr}}
+</style>
+
+
+<style>
+.morning{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mhead{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap}
+.sample{font-size:14px;color:var(--mute);margin:10px 0 0}
+.scroll{overflow-x:auto;margin-top:22px}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:14px;font-weight:700;color:var(--mute);border-bottom:2px solid var(--ink)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td b{font-weight:700}
+.dr{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack td:first-child{display:block;text-align:left;font-size:16px}.stack td:first-child::before{content:none}}
+</style>
+<section class="morning band" id="this-morning" aria-labelledby="tm-h">
+  <div class="wrap">
+    <div class="mhead">
+      <div>
+        <h2 class="h2" id="tm-h">What Macro M-Singh drafted this morning</h2>
+        <p class="lede">Three ideas for Tuesday 8 December 2026, on data to the 7 December close, each with the level that says it is wrong.</p>
+      </div>
+      <a class="btn solid" href="sample.html">Read the full note</a>
+    </div>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Trade</th><th>Driver</th><th class="n">Entry</th><th class="n">Target</th><th class="n">Stop</th><th class="n">Horizon</th><th class="n">Carry/risk</th><th class="n">z (1y)</th></tr></thead>
+        <tbody>
+          <tr><td><b>US 2s5s steepener</b><div class="dr">DV01-neutral: long 2Y, short 5Y</div></td><td>Carry and valuation</td><td class="n">5.0bp</td><td class="n">17.0bp</td><td class="n">−7.0bp</td><td class="n">6 weeks</td><td class="n">+0.80</td><td class="n">−1.87</td></tr>
+          <tr><td><b>Receive US 10Y vs EUR 10Y</b><div class="dr">DV01-neutral, near-zero carry</div></td><td>Valuation</td><td class="n">170.1bp</td><td class="n">144.5bp</td><td class="n">195.7bp</td><td class="n">6 weeks</td><td class="n">−0.00</td><td class="n">+2.17</td></tr>
+          <tr><td><b>Receive UK 5Y</b><div class="dr">Outright receiver</div></td><td>Carry</td><td class="n">4.862%</td><td class="n">4.510%</td><td class="n">5.210%</td><td class="n">8 weeks</td><td class="n">+0.28</td><td class="n">+1.07</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="sample">From Macro M-Singh's draft, awaiting approval. Carry/risk and z-scores are model estimates from public data. Market analysis, not investment advice.</p>
+  </div>
+</section>
+
+<style>
+.route{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;counter-reset:st}
+.route li{position:relative;padding:34px 18px 18px 0;border-top:3px solid var(--navy)}
+.route li::before{content:"";position:absolute;top:-10px;left:0;width:17px;height:17px;border-radius:50%;background:var(--bg);border:3px solid var(--navy)}
+.route li.you{border-top-color:var(--red)}
+.route li.you::before{background:var(--red);border-color:var(--red)}
+.route b{display:block;font:600 20px/1.15 Lora,serif;margin-bottom:6px}
+.route span{font-size:16px;color:var(--mute)}
+.route li:nth-child(n+5){margin-top:18px}
+.guards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:34px}
+.guards .card{border-left:4px solid var(--navy)}
+@media(max-width:860px){.route{grid-template-columns:repeat(2,minmax(0,1fr))}.route li:nth-child(n+3){margin-top:18px}.guards{grid-template-columns:1fr}}
+@media(max-width:520px){.route{grid-template-columns:1fr}.route li{border-top:0;border-left:3px solid var(--navy);padding:4px 0 18px 26px;margin:0!important}.route li.you{border-left-color:var(--red)}.route li::before{top:2px;left:-10px}}
+</style>
+<section class="wrap band" id="how" aria-labelledby="how-h">
+  <h2 class="h2" id="how-h">How Macro M-Singh gets from the data to your desk</h2>
+  <p class="lede">Eight steps, every weekday at 06:30 UK time. Red marks the step that belongs to you.</p>
+  <ol class="route">
+    <li><b>Pull</b><span>Curves, policy rates and fixings from the US Treasury, FRED, the Bank of England and the ECB, put on market compounding.</span></li>
+    <li><b>Screen</b><span>Carry, roll, convexity, costs and z-score for every outright, curve, fly and cross-market spread.</span></li>
+    <li><b>Analyse</b><span>Picks up to three ideas and writes the case, the position and what kills it.</span></li>
+    <li><b>Review</b><span>A second model tests each idea against its numbers and drops the ones that don't hold.</span></li>
+    <li><b>Write</b><span>Drafts the note in the house voice, with the board, the charts and the method.</span></li>
+    <li><b>Check</b><span>Matches every figure to the data and holds the prose to house style. A draft that fails is blocked.</span></li>
+    <li class="you"><b>Approve</b><span>A pop-up on your Mac or an email: open it, draft it to Substack, publish it, or kill it.</span></li>
+    <li><b>Track</b><span>Each idea goes into a ledger and Notion, marked daily against its target and stop.</span></li>
+  </ol>
+  <div class="guards">
+    <div class="card"><h3>Every number checked</h3><p>Each figure in a draft is matched to its market, tenor and direction in the source data. A note that fails the check is held back.</p></div>
+    <div class="card"><h3>A reviewer with a veto</h3><p>Carry trades with no carry and headlines that point the wrong way are killed before the writer sees them.</p></div>
+    <div class="card"><h3>Nothing goes out on its own</h3><p>Macro M-Singh drafts. You approve, edit or kill. It runs on your own machine, with your own model key, and your book stays with you.</p></div>
+  </div>
+</section>
+
+<style>
+.letter{background:var(--navy);color:var(--cream)}
+.letter .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.letter p{margin:12px 0 22px;font-size:18px;max-width:44ch}
+.letter .btn.solid{background:var(--cream);border-color:var(--cream);color:var(--navy)}
+.letter .small{font-size:14px;opacity:.75;margin:12px 0 0}
+.letter ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.letter li{padding:16px 18px;border-radius:8px;background:rgba(255,255,255,.07);border-left:4px solid var(--c-uk)}
+.letter li b{display:block;font:600 19px/1.2 Lora,serif;margin-bottom:4px}
+.letter li span{font-size:16px;opacity:.85}
+@media(max-width:800px){.letter .wrap{grid-template-columns:1fr}}
+</style>
+<section class="letter band" id="newsletter" aria-labelledby="nl-h">
+  <div class="wrap">
+    <div>
+      <h2 class="h2" id="nl-h">Read Macro Manv</h2>
+      <p>The Substack where these agents do their day job: rates analysis with the reasoning and the levels, and every idea marked to market until it hits its target or its stop.</p>
+      <a class="btn solid" href="https://manveersahota.substack.com/subscribe" target="_blank" rel="noopener">Subscribe free</a>
+      <p class="small">Sent through Substack. Unsubscribe any time.</p>
+    </div>
+    <ol>
+      <li><b>The morning note</b><span>The board, what the front end prices and the day's ideas. Drafted by Macro M-Singh, published only after it has been read and approved.</span></li>
+      <li><b>Trade pieces</b><span>Longer work on curves, volatility, convexity and cross-asset positioning.</span></li>
+      <li><b>The book</b><span>A running record of every idea against its target, stop and horizon, hits and misses both.</span></li>
+    </ol>
+  </div>
+</section>
+
+<style>
+.more summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:48px}
+.more summary::-webkit-details-marker{display:none}
+.more summary svg{width:22px;height:22px;transition:transform .2s}
+.more[open] summary svg{transform:rotate(180deg)}
+.pages{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin-top:20px}
+.pages a{display:block;text-decoration:none}
+.pages a:hover{border-color:var(--mute)}
+</style>
+<section class="wrap band">
+  <details class="more">
+    <summary><h2 class="h2">More from the desk</h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <p class="lede">The Macro M-Dashboard runs on the same maths as Macro M-Singh. These are its main screens; access is by application.</p>
+    <div class="pages" id="pages"></div>
+  </details>
+</section>
+
+<style>
+.contact{border-top:5px solid var(--red);background:var(--paper)}
+.contact .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.contact h2{font-size:clamp(34px,4.4vw,48px);font-weight:600}
+.contact p{font-size:18px;margin:12px 0 0;max-width:52ch}
+.mail{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:22px}
+.mail code{font:600 18px "Source Sans 3",sans-serif;padding:11px 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);overflow-wrap:anywhere}
+.who{border-left:1px solid var(--line);padding-left:clamp(0px,3vw,36px)}
+.who h3{font-size:20px;font-weight:600;margin-bottom:8px}
+.who p{font-size:16px;color:var(--mute);margin:0 0 18px}
+@media(max-width:800px){.contact .wrap{grid-template-columns:1fr}.who{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:22px}}
+</style>
+<section class="contact band" id="contact" aria-labelledby="ct-h">
+  <div class="wrap">
+    <div>
+      <h2 id="ct-h">See it on today's data</h2>
+      <p>Tell us what your desk does before eight in the morning. We'll run Macro M-Singh on the day's curves with you and talk through what an agent built for your team would do.</p>
+      <div class="mail">
+        <code>ratesteam@macromanv.com</code>
+        <button class="btn" id="copy" type="button">Copy address</button>
+        <a class="btn solid" href="mailto:ratesteam@macromanv.com?subject=Macro%20Manv%20agents%3A%20demo">Email the rates team</a>
+      </div>
+    </div>
+    <div class="who">
+      <h3>Who it's for</h3>
+      <p>Rates and macro portfolio managers, strategists, economists and research teams at funds, banks and advisers who want the morning work done before they sit down.</p>
+      <h3>Who builds it</h3>
+      <p>Manveer Sahota, six years trading rates at Barclays, Morgan Stanley and QRT. First-class physics at Imperial College; BPhil in philosophy at Oxford.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.foot{background:var(--navy);color:var(--cream);font-size:14px}
+.foot .wrap{display:grid;gap:10px;padding-top:28px;padding-bottom:28px}
+.foot p{margin:0;opacity:.82;max-width:90ch}
+.foot a{color:var(--cream)}
+</style>
+<footer class="foot">
+  <div class="wrap">
+    <p>Macro Manv agents produce market analysis for professional and sophisticated investors. It is not regulated investment advice or a personal recommendation. Carry, roll and z-scores are model estimates from public data and historical calibration; outcomes will differ and positions can lose money.</p>
+    <p>Macro Manv · ratesteam@macromanv.com · <a href="https://manveersahota.substack.com" target="_blank" rel="noopener">Substack</a> · © 2026</p>
+  </div>
+</footer>
+
+
+<style>
+.demo{position:fixed;inset:0;z-index:50;display:none;background:rgba(10,16,26,.62);padding:max(2vh,10px) max(2vw,8px)}
+.demo.open{display:grid;place-items:center}
+.dbox{width:min(1180px,100%);height:min(900px,100%);background:var(--bg);color:var(--ink);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.dhead{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--navy);color:var(--cream)}
+.dhead img{width:36px;height:36px;border-radius:8px}.dhead b{font:600 20px Lora,serif}.dhead span{font-size:14px;opacity:.8}
+.dhead button{margin-left:auto;min-width:44px;min-height:44px;border:1px solid rgba(255,255,255,.5);border-radius:6px;background:transparent;color:var(--cream);font-size:22px;cursor:pointer}
+#demo-body{overflow:auto;padding:18px clamp(14px,2.5vw,28px) 28px;flex:1}
+.dctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.dctl label{display:flex;gap:6px;align-items:center;font-size:15px}
+.dctl select,.dctl input,.dform input,.dform select,.dt input,.dt select{font:16px "Source Sans 3",sans-serif;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+.dctl input[type=search]{flex:1;min-width:12em}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:600 15px "Source Sans 3",sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--navy);color:var(--cream);border-color:var(--navy)}
+.dsplit{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.dcard{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.dcard h4,#demo-body h4{font:600 18px Lora,serif;margin:6px 0 8px}
+.dt{font-size:15px}.dt th,.dt td{padding:8px}.dt tr[data-i],.dt tr[data-d]{cursor:pointer}.dt tr.on td{background:color-mix(in srgb,var(--red) 10%,transparent)}
+.dt input{width:9em;text-align:right}.dt .x{min-width:36px;min-height:36px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:15px;margin:8px 0}.kv b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dbig{font:600 22px/1.25 Lora,serif;margin:4px 0 8px}.dsmall{font-size:14px;color:var(--mute)}
+.dnote{font-size:14px;color:var(--mute);margin-top:16px;max-width:80ch}
+.hit{margin:0 0 10px}.hit p{margin:6px 0 0;font-size:15px}.hm{font-size:13px;color:var(--mute)}
+mark{background:color-mix(in srgb,var(--red) 22%,transparent);color:inherit}
+.wd{font-size:15px}.wd del{color:var(--red);text-decoration:line-through}.wd ins{background:color-mix(in srgb,#2f8a4c 22%,transparent);text-decoration:none}
+.add,.rem{font-size:15px}.add{border-left:4px solid #2f8a4c}.rem{border-left:4px solid var(--red);color:var(--mute)}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px;margin:6px 0}
+.bar i{display:block;height:18px;width:var(--w);border-radius:2px;background:var(--navy)}.bar i.neg{background:var(--red)}.bar b{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dform{display:grid;gap:10px}.dform label{display:grid;gap:4px;font-size:15px}
+#demo .fig{min-height:220px;margin:4px 0 12px}
+.cg{stroke:var(--line)}.cx{font-size:12px;fill:var(--mute)}.cl{fill:none;stroke:var(--navy);stroke-width:2.5}.cd{fill:var(--navy)}.cdl{fill:var(--red)}
+.cb{fill:var(--navy);opacity:.75}.cbl{fill:var(--red)}.cv{font:700 13px "Source Sans 3",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+@media(max-width:760px){.dsplit{grid-template-columns:1fr}.bar{grid-template-columns:7.5em minmax(0,1fr) 5em}.dbox{height:100%}}
+</style>
+<div class="demo" id="demo" role="dialog" aria-modal="true" aria-labelledby="demo-name">
+  <div class="dbox">
+    <div class="dhead"><img id="demo-icon" alt=""><div><b id="demo-name">Demo</b><br><span>Runs in your browser on a snapshot of public data</span></div><button type="button" id="demo-close" aria-label="Close the demo">×</button></div>
+    <div id="demo-body"></div>
+  </div>
+</div>
+<script>
+{
+const T=[2,3,5,7,10,20,30];
+const CURVES=[
+  {m:'UK',c:'var(--c-uk)',v:[4.714,4.784,4.862,4.977,5.199,5.709,5.695]},
+  {m:'US',c:'var(--c-us)',v:[4.79,4.78,4.84,4.91,5.01,5.41,5.37]},
+  {m:'EUR',c:'var(--c-eu)',v:[3.049,3.04,3.064,3.151,3.309,3.632,3.647]}];
+const SPREADS=[['US–EUR 10Y',170.1,19.7],['UK 2s10s',48.5,-10.5],['EUR 2s10s',26.0,-10.6],['US 2s10s',22.0,-10.0],['UK–US 10Y',18.9,-12.4]];
+const DASH='https://rates-dashboard-6gmz8swptjxoapenjwptgm.streamlit.app/';
+const SIGNUP=DASH+'Beta_Signup?utm_source=agents_site&utm_medium=web&utm_campaign=dashboard_access';
+const METHOD=DASH+'Methodology?utm_source=agents_site&utm_medium=web&utm_campaign=methodology';
+const MAIL='mailto:ratesteam@macromanv.com?subject=';
+const AGENTS=[
+  {k:'singh',line:"Rank all 195 trades on today's screen and click one for its carry, roll, costs and z-score.",name:'Macro M-Singh',role:'Rates analyst',bg:'#1E3A6E',art:'curves',img:'icons/singh.png',demo:1,
+   ver:'Live · weekdays at 06:30 UK',
+   pitch:'Reads the US, UK and euro curves before the open and drafts the morning note: where rates are, what the front end prices, and up to three trades with entry, target and stop.',
+   state:'Live. Writes the Macro Manv morning note.',
+   news:['Pulls the Treasury par curve, the Bank of England gilt and SONIA OIS curves and the ECB AAA curve, on market compounding','Screens every outright, curve, fly and cross-market spread on carry, roll, convexity and z-score','A separate reviewer drops any idea whose story doesn\'t match its numbers','Checks every figure in the draft against the source data before you see it','Waits for your approval: a pop-up on your Mac or a reply to an email'],
+   acts:[['Read this morning\'s note','sample.html',0]],
+   note:'The demo is today\'s screen. Chart: closing yields on 7 December 2026, Treasury par, BoE fitted gilt and ECB AAA curves.'},
+  {k:'librarian',line:"Search 22 Fed statements, speeches and releases.",name:'Macro M-Librarian',role:'Research library',bg:'#5B7D84',art:'icon',img:'icons/librarian.png',demo:1,
+   ver:'In testing · collects on weekday mornings',
+   pitch:'A research library you feed. It answers only from what is in it, with a citation on every sentence, and drops any sentence whose quote or number it can\'t find in the source.',
+   state:'In testing. Holds Fed, BoE, ECB and BIS documents, plus anything you add.',
+   news:['Add PDFs, speeches, papers and links; each is split into passages tagged by source, date and page','Collects new central bank statements, speeches and BIS working papers every morning','Every sentence carries a citation, and quotes and numbers are checked against the passage','Also writes a weekly reading digest and side-by-side statement comparisons'],
+   acts:[], note:'The demo searches 22 Federal Reserve statements, speeches and releases in your browser.'},
+  {k:'watcher',line:"Compare any two of the last four FOMC statements, word by word, with the curve's move that day.",name:'Macro M-Watcher',role:'Central bank watcher',bg:'#14202E',art:'icon',img:'icons/watcher.png',demo:1,
+   ver:'In testing · checks every 30 minutes',
+   pitch:'Spots a new Fed, Bank of England or ECB statement within half an hour, compares it line by line with the last one, and writes the reaction with what the front end priced going in.',
+   state:'In testing. Watching for the next FOMC, MPC and ECB decisions.',
+   news:['Files every statement in the Macro M-Librarian\'s library','Shows the reworded, new and dropped sentences, and the vote','Prices the front end against the policy rate: 2Y, OIS and breakevens','Follows up with the curve\'s move once the decision day\'s close is in'],
+   acts:[], note:'The demo compares the Fed\'s last four FOMC statements.'},
+  {k:'shield',line:"Edit a book of positions and get scenarios, VaR and the worst month.",name:'Macro M-Shield',role:'Book risk',bg:'#B32316',art:'icon',img:'icons/shield.png',demo:1,
+   ver:'In testing · on request',
+   pitch:'Give it a book of rates positions. It returns DV01 by market and bucket, P&L under six curve scenarios, one-day value at risk and the worst month in the sample.',
+   state:'In testing. Runs on your own machine, so the book stays with you.',
+   news:['US, UK and euro positions in their own currencies, totalled in sterling','Positions as DV01, or as notional with DV01 from today\'s yield','Scenario P&L: parallel moves, steepeners, flatteners and each market alone','Today\'s book run through every daily curve move since January 2024'],
+   acts:[], note:'The demo starts with a made-up book; change it to see yours.'},
+  {k:'auctioneer',line:"Every Treasury coupon auction since June 2024, each against the six before it.",name:'Macro M-Auctioneer',role:'Treasury auctions',bg:'#A36658',art:'icon',img:'icons/auctioneer.png',demo:1,
+   ver:'In testing · weekdays at 19:30 UK',
+   pitch:'Reads every US Treasury coupon auction the evening it lands: the high yield against the last auction and the close, cover against its recent average, and who took the paper.',
+   state:'In testing. Read the 10Y reopening on 8 December.',
+   news:['Results from TreasuryDirect; TIPS and floating-rate notes left out','Indirect, direct and dealer shares against the previous six auctions','Says whether the auction was strong, soft or in line, and why','Compares with the close, and says plainly that this is not the tail'],
+   acts:[], note:'The demo holds every coupon auction since June 2024.'},
+  {k:'pulse',line:"Two years of US and UK prints.",name:'Macro M-Pulse',role:'Data day',bg:'#3E5F67',art:'icon',img:'icons/pulse.png',demo:1,
+   ver:'In testing · weekdays at 07:40 and 14:05 UK',
+   pitch:'Watches US CPI and payrolls and UK inflation, jobs and pay. When a new print lands it writes the read: the number against the prior and the trend, and how the front end and breakevens took it.',
+   state:'In testing. Watching for the next US and UK prints.',
+   news:['US data from FRED, UK data from the ONS','Month-on-month, year-on-year and three-month annualised rates worked out in Python','Front-end pricing for the next meeting from the morning data pull','A follow-up with the move on the day once the close is in'],
+   acts:[], note:'The demo shows the last two years of each release.'},
+  {k:'weekahead',line:"Pick any week and a position of your own to see what it's exposed to.",name:'Macro M-Week Ahead',role:'Sunday preview',bg:'#6B665A',art:'icon',img:'icons/weekahead.png',demo:1,
+   ver:'In testing · Sundays at 17:00 UK',
+   pitch:'The Sunday preview: next week\'s central bank decisions and Treasury auctions, what each front end prices over its policy rate, and which open ideas carry the event risk.',
+   state:'In testing. Wrote the FOMC week preview on 8 December.',
+   news:['Central bank dates from the banks\' own published calendars','Auctions from TreasuryDirect\'s announced list','Front-end pricing against fed funds, Bank Rate and the ECB deposit rate','Event exposure for every open idea on the book'],
+   acts:[], note:'In the demo, pick any week and a position of your own.'},
+  {k:'postmortem',line:"Split any trade into direction, carry and costs.",name:'Macro M-Post Mortem',role:'Idea review',bg:'#4A4640',art:'icon',img:'icons/postmortem.png',demo:1,
+   ver:'In testing · first of each month',
+   pitch:'Splits every closed idea into direction, carry and costs, so the record shows why ideas worked as well as whether they did.',
+   state:'In testing. The first ideas on the book close in January.',
+   news:['Reads Macro M-Singh\'s ledger, marked daily against target and stop','Hit rate, average P&L and the split by trade type','A monthly review, fair to the losers and honest about the winners'],
+   acts:[], note:'The demo splits any trade you enter.'},
+  {k:'bespoke',line:"The same kit built around your desk's markets, data and house view.",name:'Your own agent',role:'Built to order',bg:'#7F1A10',art:'route',
+   ver:'Bespoke build',
+   pitch:'The same kit pointed at your desk: your markets, your data, your screens and your house view, delivered wherever your team already reads.',
+   state:'Taking on a small number of projects.',soon:1,
+   news:['Starts with a scoping call on the job you want done each morning','Connects to the data your desk already pays for','Keeps the guardrails: checked numbers, a reviewer with a veto, your sign-off','Runs on your own infrastructure'],
+   acts:[['Start a conversation',MAIL+'Bespoke%20agent',1]],
+   note:'Scope and price agreed per project.'},
+  {k:'dashboard',line:"The screens behind the agents, for you to drive yourself. Access by application.",name:'Macro M-Dashboard',role:'The screens behind it',bg:'#26354A',art:'spreads',
+   ver:'Web app · beta',
+   pitch:'The screens the agents are built on, for you to drive yourself: curves, real rates and breakevens, a cross-asset one-pager, the RV scanner, a trade builder and a backtester.',
+   state:'Live. Access by application.',
+   news:['US, UK, euro-area and Asian curves','Every outright, curve and fly ranked on one screen with carry, rolldown, convexity, costs and z-score','Every formula on a public methodology page'],
+   acts:[['Apply for access',SIGNUP,1],['Read the methodology',METHOD,0]],
+   note:'Chart: spread levels at the 7 December 2026 close, with the one-month change, from Macro M-Singh\'s board.'}];
+const PAGES=[['Global curves','US, UK, euro-area and Asian curves on one basis.'],['Real rates and breakevens','Where the move in nominal yields is coming from.'],['Cross-asset one-pager','Credit spreads, equity vol and rates on a single screen.'],['RV scanner','Every outright, curve and fly ranked on carry, roll and z-score.'],['Trade builder','Designs a DV01-neutral curve or fly for a given risk budget.'],['Backtester','Any outright, curve or fly on history, with P&L split into direction, carry and costs.']];
+
+const $=id=>document.getElementById(id);
+const art=$('art'),banner=$('banner');
+let cur='singh',drawArt=()=>{};
+const mono=(l,bg)=>`<svg viewBox="0 0 50 50" aria-hidden="true"><rect width="50" height="50" fill="${bg}"/><text x="25" y="33" text-anchor="middle" font-family="Lora,serif" font-weight="600" font-size="26" fill="#F6F1E4">${l}</text><rect x="16" y="39" width="18" height="2.5" fill="${bg==='#B32316'?'#F6F1E4':'#B32316'}"/></svg>`;
+
+function curves(){
+  const W=art.clientWidth,H=art.clientHeight;if(!W||!H)return;
+  const nar=W<520,L=nar?34:46,R=nar?76:96,Tp=68,B=40;
+  const sx=t=>Math.sqrt(t),x=t=>L+(sx(t)-sx(2))/(sx(30)-sx(2))*(W-L-R);
+  const y0=2.8,y1=6,y=v=>Tp+(y1-v)/(y1-y0)*(H-Tp-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="US, UK and euro yield curves from 2 to 30 years at the 7 December 2026 close"><text x="${L-8}" y="32" class="at">Curves at the 7 December close</text><text x="${L-8}" y="52" class="as">Yield, % · tenor in years</text>`;
+  [3,4,5,6].forEach(g=>{s+=`<line x1="${L}" x2="${W-R+6}" y1="${y(g)}" y2="${y(g)}" class="gl"/><text x="${L-8}" y="${y(g)+4}" text-anchor="end" class="ax">${g}</text>`});
+  T.forEach(t=>{if(nar&&(t===3||t===7))return;s+=`<text x="${x(t)}" y="${H-14}" text-anchor="middle" class="ax">${t}</text>`});
+  const ends=[];
+  CURVES.forEach(c=>{s+=`<polyline points="${T.map((t,i)=>x(t).toFixed(1)+','+y(c.v[i]).toFixed(1)).join(' ')}" fill="none" stroke="${c.c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;T.forEach((t,i)=>{s+=`<circle cx="${x(t).toFixed(1)}" cy="${y(c.v[i]).toFixed(1)}" r="3.5" fill="${c.c}"/>`});ends.push({c,yy:y(c.v[6])})});
+  ends.sort((a,b)=>a.yy-b.yy);for(let i=1;i<ends.length;i++)if(ends[i].yy-ends[i-1].yy<20)ends[i].yy=ends[i-1].yy+20;
+  ends.forEach(e=>{s+=`<text x="${W-R+14}" y="${(e.yy+5).toFixed(1)}" class="el" fill="${e.c.c}">${e.c.m} ${e.c.v[6].toFixed(2)}</text>`});
+  art.innerHTML=s+'</svg>';
+}
+function spreads(){
+  art.innerHTML=`<div class="sp"><p class="at">From the board, 7 December close</p><p class="as">Spread level and one-month change, bp</p>${SPREADS.map(([n,v,d])=>`<div class="sr"><span>${n}</span><i style="--w:${(v/175*100).toFixed(1)}%"></i><b>${v.toFixed(1)}</b><em>${d>0?'+':'−'}${Math.abs(d).toFixed(1)}</em></div>`).join('')}</div>`;
+}
+function route(){
+  const st=[['Your data',1],['Screens',0],['Analyst',0],['Reviewer',0],['Writer and checks',0],['Your sign-off',1],['Your channel: email, Notion or Substack',1]];
+  art.innerHTML=`<div class="sp"><p class="at">Your desk, Macro M-Singh's pipeline</p><p class="as">Filled dots are yours to set</p><ol class="rt">${st.map(([n,y])=>`<li class="${y?'you':''}">${n}</li>`).join('')}</ol></div>`;
+}
+function icon(){
+  const a=AGENTS.find(z=>z.k===cur);
+  art.innerHTML=`<div class="bigicon"><img src="icons/${a.k}_lg.png" alt=""><p>Press Try it to run ${a.name} in your browser on real data.</p></div>`;
+}
+const DRAW={curves,spreads,route,icon};
+const ro=new ResizeObserver(()=>drawArt());ro.observe(art);
+
+function show(k,anim){
+  const a=AGENTS.find(z=>z.k===k)||AGENTS[0];cur=a.k;
+  banner.style.setProperty('--app',a.bg);
+  $('ver').textContent=a.ver;$('name').textContent=a.name.replace('M-','M\u2011');$('pitch').textContent=a.pitch;
+  $('state').className='state'+(a.soon?' soon':'');$('state').lastElementChild.textContent=a.state;
+  $('news').innerHTML=a.news.map(n=>`<li>${n}</li>`).join('');
+  $('acts').innerHTML=(a.demo?`<button type="button" class="btn solid" id="try">Try it</button>`:'')+a.acts.map(([l,h,p])=>`<a class="btn${p&&!a.demo?' solid':''}" href="${h}"${h.startsWith('http')?' target="_blank" rel="noopener"':''}>${l}</a>`).join('')+(a.demo&&a.k!=='singh'?`<a class="btn" href="${MAIL}${encodeURIComponent(a.name+' demo')}">Book a demo</a>`:'');
+  if(a.demo)$('try').addEventListener('click',()=>window.openDemo&&window.openDemo(a.k,a.name,`icons/${a.k}.png`));
+  $('note').textContent=a.note;
+  drawArt=DRAW[a.art];drawArt();
+  document.querySelectorAll('.tile').forEach(t=>t.setAttribute('aria-pressed',t.dataset.k===a.k));
+  if(anim){banner.classList.remove('swap');void banner.offsetWidth;banner.classList.add('swap')}
+}
+$('feat').innerHTML=AGENTS.map(a=>`<li><button class="tile" type="button" data-k="${a.k}" aria-pressed="false" aria-controls="banner"><span class="ic">${a.img?`<img src="${a.img}" alt="">`:mono(a.name==='Macro M-Dashboard'?'D':'+',a.bg)}</span><span><b>${a.name.startsWith('Macro M-')?`<span class="pre">Macro M-</span>${a.name.slice(8)}`:a.name}</b><small>${a.role}</small></span><span class="ln">${a.line}</span></button></li>`).join('');
+$('feat').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;const was=b.classList.contains('pop');document.querySelectorAll('.tile.pop').forEach(t=>t.classList.remove('pop'));if(!was)b.classList.add('pop');show(b.dataset.k,1);syncPop();try{history.replaceState(null,'','#'+b.dataset.k)}catch(_){}});
+$('feat').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=AGENTS.findIndex(a=>a.k===cur),j=(i+(e.key==='ArrowRight'?1:AGENTS.length-1))%AGENTS.length;const had=!!document.querySelector('.tile.pop');document.querySelectorAll('.tile.pop').forEach(t=>t.classList.remove('pop'));show(AGENTS[j].k,1);const nt=document.querySelector(`.tile[data-k="${AGENTS[j].k}"]`);if(had)nt.classList.add('pop');nt.focus();syncPop();e.preventDefault()});
+// fade out whatever the open card's line sits over
+function syncPop(){
+  const tiles=[...document.querySelectorAll('.tile')],p=document.querySelector('.tile.pop');
+  tiles.forEach(t=>t.classList.remove('hid'));
+  if(!p)return;
+  const r=p.querySelector('.ln').getBoundingClientRect();
+  tiles.forEach(t=>{if(t===p)return;const q=t.getBoundingClientRect();if(q.left<r.right-2&&q.right>r.left+2&&q.top<r.bottom-2&&q.bottom>r.top+2)t.classList.add('hid')});
+}
+const closePop=()=>{document.querySelectorAll('.tile.pop').forEach(t=>t.classList.remove('pop'));syncPop()};
+document.addEventListener('click',e=>{if(!e.target.closest('.tile'))closePop()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
+window.addEventListener('resize',syncPop);
+$('pages').innerHTML=PAGES.map(([n,d])=>`<a class="card" href="${SIGNUP}" target="_blank" rel="noopener"><h3>${n}</h3><p>${d}</p></a>`).join('');
+$('copy').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText('ratesteam@macromanv.com');b.textContent='Copied'}catch(_){b.textContent='Select the address to copy'}setTimeout(()=>{b.textContent='Copy address'},2200)});
+const h=location.hash.slice(1);
+show(AGENTS.some(a=>a.k===h)?h:'singh',0);
+window.addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(AGENTS.some(a=>a.k===k))show(k,1)});
+for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}
+}
+</script>
+<script src="demo.js"></script>
+</body>
+</html>
