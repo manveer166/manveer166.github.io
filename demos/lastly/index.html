@@ -1127,9 +1127,9 @@ function loadSuggestions(fresh) {
 }
 
 function suggestionsSection() {
-  if (!S.sugg) { if (!S.suggLoading) loadSuggestions(false); return '<section><div class="sechead"><h2>Suggested</h2></div><p class="mist">Looking through your contacts and Gmail…</p></section>'; }
+  if (!S.sugg) { if (!S.suggLoading) loadSuggestions(false); return '<section><div class="sechead"><h2>Suggested</h2></div><p class="mist">Looking through your contacts…</p></section>'; }
   if (!S.sugg.length) return S.suggError ? '<section><div class="sechead"><h2>Suggested</h2></div><p class="mist">' + esc(S.suggError) + '</p></section>' : '';
-  return '<section><div class="sechead"><h2>Suggested</h2><button class="btn sm ghost" data-act="sugg-refresh">Refresh</button><p>From your contacts and the people you email most. Nobody is added until you choose.</p></div><div class="list">' +
+  return '<section><div class="sechead"><h2>Suggested</h2><button class="btn sm ghost" data-act="sugg-refresh">Refresh</button><p>From your Google Contacts. Nobody is added until you choose.</p></div><div class="list">' +
     S.sugg.map((x, i) => '<div class="rowi static">' + avatar(x.name) + '<span><span class="t">' + esc(x.name) + '</span> <span class="s">' + esc(x.email) + '</span><br>' +
       (x.onLastly ? '<span class="tag brass">Uses Lastly</span>' : '') + (x.sent ? '<span class="tag">You emailed them ' + plural(x.sent, 'time') + '</span>' : x.contact ? '<span class="tag">In your contacts</span>' : '') +
       '</span><button class="btn sm" data-suggadd="' + i + '">' + I.plus + 'Add</button></div>').join('') + '</div></section>';

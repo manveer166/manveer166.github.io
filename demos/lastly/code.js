@@ -1012,12 +1012,12 @@ function peerRead_(uid, kind) {
 
 // ─────────────────────────── Suggestions ───────────────────────────
 
-/** People you might add: your contacts, ranked by how often you email them. */
+/** People you might add, from your Google Contacts. Lastly doesn't read your email. */
 function suggestPeople_(ctx, fresh) {
   const cache = CacheService.getUserCache();
   const me = ownerEmail_();
   const myName = /\s/.test(ctx.data.profile.name || '') ? lc_(ctx.data.profile.name) : '';
-  let list = fresh ? null : JSON.parse(cache.get('sugg_people3') || 'null');
+  let list = fresh ? null : JSON.parse(cache.get('sugg_people4') || 'null');
   if (!list) {
     const by = {};
     const add = (email, name, w, contact) => {
@@ -1039,13 +1039,6 @@ function suggestPeople_(ctx, fresh) {
         token = res.nextPageToken;
       } while (token && Object.keys(by).length < 4000);
     } catch (e) { /* no contacts, or no permission */ }
-    try {
-      const threads = GmailApp.search('in:sent newer_than:2y', 0, 150);
-      GmailApp.getMessagesForThreads(threads).forEach(msgs => msgs.forEach(m => {
-        if (lc_(m.getFrom()).indexOf(me) < 0) return;
-        parseAddrs_(m.getTo() + ',' + m.getCc()).forEach(a => add(a.email, a.name, 3, false));
-      }));
-    } catch (e) { /* no Gmail permission */ }
     list = Object.keys(by).map(k => by[k])
       .filter(x => !isRoleAddress_(x.email, x.name) && !(myName && lc_(personName_(x.name)) === myName))
       .map(x => {
@@ -1057,7 +1050,7 @@ function suggestPeople_(ctx, fresh) {
         return x;
       })
       .sort((a, b) => b.score - a.score).slice(0, 80);
-    try { cache.put('sugg_people3', JSON.stringify(list), 21600); } catch (e) { /* too big to cache */ }
+    try { cache.put('sugg_people4', JSON.stringify(list), 21600); } catch (e) { /* too big to cache */ }
   }
   const have = {};
   ctx.data.people.forEach(q => { have[lc_(q.email)] = 1; });
