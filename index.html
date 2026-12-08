@@ -284,10 +284,11 @@ const PRIVACY = { spindle:'https://manveer166.github.io/spindle/', lastly:'https
   insync:'privacy/insync/', foldhome:'privacy/foldhome/', lifeboard:'privacy/lifeboard/', ramble:'privacy/ramble/', echocan:'privacy/echocan/', ringway:'privacy/ringway/' };
 const DRIVE = id => 'https://drive.google.com/file/d/' + id + '/view';
 const LASTLY_URL = 'https://script.google.com/macros/s/AKfycbx-hWLDnJhzmAhbBT8YlEzB5ik58GySgbYL6NokUuOJOsVOV5NNU9TOHXqxPNjkAKk/exec';
-const DEMOS = { spindle: 'demos/spindle/index.html', lifeboard: 'demos/lifeboard/index.html', insync: 'demos/insync/index.html', foldhome: 'demos/foldhome/index.html', lastly: 'demos/lastly/index.html', gratitudejar: 'demos/gratitudejar/index.html', flowmind: 'demos/flowmind/index.html', donutwars: 'demos/donutwars/index.html', dailyfloor: 'demos/dailyfloor/index.html', ringway: 'demos/ringway/index.html', decktracker: 'demos/decktracker/index.html', ramble: 'demos/ramble/index.html', echocan: 'demos/echocan/index.html' };
+const DEMOS = { spindle: 'demos/spindle/index.html', lifeboard: 'demos/lifeboard/index.html', insync: 'demos/insync/index.html', foldhome: 'demos/foldhome/index.html', lastly: 'demos/lastly/index.html', gratitudejar: 'demos/gratitudejar/index.html', flowmind: 'demos/flowmind/index.html', donutwars: 'demos/donutwars/index.html', dailyfloor: 'demos/dailyfloor/index.html', ringway: 'demos/ringway/index.html', decktracker: 'demos/decktracker/index.html', ramble: 'demos/ramble/index.html', echocan: 'demos/echocan/index.html', chairtime: 'demos/chairtime/index.html' };
 const IDS = {  spindle: '1CtzFxKD_rSx11VoPImMhjb5JuqlVaCw_', lifeboard: '1Nnvgo8lIfF8TNxBpypzRiOACAMF9E8gJ', lbwatch: '1UIjCaC31I6KTb6J9GHhiAwB5Voz920v1', insync: '1btgyt0ucy200txK1DqxpV_zpW-zc40LD', foldhome: '1mivbuebxg4HQW5JzZnambCvhvvVkhxju' };
 
 const ICONS = {
+  chairtime: '<svg viewBox="0 0 108 108"><defs><linearGradient id="ctp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9c0c7"/><stop offset=".42" stop-color="#ffffff"/><stop offset="1" stop-color="#8d949b"/></linearGradient><clipPath id="ctc"><rect x="42" y="24" width="24" height="60" rx="12"/></clipPath></defs><rect width="108" height="108" fill="#121417"/><rect x="42" y="24" width="24" height="60" rx="12" fill="url(#ctp)"/><g clip-path="url(#ctc)" stroke="#B8452F" stroke-width="8" stroke-linecap="square"><path d="M28 44 L72 12 M28 62 L72 30 M28 80 L72 48 M28 98 L72 66 M28 116 L72 84"/></g><rect x="38" y="17" width="32" height="9" rx="4.5" fill="#C9A227"/><rect x="38" y="82" width="32" height="9" rx="4.5" fill="#C9A227"/></svg>',
   spindle: '<img src="demos/spindle/icons/icon-192.png" alt="">',
   lifeboard: '<svg viewBox="0 0 108 108"><rect width="108" height="108" fill="#EDF1EC"/><g transform="translate(54 54) scale(1.32) translate(-54 -54)"><circle cx="54" cy="54" r="31" fill="#DAE3DC"/><path fill="#B4861A" d="M54.81,23.01A31,31 0 0,1 73.3,29.74L65.83,39.13A19,19 0 0,0 54.5,35.01Z"/><path fill="#2E6B55" d="M79.91,50.13A26.2,26.2 0 0,1 77.03,66.5L70.7,63.07A19,19 0 0,0 72.79,51.19Z"/><path fill="#2E6B55" d="M63.27,81.69A29.2,29.2 0 0,1 44.73,81.69L47.97,72.02A19,19 0 0,0 60.03,72.02Z"/><path fill="#2E6B55" d="M33.08,65.36A23.8,23.8 0 0,1 30.46,50.48L35.21,51.19A19,19 0 0,0 37.3,63.07Z"/><path fill="#B4861A" d="M23.62,47.82A31,31 0 0,1 33.46,30.78L41.41,39.77A19,19 0 0,0 35.38,50.21Z"/><circle cx="54" cy="54" r="17" fill="#15352B"/></g></svg>',
   insync: '<svg viewBox="0 0 108 108"><rect width="108" height="108" fill="#14110F"/><path fill="#F5A3A6" d="M54,25c-9.8,-11.8 -30.5,-6.6 -30.5,12.4c0,19.8 21.1,31.9 30.5,45.6c9.4,-13.7 30.5,-25.8 30.5,-45.6c0,-19 -20.7,-24.2 -30.5,-12.4z"/><path d="M35,54c8,-7.2 16.1,-7.2 24.2,0c5.5,4.9 11,5.3 16.8,1.2" fill="none" stroke="#FFF8F1" stroke-opacity=".78" stroke-width="5" stroke-linecap="round"/></svg>',
@@ -329,6 +330,12 @@ const APPS = [
     state:'Not on Google Play yet',
     acts:[['Try it in the browser','#demo'],['Test build','insync']],
     note:'Installs over 1.0 and 2.0. Until its server is online, the app shows the same pretend people as this demo. Find people by @username, email or phone; each of you chooses who can draw on yours.' },
+  { key:'chairtime', on:['web'], tier:2, name:'Chairtime', ver:'Web · for barbershops', tag:'Booking', bg:'#4A2A1E', fg:'#F0E2C6', btnBg:'#B8452F', btnInk:'#F6EFE2', ring:'#C9A227',
+    pitch:'Booking for a barbershop, under the shop’s own name. Clients pick a chair, a service and a slot; the shop gets reminders, a loyalty card and a late-cancellation policy that actually collects.',
+    news:['Every shop renames it and picks its own colour, so the sign on the booking page is theirs','Nothing is charged to book — a card is only saved, so a late cancellation can be charged','A text the day before, and a nudge when someone is overdue for a cut','Each barber keeps their own book: their clients go with them if they change shop'],
+    state:'Demo · no shop signed yet',
+    acts:[['Try it in the browser','#demo']],
+    note:'The demo is Cheylesmore Barber in Coventry with stand-in prices. Any mobile number signs you in; the staff side is behind “Barber? Staff login”, code 1234.' },
   { key:'ringway', on:['web','android'], tier:3, name:'Carjacking 6 Retro', ver:'Web, Android soon', tag:'Game', bg:'#151a24', fg:'#ffd84a', btnBg:'#ffd84a', btnInk:'#151a24', ring:'#ffd84a',
     pitch:'A GTA 1-style top-down game on real UK streets, in pixel art, starting in Coventry.',
     news:['The built-in Coventry map, with real street names','Start at any UK postcode and the streets stream in','Phone-box missions, police, garages and safe houses','Multiplayer for up to four'],
@@ -417,7 +424,7 @@ const chime = () => tone([784, 988, 1175], .07, .35, .035);
 
 // The banner's picture: the app's icon large on its own colour, with soft rings and floating shapes.
 function art(a){
-  const shapes = { spindle:'circle', lifeboard:'circle', insync:'heart', foldhome:'rect', lastly:'circle', transmission:'line', gratitudejar:'circle', flowmind:'line', donutwars:'circle', dailyfloor:'rect', ringway:'rect', decktracker:'rect', ramble:'circle', echocan:'circle' }[a.key];
+  const shapes = { spindle:'circle', lifeboard:'circle', insync:'heart', foldhome:'rect', lastly:'circle', transmission:'line', gratitudejar:'circle', flowmind:'line', donutwars:'circle', dailyfloor:'rect', ringway:'rect', decktracker:'rect', ramble:'circle', echocan:'circle', chairtime:'rect' }[a.key];
   let s = 7 + a.key.length * 131, deco = '';
   const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
   for (let i = 0; i < 14; i++){
