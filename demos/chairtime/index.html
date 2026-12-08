@@ -56,6 +56,16 @@ html,body{margin:0;padding:0;background:#4A2A1E;overscroll-behavior:none}
 #root{min-height:100vh}
 #fb{color:#F0E2C6;font:14px system-ui;padding:36px;text-align:center;line-height:1.7}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
+<script>
+/* Install to the home screen and run offline. Harmless where unsupported. */
+if ('serviceWorker' in navigator) {
+  addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
 </head>
 <body>
 <div id="root"><div id="fb">If this message stays, JavaScript is switched off in this browser.</div></div>
