@@ -55,6 +55,9 @@ article p{max-width:70ch;margin:0 0 14px}
 .y{background:var(--yes);color:#fff}
 .n{border:2px solid var(--line);color:var(--mute)}
 .p{border:2px solid var(--part);color:var(--part);font-size:14px}
+.ticks .spec{list-style:none;margin:8px 0 2px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;font-size:14px;color:var(--mute)}
+.ticks .spec b{color:var(--ink);font-weight:600;margin-right:4px}
+@media(max-width:620px){.ticks .spec{grid-template-columns:1fr}}
 .key{font-size:14px;color:var(--mute);margin:6px 0 0}
 .ex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
 .ex .card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px}
@@ -100,8 +103,8 @@ article p{max-width:70ch;margin:0 0 14px}
 
 <article class="wrap">
   <div class="score" aria-label="Score">
-    <div><b>6 of 14</b><span>Plain code: the plumbing, done well</span></div>
-    <div class="win"><b>14 of 14</b><span>Macro M agents: the plumbing and the reading</span></div>
+    <div><b>6 of 15</b><span>Plain code: the plumbing, done well</span></div>
+    <div class="win"><b>15 of 15</b><span>Macro M agents: the plumbing and the reading</span></div>
   </div>
 
   <table class="ticks">
@@ -121,6 +124,16 @@ article p{max-width:70ch;margin:0 0 14px}
       <tr><td><span class="t">Read a situation nobody wrote a rule for</span><small>The new, the odd and the contradictory</small></td><td class="c"><span class="n" aria-label="No">✗</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
       <tr><td><span class="t">Wait for your sign-off before anything goes out</span><small>Drafts only; you approve, edit or kill</small></td><td class="c"><span class="y" aria-label="Yes">✓</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
       <tr><td><span class="t">Run free when the tables are enough</span><small>Switch the model off for any agent, any day</small></td><td class="c"><span class="y" aria-label="Yes">✓</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
+      <tr><td><span class="t">A specialist for every job</span><small>Code runs a script per task. Each agent knows its corner of the market:</small><ul class="spec">
+        <li><b>Singh</b> the morning note and trade ideas</li>
+        <li><b>Librarian</b> answers from your research library</li>
+        <li><b>Watcher</b> Fed, Bank of England and ECB statements</li>
+        <li><b>Shield</b> risk on your book</li>
+        <li><b>Auctioneer</b> US Treasury auctions</li>
+        <li><b>Pulse</b> US and UK inflation and jobs data</li>
+        <li><b>Week Ahead</b> the Sunday preview</li>
+        <li><b>Post Mortem</b> why closed ideas worked, or didn't</li>
+      </ul></td><td class="c"><span class="p" aria-label="Partly">½</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
     </tbody>
   </table>
   <p class="key">✓ does it &nbsp;·&nbsp; ½ partly &nbsp;·&nbsp; ✗ doesn't. The score counts full ticks.</p>
