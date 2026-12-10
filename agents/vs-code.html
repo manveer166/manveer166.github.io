@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agents or plain code? · Macro Manv Agents</title>
+<meta name="description" content="What Claude adds to plain code on a rates desk: a task-by-task tick analysis from the Macro Manv agents, with worked examples and what each note costs.">
+<link rel="icon" href="singh.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F6F1E4,#0E1520);--paper:light-dark(#FBF8F0,#152132);--ink:light-dark(#14202E,#EEE7D7);--mute:light-dark(#5B6170,#A9A496);--line:light-dark(#DDD4BF,#2A3748);--navy:light-dark(#1E3A6E,#1A3260);--red:light-dark(#B32316,#E0503F);--cream:#F6F1E4;--yes:light-dark(#1D5B2E,#6CC08A);--part:light-dark(#8A5A00,#E2B050)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Lora,Georgia,"Times New Roman",serif;margin:0;line-height:1.12;letter-spacing:-.015em;text-wrap:balance}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:6px;font:700 16px/1 "Source Sans 3",sans-serif;text-decoration:none;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.btn.solid{background:var(--red);border-color:var(--red);color:#fff}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.mast{background:var(--navy);color:var(--cream)}
+.mast .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap;min-height:76px;padding-top:12px;padding-bottom:12px;max-width:1240px}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none}
+.logo img{width:44px;height:44px;border-radius:10px}
+.logo b{font:700 22px/1 Lora,serif}
+.logo span{display:block;font-size:14px;opacity:.8;margin-top:3px}
+.mast nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.mast nav a{padding:10px 12px;text-decoration:none;font-weight:600;font-size:16px;border-radius:4px}
+.mast nav a:hover{background:rgba(255,255,255,.1)}
+.mast .btn{border-color:var(--cream);min-height:42px}
+.rule{height:5px;background:var(--red)}
+@media(max-width:760px){.mast nav{display:none}.mast .btn{margin-left:auto}}
+.head{padding-top:clamp(30px,4vw,56px)}
+.kicker{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--red);margin:0 0 10px}
+.head h1{font-size:clamp(34px,4.6vw,52px);font-weight:600;max-width:20ch}
+.lede{font-size:19px;color:var(--mute);max-width:64ch;margin:14px 0 0}
+article{padding-bottom:clamp(36px,5vw,64px)}
+article h2{font-size:clamp(26px,3vw,34px);font-weight:600;margin:clamp(34px,4.5vw,52px) 0 12px}
+article p{max-width:70ch;margin:0 0 14px}
+.score{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 6px}
+.score div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 18px;min-width:15em}
+.score b{display:block;font:600 34px/1 Lora,serif}
+.score span{font-size:15px;color:var(--mute)}
+.score .win{border-color:var(--navy);box-shadow:inset 0 -4px 0 var(--navy)}
+.ticks{width:100%;border-collapse:collapse;margin:16px 0 8px;background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:16px}
+.ticks th{font:700 14px "Source Sans 3",sans-serif;text-align:left;padding:12px 14px;border-bottom:2px solid var(--ink);vertical-align:bottom}
+.ticks th.c,.ticks td.c{text-align:center;width:20%}
+.ticks th.us{background:var(--navy);color:var(--cream)}
+.ticks td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.ticks td.c.us{background:light-dark(rgba(30,58,110,.06),rgba(255,255,255,.04))}
+.ticks tr:last-child td{border-bottom:0}
+.ticks .t{display:block;font-weight:600}
+.ticks small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.y,.n,.p{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;font:700 17px/1 "Source Sans 3",sans-serif}
+.y{background:var(--yes);color:#fff}
+.n{border:2px solid var(--line);color:var(--mute)}
+.p{border:2px solid var(--part);color:var(--part);font-size:14px}
+.key{font-size:14px;color:var(--mute);margin:6px 0 0}
+.ex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.ex .card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.ex h3{font-size:20px;font-weight:600}
+.ex .row{font-size:15px;border-radius:8px;padding:10px 12px}
+.ex .row b{display:block;font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+.ex .code{background:var(--bg);color:var(--mute)}
+.ex .ai{background:light-dark(rgba(30,58,110,.08),rgba(255,255,255,.06));border-left:4px solid var(--navy)}
+.ex .cost{font-size:14px;color:var(--mute);margin-top:auto}
+@media(max-width:860px){.ex{grid-template-columns:1fr}}
+.costs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 18px}
+.costs div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.costs b{display:block;font:600 26px/1.1 Lora,serif}
+.costs span{font-size:15px;color:var(--mute)}
+@media(max-width:700px){.costs{grid-template-columns:1fr}}
+.cta{border-top:5px solid var(--red);background:var(--paper);padding:clamp(32px,4.5vw,56px) 0}
+.cta h2{font-size:clamp(30px,4vw,44px);font-weight:600}
+.cta p{font-size:18px;max-width:58ch;margin:12px 0 20px}
+.cta .row{display:flex;gap:10px;flex-wrap:wrap}
+.foot{background:var(--navy);color:var(--cream);font-size:14px}
+.foot .wrap{display:grid;gap:10px;padding-top:28px;padding-bottom:28px;max-width:1240px}
+.foot p{margin:0;opacity:.82;max-width:90ch}
+.foot a{color:var(--cream)}
+@media(max-width:620px){.ticks{font-size:15px}.ticks th,.ticks td{padding:9px 8px}.ticks small{display:none}}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <a class="logo" href="./"><img src="singh.png" alt=""><div><b>Macro Manv</b><span>AI analysts for rates and macro</span></div></a>
+    <nav aria-label="Sections"><a href="./#agents">Agents</a><a href="./#this-morning">This morning</a><a href="./#how">How it works</a><a href="vs-code.html" aria-current="page">Agents vs code</a></nav>
+    <a class="btn" href="./#contact">Book a demo</a>
+  </div>
+</header>
+<div class="rule"></div>
+
+<main>
+<div class="wrap head">
+  <p class="kicker">Agents or plain code?</p>
+  <h1>What Claude adds to the code on a rates desk</h1>
+  <p class="lede">Every Macro Manv agent can run two ways: as plain code, or as code with Claude reading the results. We ran the desk both ways. The code pulls, screens and checks. The agent does all of that and then does the part your team is paid for: it reads the numbers and tells you what they mean.</p>
+</div>
+
+<article class="wrap">
+  <div class="score" aria-label="Score">
+    <div><b>6 of 14</b><span>Plain code: the plumbing, done well</span></div>
+    <div class="win"><b>14 of 14</b><span>Macro M agents: the plumbing and the reading</span></div>
+  </div>
+
+  <table class="ticks">
+    <thead><tr><th scope="col">What the desk needs</th><th scope="col" class="c">Plain code</th><th scope="col" class="c us">Macro M agent<br>code + Claude</th></tr></thead>
+    <tbody>
+      <tr><td><span class="t">Pull curves, releases, auctions and statements</span><small>US Treasury, FRED, Bank of England, ECB, central bank sites</small></td><td class="c"><span class="y" aria-label="Yes">✓</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
+      <tr><td><span class="t">Run the carry, roll and z-score screens</span><small>Every outright, curve, fly and cross-market spread</small></td><td class="c"><span class="y" aria-label="Yes">✓</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
+      <tr><td><span class="t">Line a statement up against the last one</span><small>Sentence by sentence: what was added, what was dropped</small></td><td class="c"><span class="y" aria-label="Yes">✓</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
+      <tr><td><span class="t">Check every figure against the data</span><small>A draft with a number not in the data is blocked</small></td><td class="c"><span class="y" aria-label="Yes">✓</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
+      <tr><td><span class="t">Say what the numbers mean</span><small>The headline call, in a sentence a PM can act on</small></td><td class="c"><span class="n" aria-label="No">✗</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
+      <tr><td><span class="t">Decide what matters today</span><small>Code ranks by score; the agent weighs core momentum against a soft headline</small></td><td class="c"><span class="p" aria-label="Partly">½</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
+      <tr><td><span class="t">Settle sources that disagree</span><small>A statement that sounds done, next to dots that say otherwise</small></td><td class="c"><span class="n" aria-label="No">✗</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
+      <tr><td><span class="t">Link markets</span><small>From a data release to the next meeting to front-end pricing</small></td><td class="c"><span class="n" aria-label="No">✗</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
+      <tr><td><span class="t">Choose the trades and argue each one</span><small>Code lists the top signals; the agent picks, argues and sets the level that says it is wrong</small></td><td class="c"><span class="p" aria-label="Partly">½</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
+      <tr><td><span class="t">Answer questions from your documents</span><small>Code lists matching passages; the agent answers, every number traced to its source</small></td><td class="c"><span class="p" aria-label="Partly">½</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
+      <tr><td><span class="t">Write the note in your house voice</span><small>Code fills a template; the agent drafts a note you edit</small></td><td class="c"><span class="n" aria-label="No">✗</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
+      <tr><td><span class="t">Read a situation nobody wrote a rule for</span><small>The new, the odd and the contradictory</small></td><td class="c"><span class="n" aria-label="No">✗</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
+      <tr><td><span class="t">Wait for your sign-off before anything goes out</span><small>Drafts only; you approve, edit or kill</small></td><td class="c"><span class="y" aria-label="Yes">✓</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
+      <tr><td><span class="t">Run free when the tables are enough</span><small>Switch the model off for any agent, any day</small></td><td class="c"><span class="y" aria-label="Yes">✓</span></td><td class="c us"><span class="y" aria-label="Yes">✓</span></td></tr>
+    </tbody>
+  </table>
+  <p class="key">✓ does it &nbsp;·&nbsp; ½ partly &nbsp;·&nbsp; ✗ doesn't. The score counts full ticks.</p>
+
+  <h2>Three examples from this week</h2>
+  <p>The same agents, the same data, run with and without Claude.</p>
+  <div class="ex">
+    <div class="card"><h3>A CPI release</h3>
+      <div class="row code"><b>Plain code</b>"UK CPI: Oct 2026" and a table: headline 3.6% from 3.5%, core 2.8%, services 3.7%. Accurate, and silent on what it means.</div>
+      <div class="row ai"><b>Macro M-Pulse</b>"Headline CPI falls in November but core momentum holds firm." Headline fell 0.08% on the month; core rose 0.24%, and its three-month annualised rate of 3.56% sat above the 2.93% annual rate. The call: the release does not clear the way for easing before the January FOMC.</div>
+      <p class="cost">About 3 cents for the note.</p></div>
+    <div class="card"><h3>A Fed decision</h3>
+      <div class="row code"><b>Plain code</b>Two tables. The statement, which dropped its wait-and-see sentence and read as close to done. The dot plot, with 17 of 18 participants above the new 4.125% midpoint. The conflict is left to you.</div>
+      <div class="row ai"><b>Macro M-Watcher</b>Weighs the two and lets the dots set the lean: hawkish, even though the curve rallied, and says what would change that view at the January meeting.</div>
+      <p class="cost">About 11 cents for the write-up.</p></div>
+    <div class="card"><h3>The morning note</h3>
+      <div class="row code"><b>Plain code</b>The board, the charts and the three strongest signals from the screen, with template sentences around them.</div>
+      <div class="row ai"><b>Macro M-Singh</b>Chooses the trades, argues each one, sets the level that says it is wrong and writes the note in the house voice, ready for you to approve.</div>
+      <p class="cost">About 74 cents a morning.</p></div>
+  </div>
+
+  <h2>What it costs</h2>
+  <p>Cents. On its first full day with the model, the whole desk spent about a dollar on Claude Opus 5.5. The event-driven agents write only when something happens: Watcher when a central bank publishes, Pulse when a release it follows lands, Auctioneer on auction days.</p>
+  <div class="costs">
+    <div><b>≈3¢</b><span>a data-day note</span></div>
+    <div><b>≈11¢</b><span>a central bank write-up</span></div>
+    <div><b>≈$16</b><span>a month for the weekday morning note</span></div>
+  </div>
+  <p>Three switches keep the bill where you want it. Any agent can run free, as plain code, on a day the tables are enough. Every agent can move to Claude Sonnet 5.5 at half the price. And a monthly cap turns the model off on its own once the budget is used.</p>
+
+  <h2>Why agents, rather than code alone</h2>
+  <p>Code is the right tool for anything with a rule: pulling, cleaning, screening, comparing, checking. Every Macro M agent keeps all of it. But the value on a desk sits in the step after the tables, and no rule covers it. A statement that sounds finished next to dots that point higher. A soft headline over firm core momentum. A data print that matters because of a meeting six weeks away.</p>
+  <p>That is where the agent earns its keep. It reads the tables the code builds, joins them across markets and documents, takes a view, and hands you a draft in your own voice, with every number checked against the data before you see it. Your team starts the day at the decision rather than at the spreadsheet, for less than the price of a coffee.</p>
+  <p>And nothing goes out on its own. Every agent drafts; you approve.</p>
+</article>
+
+<section class="cta" aria-labelledby="cta-h">
+  <div class="wrap">
+    <h2 id="cta-h">See both on today's data</h2>
+    <p>We'll run a Macro M agent with Claude and as plain code on the day's curves, side by side, and talk through what one built for your desk would do.</p>
+    <div class="row">
+      <a class="btn solid" href="mailto:ratesteam@macromanv.com?subject=Macro%20Manv%20agents%3A%20agents%20vs%20code">Email the rates team</a>
+      <a class="btn" href="./">Meet the agents</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Costs are from the Macro Manv desk's own usage ledger at Anthropic's list prices for Claude Opus 5.5 ($4 per million input tokens, $20 per million output) and will vary with how much each agent writes. Macro Manv agents produce market analysis for professional and sophisticated investors. It is not regulated investment advice or a personal recommendation.</p>
+    <p>Macro Manv · ratesteam@macromanv.com · <a href="https://manveersahota.substack.com" target="_blank" rel="noopener">Substack</a> · © 2026</p>
+  </div>
+</footer>
+</body>
+</html>
