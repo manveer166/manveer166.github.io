@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X4 Now Playing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* X4 Now Playing as a browser demo: the X4's 480x800 e-ink screen, drawn the
+   way the ESPHome firmware draws it (1-bit, Atkinson-dithered art), with
+   made-up tracks and covers. The shelf's X4 frame sends its button presses
+   here; on its own, tap the bar and side tabs or use the keys. */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#e8e6df;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body{display:grid;place-items:center}
+canvas{display:block;width:min(100vw,60vh);height:min(100vh,166.667vw);touch-action:manipulation;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c" width="480" height="800" role="img" aria-label="Xteink X4 screen"></canvas>
+<script>
+{
+// ---------- geometry, same numbers as the firmware's display lambda ----------
+const W = 480, H = 800, M = 20, TAB_X = W - 26, CR = TAB_X - 14, CW = CR - M;
+const BAR_H = 92, BAR_Y = H - BAR_H, SRC = 200, ART = 400, AX = M + ((CW - ART) >> 1), AY = 52;
+const POWER_Y = 135, UP_Y = 345, DOWN_Y = 430, TAB_H = 64;
+const PAPER = [232, 230, 223], INKC = [27, 27, 25], GHOST = [212, 210, 203];
+const SANS = "'Atkinson Hyperlegible Next', system-ui, sans-serif";
+const F = { title: `700 34px ${SANS}`, artist: `400 26px ${SANS}`, small: `400 20px ${SANS}`, tiny: `400 17px ${SANS}`,
+            book: `400 22px Georgia, 'Times New Roman', serif`, head: `700 28px ${SANS}` };
+
+// ---------- made-up music ----------
+const TRACKS = [
+  { title: 'Ringway Nights', artist: 'The Canal Wharf Band', album: 'Coventry After Dark', cover: 0 },
+  { title: 'Paper Lanterns', artist: 'Ada Lowry', album: 'Low Tide Letters', cover: 2 },
+  { title: 'Everything We Said on the Last Train Home (Extended Mix)', artist: 'Ringway Social Club', album: 'Platform Nine', cover: 4 },
+  { title: 'Slow Orbit', artist: 'Juniper Vale', album: 'Signal and Noise', cover: 1 },
+  { title: 'Daventry Road', artist: 'The Spon End Choir', album: 'Kitchen Radio', cover: 3 },
+];
+
+// ---------- covers: drawn in grey, then dithered like the firmware ----------
+function drawCover(kind){
+  const c = document.createElement('canvas'); c.width = c.height = SRC;
+  const g = c.getContext('2d'), grey = v => `rgb(${v},${v},${v})`;
+  const lin = (y0, y1, a, b) => { const l = g.createLinearGradient(0, y0, 0, y1); l.addColorStop(0, grey(a)); l.addColorStop(1, grey(b)); return l; };
+  if (kind === 0){            // sun over a grid
+    g.fillStyle = lin(0, 120, 40, 165); g.fillRect(0, 0, SRC, 120);
+    const r = g.createRadialGradient(100, 92, 4, 100, 92, 52); r.addColorStop(0, grey(250)); r.addColorStop(1, grey(195));
+    g.fillStyle = r; g.beginPath(); g.arc(100, 92, 52, 0, Math.PI * 2); g.fill();
+    g.fillStyle = grey(28); for (let y = 96; y < 120; y += 7) g.fillRect(40, y, 120, 3 + (y - 96) / 8);
+    g.fillStyle = lin(120, 200, 30, 60); g.fillRect(0, 120, SRC, 80);
+    g.strokeStyle = grey(200); g.lineWidth = 1.4;
+    for (let i = 0, y = 122; y < 200; i++, y += 3 + i * 2){ g.beginPath(); g.moveTo(0, y); g.lineTo(SRC, y); g.stroke(); }
+    for (let x = -300; x <= 500; x += 40){ g.beginPath(); g.moveTo(100, 118); g.lineTo(x, 200); g.stroke(); }
+  } else if (kind === 1){     // a record
+    g.fillStyle = grey(225); g.fillRect(0, 0, SRC, SRC);
+    for (let r = 92; r > 30; r -= 4){ g.fillStyle = grey(r % 8 ? 34 : 70); g.beginPath(); g.arc(100, 100, r, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = grey(235); g.beginPath(); g.arc(100, 100, 30, 0, Math.PI * 2); g.fill();
+    g.fillStyle = grey(120); g.beginPath(); g.arc(100, 100, 22, 0, Math.PI * 2); g.fill();
+    g.fillStyle = grey(20); g.beginPath(); g.arc(100, 100, 4, 0, Math.PI * 2); g.fill();
+    const s = g.createLinearGradient(20, 20, 180, 180); s.addColorStop(0, 'rgba(255,255,255,.28)'); s.addColorStop(.5, 'rgba(255,255,255,0)');
+    g.fillStyle = s; g.beginPath(); g.arc(100, 100, 92, 0, Math.PI * 2); g.fill();
+  } else if (kind === 2){     // hills at dusk
+    g.fillStyle = lin(0, 200, 235, 140); g.fillRect(0, 0, SRC, SRC);
+    g.fillStyle = grey(252); g.beginPath(); g.arc(140, 62, 22, 0, Math.PI * 2); g.fill();
+    [[118, 150], [84, 115], [40, 150]].forEach(([v, base], i) => {
+      g.fillStyle = grey(v); g.beginPath(); g.moveTo(0, SRC);
+      for (let x = 0; x <= SRC; x += 10) g.lineTo(x, base + Math.sin(x / (22 + i * 9) + i * 2) * (14 + i * 6));
+      g.lineTo(SRC, SRC); g.fill();
+    });
+  } else if (kind === 3){     // poster: circle and stripes
+    g.fillStyle = grey(222); g.fillRect(0, 0, SRC, SRC);
+    g.save(); g.beginPath(); g.rect(0, 0, SRC, SRC); g.clip();
+    g.fillStyle = grey(150); for (let i = -10; i < 20; i++){ g.beginPath(); g.moveTo(i * 20, 200); g.lineTo(i * 20 + 10, 200); g.lineTo(i * 20 + 110, 100); g.lineTo(i * 20 + 100, 100); g.fill(); }
+    g.restore();
+    g.fillStyle = grey(222); g.fillRect(0, 0, SRC, 100);
+    g.fillStyle = grey(40); g.beginPath(); g.arc(122, 86, 58, 0, Math.PI * 2); g.fill();
+    g.fillStyle = grey(222); g.fillRect(18, 22, 54, 10); g.fillStyle = grey(40); g.fillRect(18, 22, 30, 10);
+  } else {                    // moon
+    g.fillStyle = grey(18); g.fillRect(0, 0, SRC, SRC);
+    let s = 9; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 70; i++){ g.fillStyle = grey(150 + rnd() * 105); g.fillRect(rnd() * SRC, rnd() * SRC, 1.5, 1.5); }
+    const r = g.createRadialGradient(80, 80, 10, 100, 100, 72); r.addColorStop(0, grey(238)); r.addColorStop(1, grey(150));
+    g.fillStyle = r; g.beginPath(); g.arc(100, 100, 70, 0, Math.PI * 2); g.fill();
+    [[78, 86, 14, 175], [122, 120, 18, 160], [110, 72, 8, 180], [86, 132, 10, 170]].forEach(([x, y, rr, v]) => { g.fillStyle = grey(v); g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill(); });
+  }
+  const d = g.getImageData(0, 0, SRC, SRC).data, lum = new Uint8Array(SRC * SRC);
+  for (let i = 0; i < lum.length; i++) lum[i] = (54 * d[i * 4] + 183 * d[i * 4 + 1] + 19 * d[i * 4 + 2]) >> 8;
+  return lum;
+}
+// Atkinson dithering at 2x, exactly as the firmware does it: 1/8 of the error to six neighbours.
+function dither(lum){
+  const out = new Uint8Array(ART * ART), err = [new Int16Array(ART + 4), new Int16Array(ART + 4), new Int16Array(ART + 4)];
+  for (let y = 0; y < ART; y++){
+    for (let x = 0; x < ART; x++){
+      let l = lum[(y >> 1) * SRC + (x >> 1)];
+      l += (255 - l) >> 3;
+      const v = l + err[0][x + 2], o = v < 128 ? 0 : 255, e = (v - o) >> 3;
+      err[0][x + 3] += e; err[0][x + 4] += e; err[1][x + 1] += e; err[1][x + 2] += e; err[1][x + 3] += e; err[2][x + 2] += e;
+      if (!o) out[y * ART + x] = 1;
+    }
+    err.push(err.shift()); err[2].fill(0);
+  }
+  return out;
+}
+const COVERS = {};
+const cover = k => COVERS[k] || (COVERS[k] = dither(drawCover(k)));
+
+// ---------- state ----------
+const S = { mode: 'boot', track: 0, playing: true, shuffle: false, vol: 32, volTarget: -1, msg: '',
+            page: 142, confirm: false, progress: 0, updates: 0, lastKey: '' };
+let forceFull = true;
+
+// ---------- drawing into a 1-bit working canvas ----------
+const wk = document.createElement('canvas'); wk.width = W; wk.height = H;
+const g = wk.getContext('2d');
+const INK = '#000', WHITE = '#fff';
+const textW = (s, f) => { g.font = f; return g.measureText(s).width; };
+function fit(s, f, maxw){
+  if (textW(s, f) <= maxw) return s;
+  const ch = [...s];
+  while (ch.length && textW(ch.join('') + '…', f) > maxw) ch.pop();
+  return ch.join('').trimEnd() + '…';
+}
+function wrap(s, f, maxw, lines){
+  const out = []; let rest = s;
+  while (out.length < lines - 1 && textW(rest, f) > maxw){
+    let cut = -1;
+    for (let i = 1; i < rest.length; i++){
+      if (rest[i] !== ' ') continue;
+      if (textW(rest.slice(0, i), f) > maxw) break;
+      cut = i;
+    }
+    if (cut < 0) break;
+    out.push(rest.slice(0, cut)); rest = rest.slice(cut + 1);
+  }
+  if (rest) out.push(fit(rest, f, maxw));
+  return out;
+}
+function text(s, x, y, f, color = INK, align = 'left', base = 'top'){ g.font = f; g.fillStyle = color; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
+const rect = (x, y, w, h, c = INK) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+const frame = (x, y, w, h, c = INK) => { g.strokeStyle = c; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, w - 1, h - 1); };
+const tri = (pts, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(...pts[0]); g.lineTo(...pts[1]); g.lineTo(...pts[2]); g.fill(); };
+const disc = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+
+const ico = {
+  play: (cx, cy, c) => tri([[cx - 10, cy - 15], [cx - 10, cy + 15], [cx + 15, cy]], c),
+  pause: (cx, cy, c) => { rect(cx - 12, cy - 15, 8, 30, c); rect(cx + 4, cy - 15, 8, 30, c); },
+  next: (cx, cy, c) => { tri([[cx - 14, cy - 13], [cx - 14, cy + 13], [cx + 6, cy]], c); rect(cx + 7, cy - 13, 5, 26, c); },
+  prev: (cx, cy, c) => { tri([[cx + 14, cy - 13], [cx + 14, cy + 13], [cx - 6, cy]], c); rect(cx - 12, cy - 13, 5, 26, c); },
+  shuffle: (cx, cy, c) => {
+    g.strokeStyle = c; g.lineWidth = 3; g.lineCap = 'butt'; g.beginPath();
+    g.moveTo(cx - 17, cy - 9); g.lineTo(cx - 6, cy - 9); g.lineTo(cx + 6, cy + 9); g.lineTo(cx + 11, cy + 9);
+    g.moveTo(cx - 17, cy + 9); g.lineTo(cx - 6, cy + 9); g.lineTo(cx + 6, cy - 9); g.lineTo(cx + 11, cy - 9); g.stroke();
+    tri([[cx + 10, cy - 16], [cx + 10, cy - 2], [cx + 18, cy - 9]], c); tri([[cx + 10, cy + 2], [cx + 10, cy + 16], [cx + 18, cy + 9]], c);
+  },
+  note: (cx, cy, s, c) => { disc(cx - 6 * s, cy + 10 * s, 7 * s, c); rect(cx, cy - 16 * s, 3 * s, 26 * s, c); rect(cx, cy - 16 * s, 13 * s, 5 * s, c); },
+};
+
+function battery(){
+  const bx = CR - 29, by = 18;
+  frame(bx, by, 26, 13); rect(bx + 26, by + 4, 3, 5); rect(bx + 2, by + 2, 18, 9);
+  text('82%', bx - 6, 14, F.small, INK, 'right');
+}
+function sideTabs(){
+  const tw = W - TAB_X, tc = TAB_X + tw / 2;
+  rect(TAB_X, POWER_Y, tw, TAB_H);
+  g.strokeStyle = WHITE; g.lineWidth = 2; g.beginPath(); g.arc(tc, POWER_Y + 32, 7.5, 0, Math.PI * 2); g.stroke();
+  rect(TAB_X, UP_Y, tw, TAB_H); rect(tc - 7, UP_Y + 30, 14, 4, WHITE); rect(tc - 2, UP_Y + 25, 4, 14, WHITE);
+  rect(TAB_X, DOWN_Y, tw, TAB_H); rect(tc - 7, DOWN_Y + 30, 14, 4, WHITE);
+}
+function bar(labels){
+  rect(0, BAR_Y, W, BAR_H);
+  const CELL = W / 4, cy = BAR_Y + BAR_H / 2;
+  if (S.msg){ text(S.msg, W / 2, cy, F.artist, WHITE, 'center', 'middle'); return; }
+  for (let i = 1; i < 4; i++) rect(i * CELL - 1, BAR_Y + 20, 2, BAR_H - 40, WHITE);
+  labels.forEach((l, i) => {
+    const cx = i * CELL + CELL / 2;
+    if (typeof l === 'function') l(cx, cy); else if (l) text(l, cx, cy, F.small, WHITE, 'center', 'middle');
+  });
+}
+
+function drawPlayer(){
+  const t = TRACKS[S.track], connected = S.mode === 'player';
+  const vol = S.volTarget >= 0 ? S.volTarget : S.vol;
+  if (connected) text('Home', M, 14, F.small);
+  battery();
+  if (connected){
+    const bits = cover(t.cover), img = g.createImageData(ART, ART);
+    for (let i = 0; i < bits.length; i++){ const v = bits[i] ? 0 : 255; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
+    g.putImageData(img, AX, AY); frame(AX - 1, AY - 1, ART + 2, ART + 2);
+  } else {
+    frame(AX, AY, ART, ART); frame(AX + 1, AY + 1, ART - 2, ART - 2); ico.note(AX + ART / 2, AY + ART / 2 - 8, 4, INK);
+  }
+  let ty = AY + ART + 22;
+  if (!connected){
+    text('Connecting…', M, ty, F.title);
+    text('Waiting for Home Assistant', M, ty + 46, F.small);
+    text('Hold power to go back to the reader.', M, ty + 76, F.small);
+  } else {
+    for (const line of wrap(t.title, F.title, CW, 2)){ text(line, M, ty, F.title); ty += 40; }
+    ty += 6;
+    text(fit(t.artist, F.artist, CW), M, ty, F.artist); ty += 34;
+    text(fit(t.album, F.small, CW), M, ty, F.small);
+    text((S.playing ? 'Playing' : 'Paused') + (S.shuffle ? '  ·  Shuffle' : ''), M, BAR_Y - 40, F.small);
+    text('Vol ' + vol, CR, BAR_Y - 40, F.small, INK, 'right');
+  }
+  if (!S.msg) sideTabs();
+  const CELL = W / 4;
+  bar([
+    (cx, cy) => ico.prev(cx, cy, WHITE),
+    (cx, cy) => (S.playing ? ico.pause : ico.play)(cx, cy, WHITE),
+    (cx, cy) => ico.next(cx, cy, WHITE),
+    (cx, cy) => { if (S.shuffle){ rect(3 * CELL + 16, BAR_Y + 14, CELL - 32, BAR_H - 28, WHITE); ico.shuffle(cx, cy, INK); } else ico.shuffle(cx, cy, WHITE); },
+  ]);
+}
+
+// An original page of a made-up novel, so the reader has something to show.
+const PAGE = [
+  'The towpath was empty by the time the lamps came on. Nell walked with her hands in her coat, counting the narrowboats moored along the far bank, each chimney breathing a thin grey line into the cold.',
+  'Somewhere behind a curtain a radio was playing, too faint to name the song; only the shape of it carried across the water. She stopped under the bridge to listen. The tune went round once, then again, and she found she was humming it, and that she had known it all along, from a kitchen years ago and her father whistling at the sink.',
+  'When it stopped she stood a while longer, as if it might come back if she waited, and the canal held the lamplight very still.',
+];
+function drawReader(){
+  battery();
+  text('The Long Way Round', M, 14, F.small);
+  g.font = F.book; let y = 62;
+  for (const para of PAGE){
+    let line = '';
+    for (const w of para.split(' ')){
+      const t = line ? line + ' ' + w : w;
+      if (g.measureText(t).width > W - 2 * M){ text(line, M, y, F.book); y += 33; line = w; } else line = t;
+    }
+    text(line, M, y, F.book); y += 47;
+  }
+  text(`Page ${S.page} of 310`, W / 2, BAR_Y - 92, F.small, INK, 'center');
+  rect(M, BAR_Y - 58, W - 2 * M, 2); rect(M, BAR_Y - 61, Math.round((W - 2 * M) * S.page / 310), 8);
+  text('Demo: press power for the SD card update', W / 2, BAR_Y - 38, F.tiny, INK, 'center');
+  bar(['', '', '‹ Page', 'Page ›']);
+}
+function drawFirmware(){
+  battery();
+  text('Settings › General', M, 14, F.small);
+  text('SD Card Firmware Update', M, 64, F.head);
+  text('Select firmware file (.bin)', M, 108, F.small);
+  if (S.mode === 'installing'){
+    text('Installing x4-now-playing.bin', M, 200, F.artist);
+    frame(M, 250, CW + 26, 28); rect(M + 3, 253, Math.round((CW + 20) * S.progress), 22);
+    text(S.progress >= 1 ? 'Restarting…' : Math.round(S.progress * 100) + '%', M, 296, F.small);
+    bar(['', '', '', '']);
+    return;
+  }
+  rect(M, 150, W - 2 * M, 62);
+  text('x4-now-playing.bin', M + 16, 162, F.artist, WHITE);
+  text('1.2 MB', W - M - 16, 166, F.small, WHITE, 'right');
+  frame(M, 222, W - 2 * M, 62); text('crosspoint-1.4.2-x4.bin', M + 16, 238, F.artist);
+  if (S.confirm){
+    rect(40, 360, W - 80, 170); rect(44, 364, W - 88, 162, WHITE);
+    text('Update firmware?', W / 2, 400, F.head, INK, 'center');
+    text('Opens the player from the SD card.', W / 2, 446, F.small, INK, 'center');
+    text('Hold power there to come back.', W / 2, 474, F.small, INK, 'center');
+  }
+  bar(['Back', S.confirm ? 'Confirm' : 'Install', '', '']);
+}
+
+// ---------- e-ink refresh, roughly: full flashes, half blinks, fast leaves a ghost ----------
+const view = document.getElementById('c'), vg = view.getContext('2d');
+const out = vg.createImageData(W, H);
+let shown = new Uint8Array(W * H), ghost = new Uint8Array(W * H), busy = Promise.resolve();
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function paint(bits, flat){
+  const d = out.data;
+  for (let i = 0; i < W * H; i++){
+    const c = flat === 'ink' ? INKC : flat === 'paper' ? PAPER : bits[i] ? INKC : ghost[i] ? GHOST : PAPER;
+    d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255;
+  }
+  vg.putImageData(out, 0, 0);
+}
+function render(){
+  g.fillStyle = WHITE; g.fillRect(0, 0, W, H);
+  if (S.mode === 'player' || S.mode === 'boot') drawPlayer();
+  else if (S.mode === 'reader') drawReader();
+  else drawFirmware();
+  const d = g.getImageData(0, 0, W, H).data, bits = new Uint8Array(W * H);
+  for (let i = 0; i < bits.length; i++) bits[i] = d[i * 4 + 1] < 128 ? 1 : 0;   // the panel is 1-bit
+  const key = S.mode + '|' + (S.mode === 'player' ? S.track : S.page);
+  let mode = 2;
+  if (forceFull || (S.updates > 0 && S.updates % 20 === 0)) mode = 0; else if (key !== S.lastKey) mode = 1;
+  forceFull = false; S.lastKey = key; S.updates++;
+  busy = busy.then(async () => {
+    if (mode === 0){ paint(null, 'ink'); await wait(110); paint(null, 'paper'); await wait(110); }
+    if (mode === 1){ const inv = bits.map(b => 1 - b); ghost.fill(0); paint(inv); await wait(90); }
+    if (mode === 0) ghost.fill(0);
+    if (mode === 2) for (let i = 0; i < bits.length; i++) if (shown[i] && !bits[i]) ghost[i] = 1;
+    for (let i = 0; i < bits.length; i++) if (bits[i]) ghost[i] = 0;
+    shown = bits; paint(bits);
+  });
+}
+let timer = 0;
+const redraw = (ms = 220) => { clearTimeout(timer); timer = setTimeout(render, ms); };
+
+// ---------- the buttons ----------
+let volTimer = 0, autoNext = 0;
+const armAutoNext = () => { clearTimeout(autoNext); if (S.mode === 'player' && S.playing) autoNext = setTimeout(() => { step(1); }, 40000); };
+function step(dir){
+  if (S.shuffle && dir > 0){ let n; do n = Math.floor(Math.random() * TRACKS.length); while (n === S.track); S.track = n; }
+  else S.track = (S.track + dir + TRACKS.length) % TRACKS.length;
+  S.playing = true; redraw(); armAutoNext();
+}
+function boot(){
+  S.mode = 'boot'; S.msg = ''; forceFull = true; redraw(0);
+  setTimeout(() => { S.mode = 'player'; redraw(0); armAutoNext(); }, 1400);
+}
+function press(key, hold){
+  if (S.mode === 'boot' || S.mode === 'installing' || S.msg) return;
+  if (S.mode === 'player'){
+    if (key === 'b1') step(-1);
+    else if (key === 'b2'){ S.playing = !S.playing; redraw(); armAutoNext(); }
+    else if (key === 'b3') step(1);
+    else if (key === 'b4'){ S.shuffle = !S.shuffle; redraw(); }
+    else if (key === 'up' || key === 'down'){
+      if (S.volTarget < 0) S.volTarget = S.vol;
+      S.volTarget = Math.max(0, Math.min(100, S.volTarget + (key === 'up' ? 5 : -5)));
+      clearTimeout(volTimer); volTimer = setTimeout(() => { S.vol = S.volTarget; S.volTarget = -1; }, 2400);
+      redraw();
+    } else if (key === 'power' && !hold){ forceFull = true; redraw(0); }
+    else if (key === 'power' && hold){
+      clearTimeout(autoNext); S.msg = 'Opening the reader…'; redraw(0);
+      setTimeout(() => { S.msg = ''; S.mode = 'reader'; forceFull = true; redraw(0); }, 1100);
+    }
+  } else if (S.mode === 'reader'){
+    if (key === 'b3' || key === 'up'){ S.page = Math.max(1, S.page - 1); redraw(80); }
+    else if (key === 'b4' || key === 'down'){ S.page = Math.min(310, S.page + 1); redraw(80); }
+    else if (key === 'power'){ S.mode = 'firmware'; S.confirm = false; redraw(80); }
+  } else if (S.mode === 'firmware'){
+    if (key === 'b1'){ if (S.confirm) S.confirm = false; else S.mode = 'reader'; redraw(80); }
+    else if (key === 'b2'){
+      if (!S.confirm){ S.confirm = true; redraw(80); return; }
+      S.confirm = false; S.mode = 'installing'; S.progress = 0; redraw(0);
+      const tick = setInterval(() => {
+        S.progress = Math.min(1, S.progress + .17); render();
+        if (S.progress >= 1){ clearInterval(tick); setTimeout(boot, 900); }
+      }, 420);
+    }
+  }
+}
+
+// From the shelf's X4 frame.
+addEventListener('message', e => { if (e.data && e.data.type === 'x4') press(e.data.key, !!e.data.hold); });
+
+// Tapping the screen: the bar's four cells are the four buttons under them; the tabs are the side keys.
+function keyAt(ev){
+  const r = view.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
+  if (y >= BAR_Y) return 'b' + (1 + Math.min(3, Math.floor(x / (W / 4))));
+  if (x >= TAB_X - 10){
+    if (y >= POWER_Y && y < POWER_Y + TAB_H) return 'power';
+    if (y >= UP_Y && y < UP_Y + TAB_H) return 'up';
+    if (y >= DOWN_Y && y < DOWN_Y + TAB_H) return 'down';
+  }
+  return null;
+}
+let downAt = 0, downKey = null, holdT = 0;
+view.addEventListener('pointerdown', e => {
+  downKey = keyAt(e); downAt = Date.now();
+  if (downKey === 'power'){ holdT = setTimeout(() => { press('power', true); downKey = null; }, 900); return; }
+  if (downKey) press(downKey);
+});
+view.addEventListener('pointerup', () => { clearTimeout(holdT); if (downKey === 'power' && Date.now() - downAt < 900) press('power'); downKey = null; });
+
+// Keys: arrows, space and S in the player; P is power (hold it for a second to leave).
+// The shelf forwards the same keys when focus is on its side of the frame.
+let pDown = 0, pHold = 0;
+function keyDown(key, repeat){
+  if (repeat) return false;
+  const reading = S.mode === 'reader', fw = S.mode === 'firmware';
+  const map = { ArrowLeft: reading ? 'b3' : 'b1', ArrowRight: reading ? 'b4' : 'b3', ' ': 'b2', Enter: 'b2', s: 'b4', S: 'b4',
+                ArrowUp: 'up', ArrowDown: 'down', Backspace: fw ? 'b1' : null, '1': 'b1', '2': 'b2', '3': 'b3', '4': 'b4' };
+  if (key === 'p' || key === 'P'){ pDown = Date.now(); pHold = setTimeout(() => { press('power', true); pDown = 0; }, 900); return true; }
+  if (map[key]){ press(map[key]); return true; }
+  return false;
+}
+function keyUp(key){
+  if ((key === 'p' || key === 'P') && pDown){ clearTimeout(pHold); if (Date.now() - pDown < 900) press('power'); pDown = 0; }
+}
+addEventListener('keydown', e => {
+  if (e.key === 'Escape'){ parent.postMessage('shelf:close', '*'); return; }
+  if (keyDown(e.key, e.repeat)) e.preventDefault();
+});
+addEventListener('keyup', e => keyUp(e.key));
+addEventListener('message', e => { if (e.data && e.data.type === 'x4key') e.data.down ? keyDown(e.data.key, e.data.repeat) : keyUp(e.data.key); });
+
+// Start once the font is in (or after a second without it).
+Promise.race([document.fonts.load(F.title), wait(1200)]).then(() => Promise.race([document.fonts.load(F.artist), wait(400)])).then(boot);
+}
+</script>
+</body>
+</html>

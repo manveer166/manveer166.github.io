@@ -1,0 +1,92 @@
+# X4 now-playing feed for Home Assistant
+# ------------------------------------------------------------------
+# Feeds the Xteink X4 ESPHome remote (xteink-x4-now-playing.yaml).
+#
+# Install:
+#   1. Save this file as /config/packages/x4_now_playing.yaml
+#   2. configuration.yaml needs (once):
+#        homeassistant:
+#          packages: !include_dir_named packages
+#   3. Developer tools > YAML > Check configuration, then restart.
+#
+# Creates:
+#   sensor.x4_active_player   the media player the X4 follows
+#   sensor.x4_now_playing     its state, with title / artist / album / art /
+#                             volume / shuffle as attributes
+#
+# Which player it follows, in order:
+#   1. a speaker that is playing (Sonos etc.; push updates, so it is instant)
+#   2. a Spotify-integration player that is playing (phone, Mac, anything on Connect)
+#   3. whatever was paused most recently
+#   4. otherwise the last player it followed
+# Grouped Sonos speakers resolve to the group leader, and a Beam playing TV
+# audio (no track title) is skipped.
+# ------------------------------------------------------------------
+
+template:
+  - sensor:
+      - name: "X4 Active Player"
+        unique_id: x4_active_player
+        icon: mdi:speaker-wireless
+        state: >-
+          {#- Players the X4 should never follow, e.g. ['media_player.living_room_tv'] -#}
+          {%- set excluded = [] -%}
+          {%- set spotify = integration_entities('spotify') -%}
+          {%- set ns = namespace(local=[], spot=[], paused=[]) -%}
+          {%- for s in states.media_player | sort(attribute='last_changed', reverse=true) -%}
+            {%- set gm = s.attributes.group_members | default([], true) -%}
+            {%- set leader = gm | count == 0 or gm[0] == s.entity_id -%}
+            {%- set titled = (s.attributes.media_title | default('', true)) != '' -%}
+            {%- if s.entity_id not in excluded and leader and titled -%}
+              {%- if s.state == 'playing' and s.entity_id in spotify -%}
+                {%- set ns.spot = ns.spot + [s.entity_id] -%}
+              {%- elif s.state == 'playing' -%}
+                {%- set ns.local = ns.local + [s.entity_id] -%}
+              {%- elif s.state == 'paused' -%}
+                {%- set ns.paused = ns.paused + [s.entity_id] -%}
+              {%- endif -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {%- set ranked = ns.local + ns.spot + ns.paused -%}
+          {%- if ranked | count > 0 -%}
+            {{ ranked[0] }}
+          {%- elif this.state is string and this.state.startswith('media_player.')
+                and states(this.state) not in ['unavailable', 'unknown'] -%}
+            {{ this.state }}
+          {%- else -%}
+            none
+          {%- endif -%}
+
+      - name: "X4 Now Playing"
+        unique_id: x4_now_playing
+        icon: mdi:music-circle
+        state: >-
+          {%- set p = states('sensor.x4_active_player') -%}
+          {{ states(p) if p.startswith('media_player.') else 'idle' }}
+        attributes:
+          player: "{{ states('sensor.x4_active_player') }}"
+          player_name: >-
+            {%- set p = states('sensor.x4_active_player') -%}
+            {{ (state_attr(p, 'friendly_name') or '') if p.startswith('media_player.') else '' }}
+          title: >-
+            {%- set p = states('sensor.x4_active_player') -%}
+            {{ (state_attr(p, 'media_title') or '') if p.startswith('media_player.') else '' }}
+          artist: >-
+            {%- set p = states('sensor.x4_active_player') -%}
+            {{ (state_attr(p, 'media_artist') or state_attr(p, 'media_album_artist') or '')
+               if p.startswith('media_player.') else '' }}
+          album: >-
+            {%- set p = states('sensor.x4_active_player') -%}
+            {{ (state_attr(p, 'media_album_name') or '') if p.startswith('media_player.') else '' }}
+          # Relative proxy path (/api/media_player_proxy/...); the X4 adds HA's address.
+          art: >-
+            {%- set p = states('sensor.x4_active_player') -%}
+            {%- if p.startswith('media_player.') -%}
+              {{ state_attr(p, 'entity_picture_local') or state_attr(p, 'entity_picture') or '' }}
+            {%- endif -%}
+          volume: >-
+            {%- set v = state_attr(states('sensor.x4_active_player'), 'volume_level') -%}
+            {{ (v * 100) | round(0) | int if v is number else -1 }}
+          shuffle: >-
+            {%- set s = state_attr(states('sensor.x4_active_player'), 'shuffle') -%}
+            {{ 'on' if s == true else ('off' if s == false else '') }}

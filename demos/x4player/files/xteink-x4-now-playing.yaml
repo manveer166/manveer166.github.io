@@ -1,0 +1,734 @@
+# Xteink X4 — Spotify / now-playing remote for Home Assistant (ESPHome)
+# Dual-boot build: lives alongside CrossPoint, which stays the main firmware.
+# =====================================================================
+# Shows whatever is playing (Sonos, or anything on Spotify Connect via HA's
+# Spotify integration) with dithered album art, and drives it from the X4's
+# buttons. Needs x4_now_playing.yaml loaded in Home Assistant.
+#
+# How it runs:
+#   - Build it, download the OTA-format .bin and copy it to the SD card.
+#   - In CrossPoint: Settings > firmware update from SD > pick the .bin.
+#     CrossPoint writes it into its spare slot and restarts into the player.
+#   - Hold power (1 s) in the player to go back to the reader. It also hands
+#     back to the reader after ${idle_timeout_min} min with nothing playing.
+#   - Books, progress and CrossPoint settings live on the SD card; the player
+#     never touches them.
+#
+# Never install this over USB, and never use the factory-format .bin: that
+# replaces CrossPoint's bootloader and partition table. Wireless (OTA)
+# updates are deliberately left out, as they would overwrite CrossPoint.
+# To update the player, rebuild and run the SD update again.
+#
+# Buttons (held in portrait, front row left to right):
+#   1 previous   2 play/pause   3 next   4 shuffle on/off
+#   side rocker  volume up / down
+#   power        short press = clean full refresh, hold 1 s = back to reader
+#
+# After adoption in HA: Settings > Devices & services > ESPHome >
+# X4 Now Playing > Configure > tick "Allow the device to perform Home
+# Assistant actions". Without it the buttons do nothing.
+# =====================================================================
+
+substitutions:
+  name: x4-now-playing
+  friendly_name: X4 Now Playing
+  # Home Assistant's LAN address, used only to fetch album art. Use its IP.
+  ha_url: "http://192.168.1.10:8123"
+  feed_sensor: sensor.x4_now_playing
+  idle_timeout_min: "10"
+  volume_step: "5"
+  # Album art: 200x200 grayscale (40 KB of RAM), drawn at 2x with dithering.
+  art_size: "200"
+  font_regular: "gfonts://Atkinson Hyperlegible Next@400"
+  font_bold: "gfonts://Atkinson Hyperlegible Next@700"
+  # Side-key positions in pixels from the top (portrait). Taken from the
+  # x4-ha-remote project; nudge if the tabs don't line up with your keys.
+  power_y: "135"
+  up_y: "345"
+  down_y: "430"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  includes:
+    - <esp_ota_ops.h>
+    - <esp_partition.h>
+    - <esp_rom_crc.h>
+    - <spi_flash_mmap.h>
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: "id(last_activity) = millis();"
+        - wait_until:
+            condition:
+              api.connected:
+            timeout: 20s
+        - script.execute: redraw
+
+# Board support: ESP32-C3, 16 MB flash, SSD1677 panel, buttons, battery.
+packages:
+  board: github://vjFaLk/esphome-xteink/packages/x4.yaml@ad3aadca23403285504c4362889bbc5eee9d13e9
+
+external_components:
+  - source: github://vjFaLk/esphome-xteink@ad3aadca23403285504c4362889bbc5eee9d13e9
+    components: [xteink]
+
+logger:
+  level: INFO
+
+api:
+  encryption:
+    # Your own key: `openssl rand -base64 32`, saved in ESPHome's secrets.yaml.
+    key: !secret x4_now_playing_api_key
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: light
+
+http_request:
+  timeout: 10s
+  verify_ssl: false
+
+globals:
+  - id: ha_connected
+    type: bool
+    initial_value: "false"
+  - id: art_ok
+    type: bool
+    initial_value: "false"
+  - id: art_loading
+    type: bool
+    initial_value: "false"
+  - id: art_src
+    type: std::string
+    initial_value: '""'
+  - id: last_key
+    type: std::string
+    initial_value: '""'
+  - id: force_full
+    type: bool
+    initial_value: "true"
+  - id: bar_msg            # replaces the button bar while leaving / on error
+    type: std::string
+    initial_value: '""'
+  - id: vol_target
+    type: int
+    initial_value: "-1"
+  - id: last_activity
+    type: uint32_t
+    initial_value: "0"
+
+# ---------------------------------------------------------------------
+#  Album art, fetched from HA's media proxy and decoded as it downloads
+# ---------------------------------------------------------------------
+image:
+  - platform: online_image
+    id: album_art
+    url: "${ha_url}/"            # replaced at runtime
+    format: JPEG
+    type: GRAYSCALE
+    resize: ${art_size}x${art_size}
+    buffer_size: 8192
+    update_interval: never
+    on_download_finished:
+      then:
+        - lambda: |-
+            id(art_ok) = true;
+            id(art_loading) = false;
+        - script.execute: redraw
+    on_error:
+      then:
+        - lambda: |-
+            id(art_ok) = false;
+            id(art_loading) = false;
+        - script.execute: redraw
+
+# ---------------------------------------------------------------------
+#  Data from Home Assistant (sensor.x4_now_playing and its attributes)
+# ---------------------------------------------------------------------
+text_sensor:
+  - platform: homeassistant
+    id: np_status
+    entity_id: ${feed_sensor}
+    on_value:
+      then:
+        - script.execute: redraw
+  - platform: homeassistant
+    id: np_player
+    entity_id: ${feed_sensor}
+    attribute: player
+  - platform: homeassistant
+    id: np_player_name
+    entity_id: ${feed_sensor}
+    attribute: player_name
+    on_value:
+      then:
+        - script.execute: redraw
+  - platform: homeassistant
+    id: np_title
+    entity_id: ${feed_sensor}
+    attribute: title
+    on_value:
+      then:
+        - script.execute: redraw
+  - platform: homeassistant
+    id: np_artist
+    entity_id: ${feed_sensor}
+    attribute: artist
+    on_value:
+      then:
+        - script.execute: redraw
+  - platform: homeassistant
+    id: np_album
+    entity_id: ${feed_sensor}
+    attribute: album
+    on_value:
+      then:
+        - script.execute: redraw
+  - platform: homeassistant
+    id: np_shuffle
+    entity_id: ${feed_sensor}
+    attribute: shuffle
+    on_value:
+      then:
+        - script.execute: redraw
+  - platform: homeassistant
+    id: np_art
+    entity_id: ${feed_sensor}
+    attribute: art
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: "return x.empty();"
+            then:
+              - lambda: |-
+                  id(art_ok) = false;
+                  id(art_loading) = false;
+                  id(art_src) = "";
+              - online_image.release: album_art
+              - script.execute: redraw
+            else:
+              - if:
+                  condition:
+                    lambda: "return x != id(art_src);"
+                  then:
+                    - lambda: |-
+                        id(art_src) = x;
+                        id(art_ok) = false;
+                        id(art_loading) = true;
+                    - online_image.set_url:
+                        id: album_art
+                        url: !lambda |-
+                          if (x.rfind("http", 0) == 0) return x;
+                          return std::string("${ha_url}") + x;
+
+sensor:
+  - platform: homeassistant
+    id: np_volume
+    entity_id: ${feed_sensor}
+    attribute: volume
+    on_value:
+      then:
+        - script.execute: redraw
+  - platform: xteink
+    battery_level:
+      id: batt
+      name: Battery
+    battery_voltage:
+      name: Battery voltage
+      entity_category: diagnostic
+
+switch:
+  - platform: template
+    id: keep_open
+    name: Keep player open
+    icon: mdi:pin
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+
+# ---------------------------------------------------------------------
+#  Buttons
+# ---------------------------------------------------------------------
+binary_sensor:
+  - platform: xteink
+    button_1:
+      id: btn_prev
+      internal: true
+      on_press:
+        - lambda: "id(last_activity) = millis();"
+        - if:
+            condition:
+              lambda: 'return id(np_player).state.rfind("media_player.", 0) == 0;'
+            then:
+              - homeassistant.action:
+                  action: media_player.media_previous_track
+                  data:
+                    entity_id: !lambda "return id(np_player).state;"
+    button_2:
+      id: btn_play
+      internal: true
+      on_press:
+        - lambda: "id(last_activity) = millis();"
+        - if:
+            condition:
+              lambda: 'return id(np_player).state.rfind("media_player.", 0) == 0;'
+            then:
+              - homeassistant.action:
+                  action: media_player.media_play_pause
+                  data:
+                    entity_id: !lambda "return id(np_player).state;"
+    button_3:
+      id: btn_next
+      internal: true
+      on_press:
+        - lambda: "id(last_activity) = millis();"
+        - if:
+            condition:
+              lambda: 'return id(np_player).state.rfind("media_player.", 0) == 0;'
+            then:
+              - homeassistant.action:
+                  action: media_player.media_next_track
+                  data:
+                    entity_id: !lambda "return id(np_player).state;"
+    button_4:
+      id: btn_shuffle
+      internal: true
+      on_press:
+        - lambda: "id(last_activity) = millis();"
+        - if:
+            condition:
+              lambda: 'return id(np_player).state.rfind("media_player.", 0) == 0 && !id(np_shuffle).state.empty();'
+            then:
+              - homeassistant.action:
+                  action: media_player.shuffle_set
+                  data:
+                    entity_id: !lambda "return id(np_player).state;"
+                    shuffle: !lambda 'return std::string(id(np_shuffle).state == "on" ? "false" : "true");'
+    up:
+      id: btn_up
+      internal: true
+      on_press:
+        - script.execute:
+            id: vol_change
+            delta: ${volume_step}
+    down:
+      id: btn_down
+      internal: true
+      on_press:
+        - script.execute:
+            id: vol_change
+            delta: -${volume_step}
+    power:
+      id: btn_power
+      internal: true
+      on_click:
+        - min_length: 20ms
+          max_length: 900ms
+          then:
+            - lambda: |-
+                id(last_activity) = millis();
+                id(force_full) = true;
+            - script.execute: redraw
+        - min_length: 900ms
+          max_length: 15s
+          then:
+            - script.execute: to_reader
+
+# ---------------------------------------------------------------------
+#  Scripts
+# ---------------------------------------------------------------------
+script:
+  # Debounced repaint: HA sends title/artist/art as separate updates, so wait
+  # for them to settle (and for the art to arrive) before refreshing once.
+  - id: redraw
+    mode: restart
+    then:
+      - delay: 600ms
+      - wait_until:
+          condition:
+            lambda: "return !id(art_loading);"
+          timeout: 10s
+      - lambda: |-
+          id(ha_connected) = api::global_api_server != nullptr &&
+                             api::global_api_server->is_connected_with_state_subscription();
+      - component.update: epd
+
+  # Volume: presses accumulate locally and are sent once you stop pressing.
+  - id: vol_change
+    mode: queued
+    max_runs: 20
+    parameters:
+      delta: int
+    then:
+      - lambda: |-
+          id(last_activity) = millis();
+          if (id(vol_target) < 0) {
+            float v = id(np_volume).state;
+            id(vol_target) = (std::isnan(v) || v < 0) ? 20 : (int) v;
+          }
+          id(vol_target) = std::max(0, std::min(100, id(vol_target) + delta));
+      - script.execute: vol_send
+      - script.execute: redraw
+
+  - id: vol_send
+    mode: restart
+    then:
+      - delay: 400ms
+      - if:
+          condition:
+            lambda: 'return id(np_player).state.rfind("media_player.", 0) == 0 && id(vol_target) >= 0;'
+          then:
+            - homeassistant.action:
+                action: media_player.volume_set
+                data:
+                  entity_id: !lambda "return id(np_player).state;"
+                  volume_level: !lambda 'return str_sprintf("%.2f", id(vol_target) / 100.0f);'
+      - delay: 4s
+      - lambda: "id(vol_target) = -1;"
+
+  # Back to CrossPoint: point the bootloader at the other app slot and restart.
+  # Writes otadata directly, the same way CrossPoint's own updater does
+  # (ported from crosspoint-reader src/network/OtaBootSwitch.cpp, MIT), because
+  # IDF's esp_ota_set_boot_partition() rejects CrossPoint images on the X4.
+  # esp_restart() rather than App.reboot(): ESPHome's power-down hooks would
+  # drop the X4's battery latch and switch it off instead of restarting.
+  - id: to_reader
+    mode: single
+    then:
+      - script.stop: redraw
+      - lambda: 'id(bar_msg) = "Opening the reader…";'
+      - component.update: epd
+      - lambda: |-
+          struct __attribute__((packed)) SelectEntry {
+            uint32_t ota_seq;
+            uint8_t seq_label[20];
+            uint32_t ota_state;
+            uint32_t crc;
+          };
+          auto seq_crc = [](uint32_t seq) {
+            return esp_rom_crc32_le(UINT32_MAX, reinterpret_cast<const uint8_t *>(&seq), 4);
+          };
+          const esp_partition_t *reader = esp_ota_get_next_update_partition(nullptr);
+          const esp_partition_t *otadata =
+              esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_OTA, nullptr);
+          uint8_t magic = 0;
+          bool ok = reader != nullptr && otadata != nullptr && otadata->size >= 2 * SPI_FLASH_SEC_SIZE &&
+                    esp_partition_read(reader, 0, &magic, 1) == ESP_OK && magic == 0xE9;
+          if (!ok) ESP_LOGE("dualboot", "No app image in the other slot");
+          SelectEntry slots[2] = {};
+          if (ok) {
+            ok = esp_partition_read(otadata, 0, &slots[0], sizeof(SelectEntry)) == ESP_OK &&
+                 esp_partition_read(otadata, SPI_FLASH_SEC_SIZE, &slots[1], sizeof(SelectEntry)) == ESP_OK;
+          }
+          int active = -1;
+          uint32_t active_seq = 0;
+          for (int i = 0; ok && i < 2; i++) {
+            if (slots[i].ota_seq == 0xFFFFFFFFu || slots[i].crc != seq_crc(slots[i].ota_seq)) continue;
+            if (slots[i].ota_state == 3 || slots[i].ota_state == 4) continue;  // INVALID / ABORTED
+            if (active < 0 || slots[i].ota_seq > active_seq) {
+              active = i;
+              active_seq = slots[i].ota_seq;
+            }
+          }
+          if (ok) {
+            const uint32_t dest = static_cast<uint32_t>(reader->subtype) -
+                                  static_cast<uint32_t>(ESP_PARTITION_SUBTYPE_APP_OTA_0);
+            uint32_t next = active_seq + 1;
+            while (((next - 1u) % 2u) != (dest % 2u)) next++;
+            SelectEntry entry = {};
+            entry.ota_seq = next;
+            memset(entry.seq_label, 0xFF, sizeof(entry.seq_label));
+            entry.ota_state = 0;  // ESP_OTA_IMG_NEW
+            entry.crc = seq_crc(next);
+            const size_t off = static_cast<size_t>(active == 0 ? 1 : 0) * SPI_FLASH_SEC_SIZE;
+            ok = esp_partition_erase_range(otadata, off, SPI_FLASH_SEC_SIZE) == ESP_OK &&
+                 esp_partition_write(otadata, off, &entry, sizeof(entry)) == ESP_OK;
+            ESP_LOGI("dualboot", "otadata slot %u seq %u -> %s: %s", (unsigned) (off / SPI_FLASH_SEC_SIZE),
+                     (unsigned) next, reader->label, ok ? "ok" : "failed");
+          }
+          if (ok) {
+            delay(200);
+            esp_restart();
+          }
+          id(bar_msg) = "Couldn't open the reader";
+      - script.execute: redraw
+      - delay: 6s
+      - lambda: 'id(bar_msg) = "";'
+      - script.execute: redraw
+
+interval:
+  - interval: 30s
+    then:
+      - if:
+          condition:
+            lambda: |-
+              if (id(keep_open).state || !id(bar_msg).empty()) return false;
+              if (id(np_status).state == "playing") {
+                id(last_activity) = millis();
+                return false;
+              }
+              return millis() - id(last_activity) > ${idle_timeout_min} * 60000UL;
+          then:
+            - script.execute: to_reader
+
+# ---------------------------------------------------------------------
+#  Display: 4.26" SSD1677, 800x480, used in portrait (480x800)
+# ---------------------------------------------------------------------
+font:
+  - file: "${font_bold}"
+    id: f_title
+    size: 34
+    glyphsets: [GF_Latin_Core]
+    glyphs: ["…•·–—‘’“”"]
+    ignore_missing_glyphs: true
+  - file: "${font_regular}"
+    id: f_artist
+    size: 26
+    glyphsets: [GF_Latin_Core]
+    glyphs: ["…•·–—‘’“”"]
+    ignore_missing_glyphs: true
+  - file: "${font_regular}"
+    id: f_small
+    size: 20
+    glyphsets: [GF_Latin_Core]
+    glyphs: ["…•·–—‘’“”"]
+    ignore_missing_glyphs: true
+
+display:
+  - platform: xteink
+    id: epd
+    # Portrait with the front buttons at the bottom. Upside down? Use 90.
+    rotation: 270
+    update_interval: never
+    lambda: |-
+      // Ink: COLOR_ON draws black, COLOR_OFF leaves white paper.
+      const Color INK = COLOR_ON;
+      const Color PAPER = COLOR_OFF;
+      const int W = it.get_width();      // 480
+      const int H = it.get_height();     // 800
+      const int M = 20;
+      const int TAB_X = W - 26;          // side-key tabs on the right edge
+      const int CR = TAB_X - 14;         // right edge of the content column
+      const int CW = CR - M;
+      const int BAR_H = 92, BAR_Y = H - BAR_H;
+      const int ART = 2 * ${art_size};
+      const int AX = M + (CW - ART) / 2, AY = 52;
+
+      // The driver clears the buffer to white after every refresh.
+      if (it.update_count == 0) it.fill(PAPER);
+
+      // ---------- state ----------
+      const bool connected = id(ha_connected);
+      const std::string msg = id(bar_msg);
+      const std::string status = id(np_status).state;
+      const std::string player = id(np_player).state;
+      const bool has_player = player.rfind("media_player.", 0) == 0;
+      const bool playing = status == "playing";
+      const bool active = connected && has_player && (playing || status == "paused");
+      const std::string title = id(np_title).state;
+      const std::string artist = id(np_artist).state;
+      const std::string album = id(np_album).state;
+      const bool shuffle = id(np_shuffle).state == "on";
+      int vol = id(vol_target);
+      if (vol < 0) {
+        float v = id(np_volume).state;
+        vol = (std::isnan(v) || v < 0) ? -1 : (int) v;
+      }
+
+      // Half refresh on a new track (clean art), fast diff otherwise,
+      // full refresh on request and every 20 updates to clear ghosting.
+      const std::string key = active ? title + "\x1f" + artist : std::string("-");
+      int mode = 2;
+      if (id(force_full) || (it.update_count > 0 && it.update_count % 20 == 0)) mode = 0;
+      else if (key != id(last_key)) mode = 1;
+      id(force_full) = false;
+      id(last_key) = key;
+      it.set_refresh_mode(mode);
+
+      // ---------- text helpers (UTF-8 safe) ----------
+      auto text_w = [&](const std::string &s, display::BaseFont *f) -> int {
+        int x1, y1, w, h;
+        it.get_text_bounds(0, 0, s.c_str(), f, TextAlign::TOP_LEFT, &x1, &y1, &w, &h);
+        return w;
+      };
+      auto pop_char = [](std::string &s) {
+        while (!s.empty() && (static_cast<uint8_t>(s.back()) & 0xC0) == 0x80) s.pop_back();
+        if (!s.empty()) s.pop_back();
+      };
+      auto fit = [&](std::string s, display::BaseFont *f, int maxw) -> std::string {
+        if (text_w(s, f) <= maxw) return s;
+        while (!s.empty() && text_w(s + "…", f) > maxw) pop_char(s);
+        while (!s.empty() && s.back() == ' ') s.pop_back();
+        return s + "…";
+      };
+      auto wrap = [&](const std::string &s, display::BaseFont *f, int maxw, int lines) {
+        std::vector<std::string> out;
+        std::string rest = s;
+        while ((int) out.size() < lines - 1 && text_w(rest, f) > maxw) {
+          size_t cut = std::string::npos;
+          for (size_t i = 1; i < rest.size(); i++) {
+            if (rest[i] != ' ') continue;
+            if (text_w(rest.substr(0, i), f) > maxw) break;
+            cut = i;
+          }
+          if (cut == std::string::npos) break;
+          out.push_back(rest.substr(0, cut));
+          rest = rest.substr(cut + 1);
+        }
+        if (!rest.empty()) out.push_back(fit(rest, f, maxw));
+        return out;
+      };
+
+      // ---------- icons ----------
+      auto ico_play = [&](int cx, int cy, Color c) {
+        it.filled_triangle(cx - 10, cy - 15, cx - 10, cy + 15, cx + 15, cy, c);
+      };
+      auto ico_pause = [&](int cx, int cy, Color c) {
+        it.filled_rectangle(cx - 12, cy - 15, 8, 30, c);
+        it.filled_rectangle(cx + 4, cy - 15, 8, 30, c);
+      };
+      auto ico_next = [&](int cx, int cy, Color c) {
+        it.filled_triangle(cx - 14, cy - 13, cx - 14, cy + 13, cx + 6, cy, c);
+        it.filled_rectangle(cx + 7, cy - 13, 5, 26, c);
+      };
+      auto ico_prev = [&](int cx, int cy, Color c) {
+        it.filled_triangle(cx + 14, cy - 13, cx + 14, cy + 13, cx - 6, cy, c);
+        it.filled_rectangle(cx - 12, cy - 13, 5, 26, c);
+      };
+      auto thick = [&](int x1, int y1, int x2, int y2, Color c) {
+        for (int d = -1; d <= 1; d++) it.line(x1, y1 + d, x2, y2 + d, c);
+      };
+      auto ico_shuffle = [&](int cx, int cy, Color c) {
+        thick(cx - 17, cy - 9, cx - 6, cy - 9, c);
+        thick(cx - 6, cy - 9, cx + 6, cy + 9, c);
+        thick(cx + 6, cy + 9, cx + 11, cy + 9, c);
+        thick(cx - 17, cy + 9, cx - 6, cy + 9, c);
+        thick(cx - 6, cy + 9, cx + 6, cy - 9, c);
+        thick(cx + 6, cy - 9, cx + 11, cy - 9, c);
+        it.filled_triangle(cx + 10, cy - 16, cx + 10, cy - 2, cx + 18, cy - 9, c);
+        it.filled_triangle(cx + 10, cy + 2, cx + 10, cy + 16, cx + 18, cy + 9, c);
+      };
+      auto ico_note = [&](int cx, int cy, int s, Color c) {
+        it.filled_circle(cx - 6 * s, cy + 10 * s, 7 * s, c);
+        it.filled_rectangle(cx, cy - 16 * s, 3 * s, 26 * s, c);
+        it.filled_rectangle(cx, cy - 16 * s, 13 * s, 5 * s, c);
+      };
+
+      // ---------- header: player name, battery ----------
+      if (active) {
+        std::string where = id(np_player_name).state;
+        it.print(M, 14, id(f_small), INK, TextAlign::TOP_LEFT, fit(where, id(f_small), CW - 100).c_str());
+      }
+      const float bl = id(batt).state;
+      if (!std::isnan(bl)) {
+        const int bx = CR - 29, by = 18;
+        it.rectangle(bx, by, 26, 13, INK);
+        it.filled_rectangle(bx + 26, by + 4, 3, 5, INK);
+        it.filled_rectangle(bx + 2, by + 2, (int) (22 * std::max(0.0f, std::min(100.0f, bl)) / 100.0f), 9, INK);
+        it.printf(bx - 6, 14, id(f_small), INK, TextAlign::TOP_RIGHT, "%.0f%%", bl);
+      }
+
+      // ---------- album art (Atkinson dithering, scaled 2x) ----------
+      auto *img = id(album_art);
+      const int SW = img->get_width(), SH = img->get_height();
+      if (active && id(art_ok) && SW > 0 && SH > 0) {
+        const int big = std::max(SW, SH);
+        const int DW = SW * ART / big, DH = SH * ART / big;
+        const int OX = AX + (ART - DW) / 2, OY = AY + (ART - DH) / 2;
+        static int16_t err[3][ART + 4];
+        static uint8_t srow[${art_size}];
+        memset(err, 0, sizeof(err));
+        int last_sy = -1;
+        for (int y = 0; y < DH; y++) {
+          const int sy = y * SH / DH;
+          if (sy != last_sy) {
+            for (int sx = 0; sx < SW; sx++) srow[sx] = img->get_pixel(sx, sy).g;
+            last_sy = sy;
+          }
+          for (int x = 0; x < DW; x++) {
+            int lum = srow[x * SW / DW];
+            lum += (255 - lum) >> 3;               // lift the shadows a little for e-ink
+            const int v = lum + err[0][x + 2];
+            const int out = v < 128 ? 0 : 255;
+            const int e = (v - out) >> 3;          // Atkinson: 1/8 to six neighbours
+            err[0][x + 3] += e; err[0][x + 4] += e;
+            err[1][x + 1] += e; err[1][x + 2] += e; err[1][x + 3] += e;
+            err[2][x + 2] += e;
+            if (out == 0) it.draw_pixel_at(OX + x, OY + y, INK);
+          }
+          memmove(err[0], err[1], sizeof(err[0]));
+          memmove(err[1], err[2], sizeof(err[1]));
+          memset(err[2], 0, sizeof(err[2]));
+        }
+        it.rectangle(OX - 1, OY - 1, DW + 2, DH + 2, INK);
+      } else {
+        it.rectangle(AX, AY, ART, ART, INK);
+        it.rectangle(AX + 1, AY + 1, ART - 2, ART - 2, INK);
+        ico_note(AX + ART / 2, AY + ART / 2 - 8, 4, INK);
+      }
+
+      // ---------- track text ----------
+      int ty = AY + ART + 22;
+      if (!connected) {
+        it.print(M, ty, id(f_title), INK, TextAlign::TOP_LEFT, "Connecting…");
+        it.print(M, ty + 46, id(f_small), INK, TextAlign::TOP_LEFT, fit("Waiting for Home Assistant at ${ha_url}", id(f_small), CW).c_str());
+        it.print(M, ty + 76, id(f_small), INK, TextAlign::TOP_LEFT, "Hold power to go back to the reader.");
+      } else if (!active) {
+        it.print(M, ty, id(f_title), INK, TextAlign::TOP_LEFT, "Nothing playing");
+        it.print(M, ty + 46, id(f_artist), INK, TextAlign::TOP_LEFT, "Start Spotify on a speaker");
+        it.print(M, ty + 80, id(f_artist), INK, TextAlign::TOP_LEFT, "or your phone.");
+        it.print(M, ty + 124, id(f_small), INK, TextAlign::TOP_LEFT, "Hold power to go back to the reader.");
+      } else {
+        for (auto &line : wrap(title.empty() ? std::string("Unknown track") : title, id(f_title), CW, 2)) {
+          it.print(M, ty, id(f_title), INK, TextAlign::TOP_LEFT, line.c_str());
+          ty += 40;
+        }
+        ty += 6;
+        if (!artist.empty()) {
+          it.print(M, ty, id(f_artist), INK, TextAlign::TOP_LEFT, fit(artist, id(f_artist), CW).c_str());
+          ty += 34;
+        }
+        if (!album.empty())
+          it.print(M, ty, id(f_small), INK, TextAlign::TOP_LEFT, fit(album, id(f_small), CW).c_str());
+
+        // status row above the button bar
+        const int sy = BAR_Y - 40;
+        std::string st = playing ? "Playing" : "Paused";
+        if (shuffle) st += "  ·  Shuffle";
+        it.print(M, sy, id(f_small), INK, TextAlign::TOP_LEFT, st.c_str());
+        if (vol >= 0) it.printf(CR, sy, id(f_small), INK, TextAlign::TOP_RIGHT, "Vol %d", vol);
+      }
+
+      // ---------- side-key tabs: power, volume up, volume down ----------
+      if (msg.empty()) {
+        const int tw = W - TAB_X, tc = TAB_X + tw / 2;
+        it.filled_rectangle(TAB_X, ${power_y}, tw, 64, INK);
+        it.circle(tc, ${power_y} + 32, 8, PAPER);
+        it.circle(tc, ${power_y} + 32, 7, PAPER);
+        it.filled_rectangle(TAB_X, ${up_y}, tw, 64, INK);
+        it.filled_rectangle(tc - 7, ${up_y} + 30, 14, 4, PAPER);
+        it.filled_rectangle(tc - 2, ${up_y} + 25, 4, 14, PAPER);
+        it.filled_rectangle(TAB_X, ${down_y}, tw, 64, INK);
+        it.filled_rectangle(tc - 7, ${down_y} + 30, 14, 4, PAPER);
+      }
+
+      // ---------- button bar ----------
+      it.filled_rectangle(0, BAR_Y, W, BAR_H, INK);
+      const int CELL = W / 4, cy = BAR_Y + BAR_H / 2;
+      if (!msg.empty()) {
+        it.print(W / 2, cy, id(f_artist), PAPER, TextAlign::CENTER, msg.c_str());
+      } else {
+        for (int i = 1; i < 4; i++) it.filled_rectangle(i * CELL - 1, BAR_Y + 20, 2, BAR_H - 40, PAPER);
+        ico_prev(CELL / 2, cy, PAPER);
+        if (playing) ico_pause(CELL + CELL / 2, cy, PAPER);
+        else ico_play(CELL + CELL / 2, cy, PAPER);
+        ico_next(2 * CELL + CELL / 2, cy, PAPER);
+        if (shuffle) {
+          it.filled_rectangle(3 * CELL + 16, BAR_Y + 14, CELL - 32, BAR_H - 28, PAPER);
+          ico_shuffle(3 * CELL + CELL / 2, cy, INK);
+        } else {
+          ico_shuffle(3 * CELL + CELL / 2, cy, PAPER);
+        }
+      }
