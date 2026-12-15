@@ -1,47 +1,71 @@
 """
-Bedside: the soft rounded loaf, modelled from convex hulls of spheres so every edge is rounded.
+Bedside: the oval. Seen from the front the body is a soft oval (a superellipse), with every edge rounded front and back.
+One smoked-glass oval window holds the red LED clock on top and the 7-inch screen below it. The top lifts as a lid over
+the phone; the snooze bar and Stop button sit on the top in front of it, curved to follow the surface. It stands on an
+oak plinth with a drawer for the buds, the ring charger, a sleep mask and the emergency key.
+
 Units are millimetres; the GLB is written in metres for three.js.
 
 Outputs (in ./out):
   bedside.glb                 coloured model with props, for the 3D viewer
   bedside_quarter_scale.stl   solid desk model at 25%, fits any printer
   body_shell.stl, lid.stl, base.stl, drawer.stl, snooze_bar.stl, stop_button.stl
-                              full-size enclosure parts (340 x 180 x 170 mm overall)
+                              full-size enclosure parts (320 x 170 x 232 mm overall)
 """
+import math
 import os
 import numpy as np
 import trimesh
-from manifold3d import Manifold, Mesh
+from manifold3d import CrossSection, Manifold
 
 OUT = os.path.join(os.path.dirname(__file__), "out")
 os.makedirs(OUT, exist_ok=True)
-SEG = 64  # sphere/cylinder smoothness
+SEG = 64  # cylinder smoothness
 
-W, D, H = 340.0, 180.0, 170.0
-BASE_H = 28.0
+# ---- The oval ----
+A, C = 160.0, 110.0          # half width and half height of the front oval
+N_EXP = 2.5                   # superellipse power: 2 is an ellipse, higher is boxier
+R = 30.0                      # rounding of the front and back edges
+D = 170.0                     # depth front to back
+BASE_H = 42.0                 # oak plinth
+ZC = BASE_H + 80.0            # centre of the oval (its lower part sits down into the plinth's line)
+W, H = 2 * A, ZC + C          # 320 wide, 232 tall overall
 WALL = 3.0
 
 
-def sphere(r, x, y, z):
-    return Manifold.sphere(r, SEG).translate((x, y, z))
+def se(t, a, c, n=N_EXP):
+    """A point on a superellipse with half-axes a, c, at parameter angle t."""
+    ct, st = math.cos(t), math.sin(t)
+    return a * math.copysign(abs(ct) ** (2 / n), ct), c * math.copysign(abs(st) ** (2 / n), st)
+
+
+def sphere_pts(r, cx, cy, cz, nu=40, nv=20):
+    pts = []
+    for i in range(nu):
+        u = 2 * math.pi * i / nu
+        for j in range(1, nv):
+            v = math.pi * j / nv
+            pts.append((cx + r * math.sin(v) * math.cos(u), cy + r * math.sin(v) * math.sin(u), cz + r * math.cos(v)))
+    pts += [(cx, cy, cz + r), (cx, cy, cz - r)]
+    return pts
+
+
+def body_hull(inset=0.0, k=180):
+    """The oval body: spheres of radius R run round a smaller oval at the front and at the back, and the hull wraps them.
+    inset shrinks the spheres (for the hollow inside, or grows them when negative). The bottom is cut flat to sit on the plinth."""
+    r = R - inset
+    pts = []
+    for i in range(k):
+        x, z = se(2 * math.pi * i / k, A - R, C - R)
+        for y in (-(D / 2 - R), D / 2 - R):
+            pts += sphere_pts(r, x, y, ZC + z)
+    hull = Manifold.hull_points(np.array(pts))
+    cut = Manifold.cube((W + 60, D + 60, BASE_H), True).translate((0, 0, BASE_H / 2))
+    return hull - cut
 
 
 def cyl(h, r, x, y, z):
     return Manifold.cylinder(h, r, r, SEG).translate((x, y, z))
-
-
-def body_hull(inset=0.0):
-    """Front-top roll r=34, big back-top roll r=50, tight bottom r=10. inset shrinks every radius (for the hollow)."""
-    pts = []
-    for sx in (-1, 1):
-        pts.append(sphere(34 - inset, sx * (W / 2 - 34), -(D / 2 - 34), H - 34))   # front top
-        pts.append(sphere(50 - inset, sx * (W / 2 - 50), D / 2 - 50, H - 50))      # back top
-        pts.append(sphere(10 - inset, sx * (W / 2 - 10), -(D / 2 - 10), BASE_H + 10))  # front bottom
-        pts.append(sphere(10 - inset, sx * (W / 2 - 10), D / 2 - 10, BASE_H + 10))     # back bottom
-    hull = Manifold.batch_hull(pts)
-    # square off the bottom so the body sits flat on the base
-    cut = Manifold.cube((W + 20, D + 20, BASE_H), True).translate((0, 0, BASE_H / 2))
-    return hull - cut
 
 
 def rrect_prism(w, d, h, r, x, y, z):
@@ -50,64 +74,83 @@ def rrect_prism(w, d, h, r, x, y, z):
     return Manifold.batch_hull(cs)
 
 
+def oval_prism(a, c, depth, x, z, k=120):
+    """An oval (same superellipse family) set into the front face: half-axes a, c, depth deep, centred at x, z."""
+    cs = CrossSection([[se(2 * math.pi * i / k, a, c) for i in range(k)]])
+    return Manifold.extrude(cs, depth).rotate((90, 0, 0)).translate((x, -D / 2 + depth - 1, z))
+
+
 def front_box(w, h, depth, x, z):
     """A box cut into the front face, w wide, h tall, centred at x, z."""
     return Manifold.cube((w, depth, h), True).translate((x, -D / 2 + depth / 2 - 1, z))
 
 
-# ---- Layout (all from the design canvas) ----
-SCREEN = dict(w=172, h=96, x=45, z=87)      # 7-inch glass, 1024x600 panel behind
-CLOCK = dict(w=76, h=44, x=-95, z=100)    # always-on clock window
-FP = dict(r=10, x=-112, z=56)              # fingerprint sensor
-TALK = dict(r=8, x=-80, z=56)              # push to talk
-LID = dict(w=290, d=92, x=0, y=-8, r=12)   # lid over phone bay, ring slot and buds pocket
-BAY = dict(w=166, d=88, x=-58, y=-8)       # phone bay (big phones, cases)
-BUDS = dict(s=68, x=65, y=-16)             # Soundcore Sleep A30 case is 65 x 65 x 30
-RING = dict(r=17, x=122, y=18)             # Oura charger slot
-DRAWER = dict(w=240, h=20, d=150, z=14)
-SNOOZE = dict(w=150, d=12, x=-30, y=50)    # classic snooze bar on top, behind the lid
-STOP = dict(r=8.5, x=95, y=50)             # round stop button beside it
+# ---- Layout ----
+WIN = dict(a=108, c=72, x=0, z=ZC + 2)                       # the smoked-glass oval window
+SCREEN = dict(w=154, h=86, x=0, z=ZC - 10)                   # 7-inch touch screen, 1024x600, the lower and larger display
+CLOCK = dict(w=80, h=30, x=0, z=ZC + 54)                     # red LED clock above it
+LID_Z, LID_Y = 212.0, (-25.0, 84.0)                          # the top lifts above this height, between these front and back lines
+BAY = dict(w=176, d=96, x=0, y=30)                           # phone bay under the lid (big phones, cases)
+SNOOZE = dict(w=150, d=14, x=-18, y=-45)                     # snooze bar on the top, in front of the lid
+STOP = dict(r=8.5, x=78, y=-45)                              # Stop button beside it
+BASE = dict(w=280, d=170, r=60)                              # soft-cornered oak plinth
+DRAWER = dict(w=150, h=32, d=140, z=21)                      # buds case, ring charger, sleep mask, emergency key
+FP = dict(r=7, x=-105, z=21)                                 # fingerprint sensor, in the oak at the front left
+TALK = dict(r=6, x=105, z=21)                                # push to talk, front right
+BUDS = dict(s=65, x=-36, y=-D / 2 + 42)                      # Soundcore Sleep A30 case, 65 x 65 x 30
+RING = dict(r=17, x=40, y=-D / 2 + 42)                       # ring charger
 
 
-def body_solid():
-    return body_hull()
+def base_front_y(x):
+    """Where the plinth's front surface is at x: flat in the middle, round at the corners."""
+    flat = BASE["w"] / 2 - BASE["r"]
+    if abs(x) <= flat:
+        return -BASE["d"] / 2
+    return -BASE["d"] / 2 + BASE["r"] - math.sqrt(BASE["r"] ** 2 - (abs(x) - flat) ** 2)
 
 
-def body_shell():
-    shell = body_hull() - body_hull(inset=WALL)
-    shell -= front_box(SCREEN["w"] - 8, SCREEN["h"] - 8, 12, SCREEN["x"], SCREEN["z"])            # screen opening
-    shell -= front_box(SCREEN["w"], SCREEN["h"], 2.0, SCREEN["x"], SCREEN["z"])                   # 1 mm glass recess
-    shell -= front_box(CLOCK["w"], CLOCK["h"], 12, CLOCK["x"], CLOCK["z"])                        # clock window
-    for b in (FP, TALK):
-        shell -= Manifold.cylinder(12, b["r"], b["r"], SEG).rotate((90, 0, 0)).translate((b["x"], -D / 2 + 10, b["z"]))
-    shell -= rrect_prism(LID["w"], LID["d"], 12, LID["r"], LID["x"], LID["y"], H - 8)              # lid opening
-    shell -= Manifold.cube((232, 8, 10), True).translate((0, 65, H - 6))                          # light bar slot
-    shell -= rrect_prism(SNOOZE["w"] + 1, SNOOZE["d"] + 1, 16, 5, SNOOZE["x"], SNOOZE["y"], H - 16)  # snooze bar slot
-    shell -= cyl(16, STOP["r"] + 0.5, STOP["x"], STOP["y"], H - 16)                                # stop button hole
-    return shell
+def lid_region():
+    return Manifold.cube((W + 60, LID_Y[1] - LID_Y[0], 120), False).translate((-(W + 60) / 2, LID_Y[0], LID_Z))
+
+
+def surface_piece(foot, proud, sink):
+    """A part that follows the curved top: the footprint prism, from `sink` mm under the surface to `proud` mm above it."""
+    return (body_hull(inset=-proud) ^ foot) - body_hull(inset=sink)
+
+
+def snooze_foot(grow=0.0):
+    return rrect_prism(SNOOZE["w"] + grow, SNOOZE["d"] + grow, 300, 6, SNOOZE["x"], SNOOZE["y"], 0)
+
+
+def stop_foot(grow=0.0):
+    return cyl(300, STOP["r"] + grow, STOP["x"], STOP["y"], 0)
 
 
 def snooze_bar():
-    """A rounded bar that stands about 3 mm proud of the top and travels down 2 mm."""
-    w, d, x, y = SNOOZE["w"], SNOOZE["d"], SNOOZE["x"], SNOOZE["y"]
-    pts = [sphere(4, x + sx * (w / 2 - 4), y + sy * (d / 2 - 4), z) for sx in (-1, 1) for sy in (-1, 1) for z in (H - 6, H - 1.5)]
-    return Manifold.batch_hull(pts)
+    return surface_piece(snooze_foot(), 3.0, 1.5)
 
 
 def stop_button():
-    """A round button with a softened top."""
-    r, x, y = STOP["r"], STOP["x"], STOP["y"]
-    return Manifold.batch_hull([cyl(6.5, r, x, y, H - 6), cyl(1.5, r - 1.5, x, y, H + 0.5)])
+    return surface_piece(stop_foot(), 3.5, 1.5)
+
+
+def top_slots(outer):
+    """Slots in the top for the snooze bar and Stop button, 5 mm deep."""
+    shell = outer - body_hull(inset=5.0)
+    return (shell ^ snooze_foot(1.5)) + (shell ^ stop_foot(1.0))
 
 
 def lid():
-    return rrect_prism(LID["w"] - 1, LID["d"] - 1, 3.0, LID["r"], LID["x"], LID["y"], H - 3.0)
+    region = lid_region()
+    return (body_hull() ^ region) - (body_hull(inset=4.0) ^ region)
 
 
 def base():
-    b = rrect_prism(W, D, BASE_H, 10, 0, 0, 0)
-    b -= Manifold.cube((DRAWER["w"] + 2, DRAWER["d"] + 2, DRAWER["h"] + 2), True).translate((0, -D / 2 + DRAWER["d"] / 2, DRAWER["z"]))
-    b -= Manifold.cylinder(30, 5, 5, SEG).rotate((90, 0, 0)).translate((130, D / 2 + 5, 14))   # USB-C power in
+    b = rrect_prism(BASE["w"], BASE["d"], BASE_H, BASE["r"], 0, 0, 0)
+    b -= Manifold.cube((DRAWER["w"] + 2, DRAWER["d"] + 2, DRAWER["h"] + 2), True).translate((0, -BASE["d"] / 2 + DRAWER["d"] / 2, DRAWER["z"]))
+    b -= Manifold.cylinder(30, 5, 5, SEG).rotate((90, 0, 0)).translate((120, BASE["d"] / 2 + 5, 14))   # USB-C power in
+    for k in (FP, TALK):
+        b -= Manifold.cylinder(10, k["r"] + 0.5, k["r"] + 0.5, SEG).rotate((90, 0, 0)).translate((k["x"], base_front_y(k["x"]) + 9, k["z"]))
     return b
 
 
@@ -115,16 +158,27 @@ def drawer(pull=0.0):
     w, h, d = DRAWER["w"], DRAWER["h"], DRAWER["d"]
     tray = Manifold.cube((w, d, h), True) - Manifold.cube((w - 4, d - 4, h), True).translate((0, 0, 2))
     front = Manifold.cube((w + 6, 3, h + 2), True).translate((0, -d / 2 - 1.5, 0))
-    groove = Manifold.cube((60, 4, 3), True).translate((0, -d / 2 - 3, 4))
-    return (tray + front - groove).translate((0, -D / 2 + d / 2 - pull, DRAWER["z"]))
+    groove = Manifold.cube((60, 4, 3), True).translate((0, -d / 2 - 3, h / 2 - 6))
+    return (tray + front - groove).translate((0, -BASE["d"] / 2 + d / 2 - pull, DRAWER["z"]))
+
+
+def body_shell():
+    outer = body_hull()
+    shell = outer - body_hull(inset=WALL)
+    shell -= oval_prism(WIN["a"], WIN["c"], 2.0, WIN["x"], WIN["z"])                              # recess for the glass
+    shell -= front_box(SCREEN["w"], SCREEN["h"], 12, SCREEN["x"], SCREEN["z"])                    # screen opening
+    shell -= front_box(CLOCK["w"], CLOCK["h"], 12, CLOCK["x"], CLOCK["z"])                        # clock window
+    shell -= lid_region()                                                                         # the lid lifts off here
+    shell -= (snooze_foot(1.0) + stop_foot(0.5)) ^ Manifold.cube((W + 60, D + 60, 200), False).translate((-(W + 60) / 2, -(D + 60) / 2, 150))  # holes for the top buttons
+    shell -= Manifold.cube((150, 8, 10), True).translate((0, D / 2 - 1, 190))                     # light bar slot at the back
+    return shell
 
 
 def to_trimesh(m: Manifold) -> trimesh.Trimesh:
     mesh = m.to_mesh()
     v = np.asarray(mesh.vert_properties)[:, :3]
     f = np.asarray(mesh.tri_verts)
-    t = trimesh.Trimesh(vertices=v, faces=f, process=True)
-    return t
+    return trimesh.Trimesh(vertices=v, faces=f, process=True)
 
 
 def save_stl(m: Manifold, name: str, scale=1.0):
@@ -142,10 +196,9 @@ save_stl(base(), "base.stl")
 save_stl(drawer(), "drawer.stl")
 save_stl(snooze_bar(), "snooze_bar.stl")
 save_stl(stop_button(), "stop_button.stl")
-desk = body_solid() + rrect_prism(W, D, BASE_H, 10, 0, 0, 0) + snooze_bar() + stop_button()
-desk -= front_box(SCREEN["w"], SCREEN["h"], 1.5, SCREEN["x"], SCREEN["z"])  # shallow marks so the faces read at small size
-desk -= front_box(CLOCK["w"], CLOCK["h"], 1.5, CLOCK["x"], CLOCK["z"])
-desk -= Manifold.cube((DRAWER["w"] + 6, 1.0, DRAWER["h"] + 2), True).translate((0, -D / 2 + 0.4, DRAWER["z"]))
+desk = body_hull() + rrect_prism(BASE["w"], BASE["d"], BASE_H, BASE["r"], 0, 0, 0) + snooze_bar() + stop_button()
+desk -= oval_prism(WIN["a"], WIN["c"], 1.5, WIN["x"], WIN["z"])   # shallow mark so the glass reads at small size
+desk -= Manifold.cube((DRAWER["w"] + 6, 1.0, DRAWER["h"] + 2), True).translate((0, -BASE["d"] / 2 + 0.4, DRAWER["z"]))
 save_stl(desk, "bedside_quarter_scale.stl", scale=0.25)
 
 
@@ -163,34 +216,31 @@ def part(m: Manifold, name: str, color) -> trimesh.Trimesh:
 
 scene = trimesh.Scene()
 outer = body_hull()
-outer -= front_box(SCREEN["w"], SCREEN["h"], 2.0, SCREEN["x"], SCREEN["z"])
-outer -= front_box(CLOCK["w"], CLOCK["h"], 1.0, CLOCK["x"], CLOCK["z"])
-outer -= rrect_prism(LID["w"], LID["d"], 40, LID["r"], LID["x"], LID["y"], H - 30)   # the well under the lid
-for b in (FP, TALK):
-    outer -= Manifold.cylinder(6, b["r"] + 1.5, b["r"] + 1.5, SEG).rotate((90, 0, 0)).translate((b["x"], -D / 2 + 2, b["z"]))
-outer -= rrect_prism(SNOOZE["w"] + 2, SNOOZE["d"] + 2, 12, 5, SNOOZE["x"], SNOOZE["y"], H - 9)   # snooze bar well
-outer -= cyl(12, STOP["r"] + 1.2, STOP["x"], STOP["y"], H - 9)                                   # stop button well
-well_floor = rrect_prism(LID["w"] - 2, LID["d"] - 2, 2, LID["r"], LID["x"], LID["y"], H - 30)
-dividers = (Manifold.cube((3, LID["d"] - 4, 26), True).translate((BAY["x"] + BAY["w"] / 2 + 4, LID["y"], H - 16)))
-ring_slot = cyl(26, RING["r"] + 3, RING["x"], RING["y"], H - 30) - cyl(26, RING["r"], RING["x"], RING["y"], H - 28)
+outer -= oval_prism(WIN["a"], WIN["c"], 2.2, WIN["x"], WIN["z"])
+outer -= lid_region()
+outer -= rrect_prism(BAY["w"], BAY["d"], 40, 12, BAY["x"], BAY["y"], LID_Z - 28)                  # the bay under the lid
+outer -= top_slots(body_hull())
+outer -= Manifold.cube((152, 3, 10), True).translate((0, D / 2 + 0.5, 190))                         # light bar groove
+well_floor = rrect_prism(BAY["w"] - 2, BAY["d"] - 2, 2, 12, BAY["x"], BAY["y"], LID_Z - 28)
 
 parts = {
-    "body": (outer, (58, 53, 50, 255)),
-    "base": (base(), (185, 138, 94, 255)),
-    "drawer": (drawer(), (172, 126, 84, 255)),
-    "well": (well_floor + dividers + ring_slot, (30, 27, 25, 255)),
-    "lid": (lid(), (70, 64, 60, 255)),
-    "screen": (front_box(SCREEN["w"], SCREEN["h"], 1.6, SCREEN["x"], SCREEN["z"]).translate((0, 0.5, 0)), (10, 9, 9, 255)),
-    "clock": (front_box(CLOCK["w"], CLOCK["h"], 0.8, CLOCK["x"], CLOCK["z"]).translate((0, 0.4, 0)), (11, 9, 8, 255)),
-    "fingerprint": (Manifold.cylinder(4, FP["r"], FP["r"], SEG).rotate((90, 0, 0)).translate((FP["x"], -D / 2 + 3, FP["z"])), (26, 23, 21, 255)),
-    "talk": (Manifold.cylinder(4, TALK["r"], TALK["r"], SEG).rotate((90, 0, 0)).translate((TALK["x"], -D / 2 + 3, TALK["z"])), (26, 23, 21, 255)),
-    "snooze": (snooze_bar(), (190, 142, 96, 255)),
+    "body": (outer, (203, 193, 180, 255)),
+    "base": (base(), (169, 134, 102, 255)),
+    "drawer": (drawer(), (159, 124, 92, 255)),
+    "well": (well_floor, (30, 27, 25, 255)),
+    "lid": (lid(), (196, 186, 173, 255)),
+    "face": (oval_prism(WIN["a"], WIN["c"], 1.6, WIN["x"], WIN["z"]).translate((0, 0.6, 0)), (12, 11, 11, 255)),
+    "screen": (front_box(SCREEN["w"], SCREEN["h"], 0.3, SCREEN["x"], SCREEN["z"]).translate((0, 0.45, 0)), (10, 9, 9, 255)),
+    "clock": (front_box(CLOCK["w"], CLOCK["h"], 0.3, CLOCK["x"], CLOCK["z"]).translate((0, 0.45, 0)), (11, 9, 8, 255)),
+    "fingerprint": (Manifold.cylinder(4, FP["r"], FP["r"], SEG).rotate((90, 0, 0)).translate((FP["x"], base_front_y(FP["x"]) + 3.2, FP["z"])), (26, 23, 21, 255)),
+    "talk": (Manifold.cylinder(4, TALK["r"], TALK["r"], SEG).rotate((90, 0, 0)).translate((TALK["x"], base_front_y(TALK["x"]) + 3.2, TALK["z"])), (26, 23, 21, 255)),
+    "snooze": (snooze_bar(), (174, 138, 105, 255)),
     "stop": (stop_button(), (196, 69, 47, 255)),
-    "lightbar": (Manifold.batch_hull([sphere(4, -112, 65, H - 6.5), sphere(4, 112, 65, H - 6.5)]), (242, 166, 90, 255)),
-    # props, shown when the lid is open
-    "phone": (rrect_prism(158, 74, 9, 10, BAY["x"], BAY["y"], H - 28), (24, 24, 26, 255)),
-    "buds": (rrect_prism(65, 65, 26, 20, BUDS["x"], BUDS["y"], H - 28), (238, 234, 228, 255)),
-    "ring": (Manifold.cylinder(9, 12, 12, SEG).translate((RING["x"], RING["y"], H - 22)) - Manifold.cylinder(9, 9.5, 9.5, SEG).translate((RING["x"], RING["y"], H - 22)), (201, 194, 186, 255)),
+    "lightbar": (Manifold.batch_hull([Manifold.sphere(4, SEG).translate((-70, D / 2 + 0.5, 190)), Manifold.sphere(4, SEG).translate((70, D / 2 + 0.5, 190))]), (242, 166, 90, 255)),
+    # props: the phone in its bay; the buds case and ring charger in the drawer
+    "phone": (rrect_prism(158, 74, 9, 10, BAY["x"], BAY["y"], LID_Z - 26), (24, 24, 26, 255)),
+    "buds": (rrect_prism(65, 65, 26, 20, BUDS["x"], BUDS["y"], DRAWER["z"] - DRAWER["h"] / 2 + 2), (238, 234, 228, 255)),
+    "ring": (cyl(9, 12, RING["x"], RING["y"], DRAWER["z"] - DRAWER["h"] / 2 + 2) - cyl(9, 9.5, RING["x"], RING["y"], DRAWER["z"] - DRAWER["h"] / 2 + 2), (201, 194, 186, 255)),
 }
 for name, (m, c) in parts.items():
     scene.add_geometry(part(m, name, c), node_name=name, geom_name=name)

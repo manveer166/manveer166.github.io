@@ -211,6 +211,28 @@ svg.ledseg{width:100%;height:100%;max-height:14cqw;filter:drop-shadow(0 0 .35cqw
 .mb[data-m=cast][aria-pressed=true]{color:#E8503A}
 .mout{margin:0;display:flex;align-items:center;gap:.5cqw;font-size:max(8px,1.15cqw)}.mout svg{width:1.6cqw;height:1.6cqw;flex:none}
 .music .act{margin-top:.2cqw}
+/* While the box's LED clock is on it shows the time, so the screen's first page puts the calendar first and the time small */
+.calv{display:none;flex:1;min-height:0;flex-direction:column;justify-content:center;gap:.5cqw;align-self:stretch;min-width:0}
+.calfirst .calv{display:flex}
+.calfirst .trow,.calfirst .tcol>.act,.calfirst .mid>.act{display:none}
+.calhd{display:flex;align-items:center;gap:1.2cqw;min-width:0}
+.minit{flex:none;width:9cqw;height:3.2cqw}.minit svg{width:100%;height:100%;display:block}
+.calhd .act{flex:1;text-align:left;min-height:0}
+.calnext{display:flex;flex-direction:column;gap:.2cqw;color:#A89084;font-family:'Space Grotesk',sans-serif;min-width:0}
+.calnext small{font-size:max(7px,1cqw);letter-spacing:.08em;color:#6E5D55;font-weight:600}
+.calnext b{font-weight:500;font-size:max(14px,3.2cqw);line-height:1.15;color:#C9B3A6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calnext b em{font-style:normal;color:#B5523F;margin-right:1cqw}
+.calnext span{font-size:max(8px,1.3cqw);color:#8F7568}
+.calnext ul{list-style:none;margin:.5cqw 0 0;padding:.6cqw 0 0;border-top:1px solid #1E1714;display:grid;gap:.3cqw;font-size:max(8px,1.4cqw)}
+.calnext li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calnext li em{font-style:normal;color:#8A4A3C;display:inline-block;min-width:11cqw}
+.lockbtn{flex:none}
+.calfirst .mid{flex-direction:row;align-items:center;gap:2cqw;justify-content:stretch}
+.calfirst .mid .calv{flex:1}
+.calv{gap:.3cqw}
+.calnext b{font-size:max(13px,2.9cqw)}
+.calnext ul{font-size:max(8px,1.25cqw)}
+.mid .calnext li:nth-child(n+2){display:none}
 /* A small box (phone width): smaller type on the screen so each page still fits */
 @container (max-width:560px){
   .scr{font-size:8px}
@@ -227,6 +249,7 @@ svg.ledseg{width:100%;height:100%;max-height:14cqw;filter:drop-shadow(0 0 .35cqw
   .day .tiles{margin-top:.4cqw}
   .agenda li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mhead:not(.nogreet) [data-date],.mhead .act{display:none}
+  .minit,.calnext ul,.calnext small{display:none}
 }
 /* The controls under the box */
 .toast{width:min(800px,100%);min-height:22px;margin:0;font-size:14px;color:var(--mute);text-align:center}
@@ -322,6 +345,7 @@ svg.ledseg{width:100%;height:100%;max-height:14cqw;filter:drop-shadow(0 0 .35cqw
           <div class="mid">
             <div class="trow r"><span class="big" data-now>--:--</span><div class="nev" data-next></div></div>
             <p class="act" data-act></p>
+            <div class="calv"><div class="calhd"><span class="minit" data-seg-mini></span><p class="act" data-act></p></div><div class="calnext" data-calnext></div></div>
             <button class="lockbtn" id="lock" aria-label="Lock with fingerprint until the alarm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-fingerprint"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lock"/></svg><span data-alarm>07:00</span></button>
           </div>
           <div class="tiles edge" data-tg="edge"></div>
@@ -338,7 +362,7 @@ svg.ledseg{width:100%;height:100%;max-height:14cqw;filter:drop-shadow(0 0 .35cqw
           <button class="qs sys" id="keyBtn" aria-label="Emergency key" title="Emergency key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-key"/></svg></button>
           <button class="qs sys" data-gear aria-label="Choose tiles" title="Choose tiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-gear"/></svg></button>
         </div>
-        <div class="nmid"><div class="tcol"><div class="trow"><span data-seg></span><div class="nev" data-next></div></div><p class="act" data-act></p></div><div class="tiles edge" data-tg="edge"></div></div>
+        <div class="nmid"><div class="tcol"><div class="trow"><span data-seg></span><div class="nev" data-next></div></div><p class="act" data-act></p><div class="calv"><div class="calhd"><span class="minit" data-seg-mini></span><p class="act" data-act></p></div><div class="calnext" data-calnext></div></div></div><div class="tiles edge" data-tg="edge"></div></div>
         <div class="tiles" data-tg="bottom"></div>
       </section>
 
@@ -528,6 +552,13 @@ function act(m){
 
 // Next calendar event, shown beside the time (sample calendar)
 const EVENTS = [['09:30', 'Standup'], ['13:00', 'Lunch with Sam'], ['18:30', 'Gym']];
+/** Upcoming events across today and tomorrow, with minutes until each. */
+function upcoming(n){
+  const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), out = [];
+  for (const day of [0, 1]) for (const [t, name] of EVENTS){ const at = day * 1440 + +t.slice(0, 2) * 60 + +t.slice(3); if (at > m) out.push({ t, n: name, when: day ? 'Tomorrow' : 'Today', mins: at - m }); }
+  return out.slice(0, n);
+}
+const inMins = m => m < 60 ? 'in ' + m + ' min' : 'in ' + Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '');
 function nextEvent(){
   const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
   const e = EVENTS.find(([t]) => +t.slice(0, 2) * 60 + +t.slice(3) > m);
@@ -601,6 +632,14 @@ function tick(){
   for (const e of all('[data-seg-alarm]')) e.innerHTML = segSvg(st.box.t);
   const ev = nextEvent();
   for (const e of all('[data-next]')) e.innerHTML = '<b>' + ic('cal') + ev.when + ' ' + ev.t + '</b><span>' + ev.n + '</span><small>Next event</small>';
+  for (const e of all('[data-seg-mini]')) e.innerHTML = segSvg(now);
+  const up = upcoming(3);
+  if (up.length){
+    const [e0, ...rest] = up;
+    const html = '<small>NEXT · ' + e0.when.toUpperCase() + '</small><b><em>' + e0.t + '</em>' + e0.n + '</b><span>' + inMins(e0.mins) + '</span>'
+      + (rest.length ? '<ul>' + rest.map(e => '<li><em>' + (e.when === e0.when ? '' : e.when + ' ') + e.t + '</em>' + e.n + '</li>').join('') + '</ul>' : '');
+    for (const e of all('[data-calnext]')) e.innerHTML = html;
+  }
   $('#boxM').textContent = ago(st.box.at);
   $('#appM').textContent = ago(st.app.at) + (!st.docked && st.app.t !== st.box.t && st.app.at > st.box.at ? ' · waits for the dock' : '');
 }
@@ -628,6 +667,7 @@ function render(){
   $('#cAlarm').textContent = st.box.t;
   $('#digits').classList.toggle('ring', !!st.ringing);
   $('#digits').hidden = $('#cstat').hidden = !st.clockOn;
+  $('.screen').classList.toggle('calfirst', st.clockOn);
   $('#clockOff').hidden = st.clockOn;
   $('#cPhone').hidden = !st.docked;
   $('#bar').className = 'bar' + (st.ringing === 'box' ? ' amber' : st.reading ? ' red' : '');
@@ -654,7 +694,7 @@ function goPage(n){
   slide = step === 1 ? 'slide-l' : step === 2 ? 'slide-r' : '';
   st.panel = n; st.screenOn = true;
   if (st.view === 'night') sleepSoon(10000);
-  say({ 0: 'Clock: the time, your next event beside it, and a line that says what each tap did.',
+  say({ 0: st.clockOn ? 'Calendar first: the box’s LED clock shows the time, so this page leads with your next events.' : 'Clock: the time, your next event beside it, and a line that says what each tap did.',
         1: st.morning ? 'Today: the morning welcome.' : 'Today: the calendar and last night’s sleep, dimmed for the night.',
         2: 'Music: what the phone is playing. Play, pause, skip and cast; audio only.' }[n]);
   render();
@@ -732,7 +772,7 @@ for (const b of all('[data-read]')) b.addEventListener('click', () => { st.readi
 $('#screenOff').addEventListener('click', () => { st.screenOn = false; render(); });
 $('#wake').addEventListener('click', () => { st.screenOn = true; render(); if (st.view === 'night') sleepSoon(10000); });
 $('#swScreen').addEventListener('click', () => { st.screenOn = !st.screenOn; render(); });
-$('#swClock').addEventListener('click', () => { st.clockOn = !st.clockOn; say(st.clockOn ? 'Clock display on.' : 'Clock display off. The alarm still goes off.'); render(); });
+$('#swClock').addEventListener('click', () => { st.clockOn = !st.clockOn; say(st.clockOn ? 'Clock display on: it shows the time, so the 7-inch screen puts your calendar first and keeps the time small.' : 'Clock display off: the 7-inch screen becomes the big clock. The alarm still goes off.'); render(); });
 
 $('#keyBtn').addEventListener('click', () => { st.view = 'key'; render(); });
 $('#back').addEventListener('click', () => { st.view = 'night'; say('Back to sleep. The bay stays locked.'); render(); });
