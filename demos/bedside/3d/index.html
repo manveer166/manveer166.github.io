@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bedside in 3D</title>
-<meta name="claude:search" content="An interactive 3D model of Bedside, a soft rounded loaf-shaped bedside alarm clock with a charcoal fabric body, an oak base and drawer, a 7-inch screen and a small always-on clock. Turn it by dragging, dock a phone, lock the phone bay with the fingerprint, open the lid and drawer, and switch between the red reading light and the sunrise alarm. A product viewer for a sunrise alarm clock or smart bedside clock.">
+<meta name="claude:search" content="An interactive 3D model of Bedside, a soft rounded loaf-shaped bedside alarm clock with a charcoal fabric body, an oak base and drawer, a 7-inch screen and an old-school red seven-segment LED clock. Turn it by dragging, dock a phone, lock the phone bay with the fingerprint, tap round smart-home toggles on the screen, open the lid and drawer, and ring a gentle sunrise alarm that ends in a morning welcome. A product viewer for a sunrise alarm clock or smart bedside clock.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -85,17 +85,19 @@ h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:500;lett
   <h2>A fabric loaf on an oak plinth, with the phone shut inside until morning</h2>
   <div class="grid">
     <div><b>340 × 180 × 170 mm</b><span>Overall, about the size of a large bread loaf</span></div>
-    <div><b>7-inch screen</b><span>172 × 96 mm smoked glass, driven by the docked phone</span></div>
-    <div><b>Small clock</b><span>76 × 44 mm, always on, keeps its own alarm without the phone</span></div>
+    <div><b>Red LED clock</b><span>An old-school seven-segment display behind smoked glass, always on: the night light is just the digits</span></div>
+    <div><b>7-inch screen</b><span>A low-cost touch LCD driven by the docked phone. At night its backlight switches fully off, so the room stays dark</span></div>
     <div><b>Phone bay</b><span>166 × 88 × 28 mm under the lid, beside the Sleep A30 case and a ring charger</span></div>
     <div><b>Fingerprint</b><span>Locks the bay until the alarm; a second button is push to talk</span></div>
     <div><b>Oak drawer</b><span>Holds the sleep mask and the emergency key</span></div>
+    <div><b>Gentle wake</b><span>Buds and watch first, so a partner sleeps on; the speaker joins after 5 minutes. Smart wake with a watch</span></div>
+    <div><b>Home toggles</b><span>Round buttons for Home Assistant lights and plugs along the bottom and side of the screen</span></div>
   </div>
   <ul class="files">
     <li><a href="https://github.com/manveer166/manveer166.github.io/tree/main/demos/bedside/3d/files">3D files: GLB and printable STL parts</a></li>
     <li><a href="https://manveer166.github.io/#bedside">Bedside on M's App Shelf</a></li>
   </ul>
-  <p class="note">A concept model: the outside shape and the layout are set; the electronics inside are not modelled.</p>
+  <p class="note">A concept model: the outside shape and the layout are set; the electronics inside are not modelled. Devices, calendar and sleep figures on the screen are samples.</p>
 </section>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
@@ -162,39 +164,129 @@ const SCR = tex(1024, 572), CLK = tex(512, 296);
 const F = '"Space Grotesk", system-ui, sans-serif';
 const hhmm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 
-const S = {docked: true, locked: false, lid: false, drawer: false, light: 'off', clock: true, screen: true, room: 'night', alarm: false, keyUses: 0};
+const S = {docked: true, locked: false, lid: false, drawer: false, light: 'off', clock: true, screen: true, room: 'night', alarm: false, morning: false, keyUses: 0};
 
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+const LED = '#FF2B1C';
+
+// Seven-segment digits, as on an old LED alarm clock: unlit segments faintly there.
+const SEGMAP = {0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg'};
+function segDigit(g, ch, x, y, h) {
+  const w = h * 0.571, t = w * 0.17, gp = t * 0.14, sk = 0.07;
+  const lx = x + t / 2, rx = x + w - t / 2, ty = y + t / 2, my = y + h / 2, by = y + h - t / 2;
+  const X = (px, py) => px + (y + h - py) * sk;
+  const poly = pts => { g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(X(px, py), py) : g.moveTo(X(px, py), py)); g.closePath(); };
+  const hz = (l, r, yc) => poly([[l, yc], [l + t / 2, yc - t / 2], [r - t / 2, yc - t / 2], [r, yc], [r - t / 2, yc + t / 2], [l + t / 2, yc + t / 2]]);
+  const vt = (xc, a, b) => poly([[xc, a], [xc + t / 2, a + t / 2], [xc + t / 2, b - t / 2], [xc, b], [xc - t / 2, b - t / 2], [xc - t / 2, a + t / 2]]);
+  const segs = {a: () => hz(lx + gp, rx - gp, ty), g: () => hz(lx + gp, rx - gp, my), d: () => hz(lx + gp, rx - gp, by),
+    f: () => vt(lx, ty + gp, my - gp), b: () => vt(rx, ty + gp, my - gp), e: () => vt(lx, my + gp, by - gp), c: () => vt(rx, my + gp, by - gp)};
+  const on = SEGMAP[ch] || '';
+  for (const k in segs) { segs[k](); g.fillStyle = on.includes(k) ? LED : 'rgba(255,43,28,0.07)'; g.shadowBlur = on.includes(k) ? h * 0.08 : 0; g.shadowColor = LED; g.fill(); }
+  g.shadowBlur = 0;
+}
+/** "HH:MM" centred in a box, sized to fit. */
+function segClock(g, txt, cx, cy, maxW, maxH) {
+  const h = Math.min(maxH, maxW / (4 * 0.571 + 3 * 0.14 + 0.3));
+  const w = h * 0.571, total = 4 * w + 2 * 0.14 * h + 0.44 * h;
+  let x = cx - total / 2; const y = cy - h / 2;
+  const d = txt.replace(':', '');
+  for (let i = 0; i < 4; i++) {
+    segDigit(g, d[i], x, y, h); x += w;
+    if (i === 0 || i === 2) x += 0.14 * h;
+    if (i === 1) {
+      g.fillStyle = LED; g.shadowBlur = h * 0.08; g.shadowColor = LED;
+      for (const fy of [0.33, 0.69]) g.fillRect(x + 0.14 * h + h * (1 - fy) * 0.07, y + h * fy - h * 0.045, h * 0.09, h * 0.09);
+      g.shadowBlur = 0; x += 0.44 * h;
+    }
+  }
+}
+
+// Home Assistant toggles on the screen (sample devices). Tap one on the 3D screen to switch it.
+const DEV = [
+  {n: 'Bedroom lamp', k: 'bulb', on: true}, {n: 'Bedside', k: 'bulb', on: false}, {n: 'Heater', k: 'plug', on: false},
+  {n: 'Fan', k: 'fan', on: false}, {n: 'Hall light', k: 'bulb', on: false}, {n: 'Kettle', k: 'plug', on: false}, {n: 'Sonos', k: 'power', on: false},
+];
+const ICON = {
+  bulb: 'M17.5 10a5.5 5.5 0 1 1-11 0a5.5 5.5 0 1 1 11 0M9.5 18.5h5M10.5 21.5h3',
+  plug: 'M9 2.5v4.5M15 2.5v4.5M8.5 7h7a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2zM12 14v7.5',
+  power: 'M7.5 6.5a7 7 0 1 0 9 0M12 2.5v8',
+};
+let hits = [];
+function toggle(g, d, x, y, day) {
+  const r = 38;
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
+  g.fillStyle = d.on ? (day ? '#C4452F' : '#2A0805') : (day ? '#FFFBF6' : '#000'); g.fill();
+  g.lineWidth = 3; g.strokeStyle = d.on ? (day ? '#C4452F' : LED) : (day ? '#E0CDB8' : '#2E2522'); g.stroke();
+  const ink = d.on ? (day ? '#fff' : LED) : (day ? '#6B5447' : '#7A675E');
+  g.save(); g.translate(x - 21, y - 21); g.scale(1.75, 1.75);
+  g.strokeStyle = ink; g.lineWidth = 1.7; g.lineCap = 'round'; g.lineJoin = 'round';
+  if (d.k === 'fan') for (const a of [0, 120, 240]) { g.save(); g.translate(12, 12); g.rotate(a * Math.PI / 180); g.beginPath(); g.ellipse(0, -5.2, 2.4, 4.4, 0, 0, Math.PI * 2); g.stroke(); g.restore(); }
+  else g.stroke(new Path2D(ICON[d.k]));
+  g.restore();
+  g.fillStyle = day ? '#6B5447' : '#6E5D55'; g.font = `400 18px ${F}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillText(d.n.length > 11 ? d.n.slice(0, 10) + '…' : d.n, x, y + r + 26);
+  hits.push({x, y, r: r + 10, fn: () => { d.on = !d.on; say(`${d.n} ${d.on ? 'on' : 'off'}, through Home Assistant.`); drawScreen(); dirty = true; }});
+}
+function button(g, label, x, y, w, h, lit, fn) {
+  rr(g, x, y, w, h, 18); g.fillStyle = lit ? '#2A0805' : '#000'; g.fill();
+  g.lineWidth = 2; g.strokeStyle = lit ? LED : '#2E2522'; g.stroke();
+  g.fillStyle = lit ? '#FF6B5C' : '#9C877C'; g.font = `500 28px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(label, x + w / 2, y + h / 2 + 1);
+  hits.push({x: x + w / 2, y: y + h / 2, w, h, fn});
+}
+
 function drawScreen() {
   const {g, c} = SCR, W = c.width, H = c.height;
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (S.alarm) {
-    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#F8E6CF'); bg.addColorStop(1, '#F2A65A');
-    g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    const sun = g.createRadialGradient(W / 2, H + 40, 10, W / 2, H + 40, 380);
-    sun.addColorStop(0, 'rgba(255,240,210,.95)'); sun.addColorStop(1, 'rgba(255,240,210,0)');
-    g.fillStyle = sun; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#2A1A12'; g.font = `500 200px ${F}`; g.fillText('07:00', W / 2, 210);
-    g.font = `400 34px ${F}`; g.fillText('Good morning · Morning Acoustic on Spotify', W / 2, 345);
-    [['Snooze', W / 2 - 170], ['Stop', W / 2 + 170]].forEach(([t, x]) => {
-      g.fillStyle = 'rgba(42,26,18,.12)'; rr(g, x - 140, 420, 280, 84, 42); g.fill();
-      g.fillStyle = '#2A1A12'; g.font = `500 36px ${F}`; g.fillText(t, x, 463); });
+  hits = [];
+  g.textBaseline = 'alphabetic';
+  if (S.morning) {
+    // Morning welcome: today's calendar and last night's sleep.
+    g.fillStyle = '#F6EBDD'; g.fillRect(0, 0, W, H);
+    g.textAlign = 'left'; g.fillStyle = '#2B1D16'; g.font = `500 52px ${F}`; g.fillText('Good morning', 44, 78);
+    const gw = g.measureText('Good morning').width;
+    g.fillStyle = '#6B5447'; g.font = `400 26px ${F}`;
+    g.fillText(new Date().toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'}), 44 + gw + 22, 76);
+    const panel = (x, label) => { rr(g, x, 104, 456, 270, 20); g.fillStyle = '#FFFBF6'; g.fill(); g.strokeStyle = '#E6D3BE'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#6B5447'; g.font = `600 18px ${F}`; g.fillText(label, x + 24, 142); };
+    panel(40, 'TODAY'); panel(528, 'LAST NIGHT');
+    [['09:30', 'Standup'], ['13:00', 'Lunch with Sam'], ['18:30', 'Gym']].forEach(([t, n], i) => {
+      g.fillStyle = '#C4452F'; g.font = `500 28px ${F}`; g.fillText(t, 64, 196 + i * 56);
+      g.fillStyle = '#2B1D16'; g.font = `500 28px ${F}`; g.fillText(n, 160, 196 + i * 56);
+    });
+    g.fillStyle = '#2B1D16'; g.font = `300 60px ${F}`; g.fillText('7h 12m', 552, 214);
+    g.fillStyle = '#6B5447'; g.font = `400 22px ${F}`; g.fillText('asleep', 762, 212);
+    let x = 552; [[0.195, '#2E3A6E'], [0.537, '#A9BEE8'], [0.215, '#5B78C7'], [0.053, '#F2A65A']].forEach(([f, col]) => { g.fillStyle = col; g.fillRect(x, 244, 408 * f, 30); x += 408 * f; });
+    g.fillStyle = '#2B1D16'; g.font = `400 24px ${F}`; g.fillText('Resting HR 52 · HRV 61 ms', 552, 330);
+    DEV.slice(0, 5).forEach((d, i) => toggle(g, d, 212 + i * 150, 444, true));
+    g.fillStyle = '#A8958A'; g.font = `400 16px ${F}`; g.textAlign = 'right'; g.fillText('Sample calendar, sleep and devices', W - 24, H - 14);
+  } else if (S.alarm) {
+    // Gentle wake: buds and watch only, the screen stays dark so the room stays dark.
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    segClock(g, '07:00', W / 2, 200, 820, 300);
+    g.fillStyle = '#9C877C'; g.font = `400 26px ${F}`; g.textAlign = 'center';
+    g.fillText('In your buds and on your watch only. The speaker joins at 07:05.', W / 2, 410);
+    button(g, 'Snooze 9 min', 120, 454, 360, 82, false, () => { S.alarm = false; S.light = 'off'; say('Snoozed for 9 minutes.'); apply(); });
+    button(g, 'Stop', 544, 454, 360, 82, true, stopAlarm);
   } else {
-    g.fillStyle = '#0B0807'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#F2A65A'; g.font = `300 290px ${F}`; g.fillText(hhmm(), W / 2, 260);
-    g.fillStyle = '#A88E80'; g.font = `400 36px ${F}`;
-    g.fillText(S.locked ? 'Phone locked until 07:00' : 'Alarm 07:00 · Wake to Spotify', W / 2, 455);
-    g.fillStyle = '#6E5B50'; g.font = `400 26px ${F}`; g.textAlign = 'left'; g.fillText('Sleep A30 · ring connected', 44, 46);
-    g.textAlign = 'right'; g.fillText(S.locked ? 'Locked' : 'Docked', W - 44, 46);
+    // Night: an old-school red LED clock on true black, with round toggles along the bottom and the side.
+    g.fillStyle = S.light === 'read' ? '#120201' : '#000'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#7A675E'; g.font = `400 26px ${F}`; g.textAlign = 'left';
+    g.fillText(S.locked ? 'Locked until 07:00' : 'Alarm 07:00 · smart wake from 06:30', 44, 54);
+    const t = new Date(), txt = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+    segClock(g, txt, 440, 222, 780, 270);
+    DEV.slice(5, 7).forEach((d, i) => toggle(g, d, 936, 160 + i * 140, false));
+    DEV.slice(0, 5).forEach((d, i) => toggle(g, d, 212 + i * 150, 450, false));
   }
   SCR.t.needsUpdate = true;
 }
 function drawClock() {
   const {g, c} = CLK, W = c.width, H = c.height;
-  g.fillStyle = '#0A0807'; g.fillRect(0, 0, W, H);
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#F2A65A'; g.font = `300 170px ${F}`; g.fillText(S.alarm ? '07:00' : hhmm(), W / 2, 128);
-  g.fillStyle = '#8F7568'; g.font = `400 30px ${F}`; g.fillText('● 07:00', W / 2, 250);
+  g.fillStyle = '#050403'; g.fillRect(0, 0, W, H);
+  const t = new Date(), txt = S.alarm ? '07:00' : String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+  segClock(g, txt, W / 2, 128, 440, 170);
+  g.fillStyle = LED; g.beginPath(); g.arc(W / 2 - 52, 252, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#8F7568'; g.font = `400 28px ${F}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('07:00', W / 2 - 36, 253);
+  g.textBaseline = 'alphabetic';
   CLK.t.needsUpdate = true;
 }
 
@@ -315,7 +407,7 @@ function sync() {
 }
 $('dock').onclick = () => {
   if (S.locked) return say('The phone is locked in until 07:00. The key in the drawer opens it in an emergency.');
-  S.docked = !S.docked; S.lid = false;
+  S.docked = !S.docked; S.lid = false; S.morning = false;
   say(S.docked ? 'Phone docked. Alarms synced: whichever was changed last wins. The screen runs from the phone.'
                : 'No phone: the small clock keeps time and rings its own alarm. The 7-inch screen needs the phone.');
   apply();
@@ -323,7 +415,7 @@ $('dock').onclick = () => {
 $('lock').onclick = () => {
   if (!S.docked) return say('Dock a phone first, then lock it in.');
   if (S.locked) return say('Already locked. The fingerprint can’t open it early; the bay opens itself at 07:00.');
-  S.locked = true; S.lid = false; S.alarm = false;
+  S.locked = true; S.lid = false; S.alarm = false; S.morning = false;
   say('Locked until 07:00. The bay opens itself when the alarm goes off.'); apply();
 };
 $('lid').onclick = () => {
@@ -337,22 +429,45 @@ $('key').onclick = () => {
   setTimeout(() => { S.locked = false; S.lid = true; S.keyUses++;
     say(`Key turned: the bay is open. Emergency opens this week: ${S.keyUses}.`); apply(); }, calm ? 0 : 900);
 };
+function stopAlarm() {
+  S.alarm = false; S.light = 'off'; S.morning = S.docked;
+  say(S.docked ? 'Good morning: today’s calendar and last night’s sleep (sample figures). Tap Read it to me in the app to hear it.' : 'Alarm stopped.');
+  apply();
+}
 $('ring').onclick = () => {
-  if (S.alarm) { S.alarm = false; S.light = 'off'; say('Alarm stopped. Last night’s sleep summary would show on the screen now.'); return apply(); }
-  S.alarm = true; S.light = 'sun'; S.locked = false; S.lid = S.docked;
-  say(S.docked ? '07:00: sunrise light, Spotify starts and the bay unlocks itself.' : '07:00: the small clock rings its own alarm and the light rises.');
+  if (S.alarm) return stopAlarm();
+  S.alarm = true; S.morning = false; S.light = 'sun'; S.locked = false; S.lid = S.docked;
+  say(S.docked ? '07:00: sunrise light up, the alarm plays in your buds and pulses on your watch, so the room stays quiet; the bay unlocks. With a watch, smart wake can do this up to 30 minutes early, when you stir. The speaker joins after 5 minutes if you sleep on.'
+               : '07:00: the small clock rings its own alarm and the light rises.');
   apply();
 };
 $('clockBtn').onclick = () => { S.clock = !S.clock; say(S.clock ? 'Small clock on.' : 'Small clock off. It still rings at 07:00.'); apply(); };
 $('screenBtn').onclick = () => {
   if (!S.docked) return say('The 7-inch screen is driven by the phone. Dock it first.');
-  S.screen = !S.screen; say(S.screen ? '7-inch screen on.' : '7-inch screen off. The phone still runs the alarm.'); apply();
+  S.screen = !S.screen; say(S.screen ? '7-inch screen on. Tap the round buttons on it to switch lights and plugs.' : '7-inch screen off: its backlight is switched right off, so only the red LED clock glows. It goes dark like this by itself at night.'); apply();
 };
 $('drawerBtn').onclick = () => { S.drawer = !S.drawer; say(S.drawer ? 'Drawer open: sleep mask and the emergency key.' : 'Drawer closed.'); apply(); };
 document.querySelectorAll('[data-light]').forEach(b => b.onclick = () => {
   S.light = b.dataset.light;
   say({off: 'Light bar off.', read: 'Red reading light: dim and warm, kinder to sleep than white light.', sun: 'Sunrise: the light bar warms up over 30 minutes before the alarm.'}[S.light]); apply(); });
 document.querySelectorAll('[data-room]').forEach(b => b.onclick = () => { S.room = b.dataset.room; apply(); });
+
+// Tapping the 3D screen works like the real one: round toggles and the alarm buttons.
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let downAt = null;
+cv.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+cv.addEventListener('pointerup', e => {
+  if (!downAt || !screenPlane || !(S.docked && S.screen)) return;
+  const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null;
+  if (moved > 6) return;
+  const r = cv.getBoundingClientRect();
+  ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, cam);
+  const hit = ray.intersectObject(screenPlane)[0]; if (!hit || !hit.uv) return;
+  const x = hit.uv.x * SCR.c.width, y = (1 - hit.uv.y) * SCR.c.height;
+  const h = hits.find(o => o.r ? Math.hypot(x - o.x, y - o.y) <= o.r : Math.abs(x - o.x) <= o.w / 2 && Math.abs(y - o.y) <= o.h / 2);
+  if (h) h.fn();
+});
 
 // Fit the box to the frame on any screen shape, until the person turns it themselves
 let touched = false, dirty = true;
@@ -392,7 +507,7 @@ function frame() {
   renderer.render(scene, cam); dirty = false;
 }
 frame();
-window.__bedside = {S, apply, A, T, render: () => { dirty = true; }};
+window.__bedside = {S, apply, A, T, render: () => { dirty = true; }, tapPoint: (u, v) => { const p = screenPlane.geometry.parameters; const w = screenPlane.localToWorld(new THREE.Vector3((u - .5) * p.width, (.5 - v) * p.height, 0)).project(cam); const r = cv.getBoundingClientRect(); return [r.left + (w.x + 1) / 2 * r.width, r.top + (1 - w.y) / 2 * r.height]; }};
 }
 </script>
 </body>

@@ -13,8 +13,8 @@
 <div class="wrap">
 <p class="crumb"><a href="../../">M’s apps</a> › <a href="../">Privacy</a></p>
 <div class="head"><div class="ic"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="#0E0B0A"/><rect x="22" y="31" width="64" height="4" rx="2" fill="#F2A65A"/><rect x="14" y="38" width="80" height="44" rx="10" fill="#262220"/><path d="M14 70h80v2a10 10 0 0 1-10 10H24a10 10 0 0 1-10-10z" fill="#B98A5E"/><rect x="20" y="44" width="30" height="20" rx="4" fill="#0B0908"/><text x="35" y="58.2" font-family="Space Grotesk,Inter,sans-serif" font-size="11" font-weight="300" fill="#D9503D" text-anchor="middle">7:00</text><rect x="54" y="43" width="34" height="23" rx="3" fill="#0A0909" stroke="#141110" stroke-width="1.5"/><rect x="58" y="47" width="14" height="2.5" rx="1" fill="#D7C4B8"/><rect x="58" y="52" width="20" height="2" rx="1" fill="#6E5F57"/><rect x="58" y="59" width="26" height="4" rx="2" fill="#F2A65A"/></svg></div><div><p class="app">Bedside</p><h1>Privacy policy</h1></div></div>
-<p class="lead">Bedside is an alarm clock app that reads last night’s sleep from Health Connect and shows it on your phone. Everything stays on your phone. Bedside has no account, no server and no analytics, and the developer receives nothing.</p>
-<p class="date">Applies to the Bedside app for Android. Last updated 15 December 2026.</p>
+<p class="lead">Bedside is an alarm clock app. It reads last night’s sleep from Health Connect and today’s calendar, and can switch your Home Assistant lights and plugs. Your health data and calendar stay on your phone. Bedside has no account, no server of its own and no analytics, and the developer receives nothing.</p>
+<p class="date">Applies to the Bedside apps for Android and Wear OS. Last updated 15 December 2026.</p>
 </div>
 </header>
 <main><div class="wrap">
@@ -24,6 +24,15 @@
 <p>Bedside uses them for one thing: showing last night’s sleep in the app and on the screen after the alarm (time asleep, stages, resting heart rate and heart rate variability). It reads only the last 30 hours. It never writes to Health Connect, never sends this data anywhere and never uses it for adverts.</p>
 <p>You can remove Bedside’s access at any time in Health Connect’s settings.</p>
 
+<h2>Calendar</h2>
+<p>If you allow it, Bedside reads today’s events from the calendars on your phone (Google Calendar included) to show them on the morning screen. It never changes your calendar and never sends events anywhere. If you tap Read it to me, your phone’s own text-to-speech voice reads them out.</p>
+
+<h2>Home Assistant</h2>
+<p>If you connect Home Assistant, Bedside talks only to the address you type in, using the long-lived access token you paste. The token is encrypted with a key kept in Android Keystore on your phone. Bedside fetches the on/off state of your lights, plugs, fans and on/off helpers, and switches the ones you tap. Nothing goes to the developer.</p>
+
+<h2>The watch app</h2>
+<p>Bedside for Wear OS gets tomorrow’s alarm from your phone. If you turn on smart wake, it reads the watch’s movement sensor only during the wake-up window before the alarm, counts movements on the watch, and tells your phone “light sleep now” when you stir. It keeps no movement history after the window. The only other thing it tells your phone is that you stopped the alarm on your wrist. It vibrates to wake you.</p>
+
 <h2>Other permissions</h2>
 <div class="scroll"><table class="stack"><thead><tr><th>Permission or access</th><th>What Bedside does with it</th></tr></thead><tbody>
 <tr><td data-l="Permission or access">Alarms and reminders</td><td data-l="What Bedside does with it">Rings your alarm at the exact time you set.</td></tr>
@@ -31,6 +40,8 @@
 <tr><td data-l="Permission or access">Display over other apps</td><td data-l="What Bedside does with it">Opens the night screen when you plug the phone in at night, and the alarm screen when it rings.</td></tr>
 <tr><td data-l="Permission or access">Fingerprint or screen lock</td><td data-l="What Bedside does with it">Confirms it’s you before the phone is locked in for the night. Android checks your fingerprint; Bedside only learns whether it matched.</td></tr>
 <tr><td data-l="Permission or access">Running in the background, and starting after a restart</td><td data-l="What Bedside does with it">Notices when you plug the phone in, and keeps your alarm set after the phone restarts.</td></tr>
+<tr><td data-l="Permission or access">Internet</td><td data-l="What Bedside does with it">Only to reach your own Home Assistant, if you connect it.</td></tr>
+<tr><td data-l="Permission or access">Bluetooth buds</td><td data-l="What Bedside does with it">If buds are connected when the alarm goes off, Bedside plays it only in them first, starting quietly.</td></tr>
 <tr><td data-l="Permission or access">Spotify (if installed)</td><td data-l="What Bedside does with it">Opens the playlist, album or track you chose when the alarm rings. Spotify handles that under its own terms.</td></tr>
 </tbody></table></div>
 <p>Your alarm time, the Spotify link you pick and your settings are kept on the phone only. Uninstalling Bedside deletes them.</p>
@@ -38,7 +49,7 @@
 <h2>What Bedside doesn’t do</h2>
 <ul>
 <li>No adverts, analytics or tracking.</li>
-<li>No account and no server: nothing leaves your phone.</li>
+<li>No account and no server of its own: your health data, calendar and movement never leave your phone and watch.</li>
 <li>Nothing is shared or sold.</li>
 </ul>
 

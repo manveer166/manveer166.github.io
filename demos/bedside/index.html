@@ -9,7 +9,7 @@
 <style>
 /* VOICE: calm, low-light, nothing shouts at bedtime
    IDEA: the box from the design canvas, working: a plain clock on its own, a smart screen when the phone is in
-   COLOUR and TYPE: charcoal shell, smoked glass, ember digits at night, amber at sunrise; Space Grotesk for time, Inter for words */
+   COLOUR and TYPE: charcoal shell, smoked glass, red seven-segment LED digits on true black at night, amber at sunrise; Space Grotesk for time, Inter for words */
 :root{--ink:#2B1D16;--mute:#6B5447;--ember:#D9503D;--ember2:#E86A55;--amber:#F2A65A;--line:#E6D3BE;--card:#FFFBF6}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -25,8 +25,9 @@ button{cursor:pointer}
 .bar.amber{background:var(--amber);box-shadow:0 -6px 28px rgba(242,166,90,.75)}
 .box{position:relative;aspect-ratio:860/380;border-radius:4.6%/10.5%;background:#262220;overflow:hidden;container-type:inline-size;box-shadow:0 26px 50px rgba(43,29,22,.25)}
 .seam{position:absolute;left:2.3%;right:2.3%;top:3.7%;height:1px;background:#3A3330}
-.clockwin{position:absolute;left:5.8%;top:13.2%;width:32.6%;height:44.7%;border-radius:2.3cqw;background:#0B0908;border:1px solid #3A3330;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8cqw}
-.digits{font:300 9.6cqw/1 'Space Grotesk',sans-serif;letter-spacing:-.3cqw;color:var(--ember);font-variant-numeric:tabular-nums;transition:color .4s}
+.clockwin{position:absolute;left:5.8%;top:13.2%;width:32.6%;height:44.7%;border-radius:2.3cqw;background:#050403;border:1px solid #3A3330;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8cqw}
+.digits{width:86%;height:52%;display:flex;align-items:center;justify-content:center}
+.digits svg.ledseg{max-height:none}
 .digits.ring{color:var(--amber)}
 .cstat{display:flex;align-items:center;gap:1.6cqw;font-size:max(10px,1.45cqw);color:#A8958A}
 .cstat span{display:flex;align-items:center;gap:.5cqw}
@@ -50,10 +51,42 @@ button{cursor:pointer}
 .primary{flex:1;min-height:3.8cqw;border:0;border-radius:1cqw;background:var(--amber);color:#1A1210;font-weight:600;font-size:max(9px,1.5cqw)}
 .ghost{min-height:3.8cqw;padding:0 1.4cqw;border:1px solid #3A2C26;border-radius:1cqw;background:transparent;color:#E9DCD3;font-size:max(9px,1.5cqw)}
 .ghost[aria-pressed=true]{border-color:#E8503A;color:#F3B3A6}
-.night{align-items:center;justify-content:center;text-align:center}
-.big{font:300 max(28px,7.4cqw)/1 'Space Grotesk',sans-serif;letter-spacing:-.25cqw;color:var(--ember);font-variant-numeric:tabular-nums}
-.night .btns{position:absolute;left:2cqw;right:2cqw;bottom:1.8cqw}
-.night .btns button{flex:1}
+/* Night: an old-school red LED clock on true black, with round Home Assistant toggles along the bottom and side. */
+.night{background:#000;gap:.8cqw}
+.ntop{display:flex;justify-content:space-between;align-items:center;gap:1cqw;color:#7A675E}
+.ntop p{margin:0}
+.ntop .btns{margin:0;gap:.6cqw}
+.ntop .ghost{min-height:3cqw;padding:0 1cqw;border-color:#2E2522;color:#9C877C;font-size:max(8px,1.2cqw)}
+.nmid{flex:1;min-height:0;display:flex;align-items:center;gap:1.4cqw}
+.nmid>span{flex:1;height:100%;display:flex;align-items:center;justify-content:center}
+svg.ledseg{width:100%;height:100%;max-height:15cqw;filter:drop-shadow(0 0 .35cqw rgba(255,43,28,.55))}
+.toggles{display:flex;justify-content:center;gap:1.2cqw}
+.side{flex-direction:column;gap:.8cqw}
+.tg{display:flex;flex-direction:column;align-items:center;gap:.3cqw;width:6cqw;padding:0;border:0;background:none;color:#6E5D55;font-size:max(7px,1cqw);cursor:pointer}
+.tg i{display:grid;place-items:center;width:4.2cqw;height:4.2cqw;border-radius:50%;border:1.5px solid #2E2522;color:#7A675E}
+.tg svg{width:55%;height:55%}
+.tg[aria-pressed=true] i{background:#2A0805;border-color:#FF2B1C;color:#FF2B1C}
+.tg span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.day .tg{color:var(--mute)}.day .tg i{border-color:#E0CDB8;color:#6B5447}
+.day .tg[aria-pressed=true] i{background:#C4452F;border-color:#C4452F;color:#fff}
+.gnote{margin:0;text-align:center;color:#9C877C}
+.gentle .btns .ghost{flex:1;border-color:#2E2522;color:#9C877C}
+.gentle .btns .lit{border-color:#FF2B1C;color:#FF6B5C;background:#2A0805}
+.mhead{display:flex;align-items:center;gap:.8cqw;min-width:0}
+.mhead h2{font-size:max(12px,2.3cqw);margin:0;white-space:nowrap}
+.mhead [data-date]{white-space:nowrap}
+.hr{margin:.6cqw 0 0;color:var(--ink)}
+.mhead .sp{flex:1}
+.mhead button{min-height:3cqw;padding:0 .8cqw;border-radius:.9cqw;font-size:max(8px,1.15cqw);flex:none}
+.mcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2cqw;margin-top:.9cqw;flex:1;min-height:0}
+.mcol{padding:.9cqw 1.1cqw;border-radius:1cqw;background:#FFFBF6;border:1px solid var(--line);min-height:0;overflow:hidden}
+.agenda{list-style:none;margin:.5cqw 0 0;padding:0;display:flex;flex-direction:column;gap:.45cqw;color:var(--ink)}
+.agenda b{display:inline-block;width:4.6cqw;font:500 max(9px,1.4cqw) 'Space Grotesk',sans-serif;color:#C4452F}
+.asleep{font:300 max(13px,2.6cqw)/1.1 'Space Grotesk',sans-serif;color:var(--ink);margin-top:.3cqw}
+.asleep small{font:500 max(8px,1.1cqw) Inter,sans-serif;color:var(--mute)}
+.mcol .stats{margin-top:.7cqw}.mcol .stats div{padding:.4cqw .6cqw}
+.day .toggles{margin-top:.7cqw}
+.day .tg i{width:3.6cqw;height:3.6cqw}
 .cream{background:#F6EBDD;color:var(--ink)}
 .cream h2{color:var(--ink)}
 .sun{position:absolute;left:50%;bottom:0;width:26cqw;height:13cqw;margin-left:-13cqw;border-radius:13cqw 13cqw 0 0;background:var(--amber)}
@@ -128,6 +161,7 @@ button{cursor:pointer}
           <li>Oura Ring 4 <em>ready</em></li>
           <li>Soundcore Sleep A30 <em>connected</em></li>
           <li><span>Alarm <span data-alarm>07:00</span></span> <em>synced</em></li>
+          <li>Smart wake <em>from <span data-early>06:30</span> · watch</em></li>
         </ul>
         <div class="btns" style="margin-top:auto;padding-top:1cqw">
           <button class="ghost" data-read aria-pressed="true">Red light</button>
@@ -136,13 +170,16 @@ button{cursor:pointer}
       </section>
 
       <section class="scr night" data-s="night">
-        <div class="big" data-now>--:--</div>
-        <p style="margin:.6cqw 0 0">Phone locked until <span data-alarm>07:00</span></p>
-        <div class="btns">
-          <button class="ghost" data-read aria-pressed="true">Red light</button>
-          <button class="ghost" id="screenOff">Screen off</button>
-          <button class="ghost" id="keyBtn">Emergency key</button>
+        <div class="ntop">
+          <p>Locked until <span data-alarm>07:00</span></p>
+          <div class="btns">
+            <button class="ghost" data-read aria-pressed="true">Red light</button>
+            <button class="ghost" id="screenOff">Screen off</button>
+            <button class="ghost" id="keyBtn">Emergency key</button>
+          </div>
         </div>
+        <div class="nmid"><span data-seg></span><div class="toggles side" data-tg="side"></div></div>
+        <div class="toggles" data-tg="bottom"></div>
       </section>
 
       <section class="scr" data-s="key">
@@ -152,20 +189,27 @@ button{cursor:pointer}
         <div class="btns"><button class="ghost" id="back" style="flex:1">Back to sleep</button><button class="primary" id="turnKey">Turn the key</button></div>
       </section>
 
-      <section class="scr cream alarm" data-s="alarm">
-        <div class="halo" aria-hidden="true"></div><div class="sun" aria-hidden="true"></div>
-        <div class="big" data-alarm style="margin-top:.6cqw">07:00</div>
-        <h2 style="margin-top:.4cqw">Good morning</h2>
-        <div class="spot">Waking to Spotify · <b>Morning Acoustic</b></div>
-        <div class="btns"><button class="snooze" id="snooze">Snooze 9 min</button><button class="stop" id="stop">Stop</button></div>
+      <section class="scr night gentle" data-s="alarm">
+        <div class="nmid"><span data-seg-alarm></span></div>
+        <p class="gnote">In your buds and on your watch only, so the room stays quiet. The speaker joins at <span data-fall>07:05</span> if you sleep on.</p>
+        <div class="btns"><button class="ghost" id="snooze">Snooze 9 min</button><button class="ghost lit" id="stop">Stop</button></div>
       </section>
 
-      <section class="scr cream" data-s="summary">
-        <h2 style="font-size:max(16px,4cqw);font-weight:300;margin-top:0">7h 12m <small style="font:500 max(10px,1.5cqw) Inter,sans-serif">asleep last night</small></h2>
-        <div class="stages" role="img" aria-label="Deep 1h 29m, light 4h 05m, REM 1h 38m, awake 24m"><i style="width:19.5%;background:#2E3A6E"></i><i style="width:53.7%;background:#A9BEE8"></i><i style="width:21.5%;background:#5B78C7"></i><i style="width:5.3%;background:#F2A65A"></i></div>
-        <div class="legend"><span><i style="background:#2E3A6E"></i>Deep<b>1h 29m</b></span><span><i style="background:#A9BEE8"></i>Light<b>4h 05m</b></span><span><i style="background:#5B78C7"></i>REM<b>1h 38m</b></span><span><i style="background:#F2A65A"></i>Awake<b>24m</b></span></div>
-        <div class="stats"><div><small>Resting HR</small><b>52</b></div><div><small>HRV</small><b>61 ms</b></div><div><small>Key used</small><b id="opens">0</b></div></div>
-        <div class="btns" style="padding-top:1cqw"><button class="primary" id="done">Done</button></div>
+      <section class="scr cream day" data-s="summary">
+        <div class="mhead"><h2>Good morning</h2><span data-date></span><span class="sp"></span><button class="ghost" id="readOut" style="color:var(--ink);border-color:var(--line)">Read it to me</button><button class="primary" id="done">Done</button></div>
+        <div class="mcols">
+          <div class="mcol">
+            <span class="lbl">Today</span>
+            <ul class="agenda"><li><b>09:30</b>Standup</li><li><b>13:00</b>Lunch with Sam</li><li><b>18:30</b>Gym</li></ul>
+          </div>
+          <div class="mcol">
+            <span class="lbl">Last night</span>
+            <div class="asleep">7h 12m <small>asleep</small></div>
+            <div class="stages" role="img" aria-label="Deep 1h 29m, light 4h 05m, REM 1h 38m, awake 24m"><i style="width:19.5%;background:#2E3A6E"></i><i style="width:53.7%;background:#A9BEE8"></i><i style="width:21.5%;background:#5B78C7"></i><i style="width:5.3%;background:#F2A65A"></i></div>
+            <p class="hr">Resting HR 52 · HRV 61 ms · key used <b id="opens">0</b></p>
+          </div>
+        </div>
+        <div class="toggles" data-tg="day"></div>
       </section>
     </div>
     <div class="drawer" aria-hidden="true"><i></i></div>
@@ -213,10 +257,61 @@ const say = m => { $('#toast').textContent = m; };
 const ago = at => { const m = Math.round((Date.now() - at) / 6e4); return m < 1 ? 'Changed just now' : m < 60 ? 'Changed ' + m + ' min ago' : m < 1440 ? 'Changed at ' + hm(new Date(at)) : 'Changed yesterday'; };
 const locked = () => st.view === 'night' || st.view === 'key';
 
+// Seven-segment digits, drawn as SVG: unlit segments faintly there, as on an old LED clock.
+const SEG = { 0:'abcdef', 1:'bc', 2:'abdeg', 3:'abcdg', 4:'bcfg', 5:'acdfg', 6:'acdefg', 7:'abc', 8:'abcdefg', 9:'abcdfg' };
+const SEGS = (() => {
+  const W = 100, H = 175, t = 17, g = 2.4, sk = .07, lx = t / 2, rx = W - t / 2, ty = t / 2, my = H / 2, by = H - t / 2;
+  const P = a => a.map(([x, y]) => (x + (H - y) * sk).toFixed(1) + ',' + y.toFixed(1)).join(' ');
+  const hz = (l, r, y) => P([[l, y], [l + t / 2, y - t / 2], [r - t / 2, y - t / 2], [r, y], [r - t / 2, y + t / 2], [l + t / 2, y + t / 2]]);
+  const vt = (x, a, b) => P([[x, a], [x + t / 2, a + t / 2], [x + t / 2, b - t / 2], [x, b], [x - t / 2, b - t / 2], [x - t / 2, a + t / 2]]);
+  return { W, H, sk, p: { a: hz(lx + g, rx - g, ty), g: hz(lx + g, rx - g, my), d: hz(lx + g, rx - g, by), f: vt(lx, ty + g, my - g), b: vt(rx, ty + g, my - g), e: vt(lx, my + g, by - g), c: vt(rx, my + g, by - g) } };
+})();
+function segSvg(txt){
+  const { W, H, sk, p } = SEGS, led = '#FF2B1C';
+  let out = '', x = 0;
+  txt.replace(':', '').split('').forEach((ch, i) => {
+    const on = SEG[ch] || '';
+    out += '<g transform="translate(' + x + ',0)">' + Object.keys(p).map(k => '<polygon points="' + p[k] + '" fill="' + led + '" opacity="' + (on.includes(k) ? 1 : .08) + '"/>').join('') + '</g>';
+    x += W + 24;
+    if (i === 1){
+      for (const fy of [.33, .69]) out += '<rect x="' + (x + 6 + H * (1 - fy) * sk).toFixed(1) + '" y="' + (H * fy - 8) + '" width="16" height="16" fill="' + led + '"/>';
+      x += 50;
+    }
+  });
+  return '<svg class="ledseg" viewBox="-6 -6 ' + (x - 12) + ' ' + (H + 12) + '" preserveAspectRatio="xMidYMid meet" aria-label="' + txt + '" role="img">' + out + '</svg>';
+}
+
+// Home Assistant toggles (sample devices): tap to switch, as on the box.
+const ICON = {
+  bulb: '<circle cx="12" cy="10" r="5.5"/><path d="M9.5 18.5h5M10.5 21.5h3"/>',
+  plug: '<path d="M9 2.5v4.5M15 2.5v4.5"/><rect x="6.5" y="7" width="11" height="7" rx="2"/><path d="M12 14v7.5"/>',
+  fan: '<ellipse cx="12" cy="6.8" rx="2.4" ry="4.4"/><ellipse cx="12" cy="6.8" rx="2.4" ry="4.4" transform="rotate(120 12 12)"/><ellipse cx="12" cy="6.8" rx="2.4" ry="4.4" transform="rotate(240 12 12)"/>',
+  power: '<path d="M7.5 6.5a7 7 0 1 0 9 0M12 2.5v8"/>',
+};
+const DEV = [
+  { n: 'Bedroom lamp', k: 'bulb', on: true }, { n: 'Bedside', k: 'bulb', on: false }, { n: 'Heater', k: 'plug', on: false },
+  { n: 'Fan', k: 'fan', on: false }, { n: 'Hall light', k: 'bulb', on: false }, { n: 'Kettle', k: 'plug', on: false }, { n: 'Sonos', k: 'power', on: false },
+];
+function toggles(){
+  const btn = (d, i) => '<button class="tg" data-dev="' + i + '" aria-pressed="' + d.on + '"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">' + ICON[d.k] + '</svg></i><span>' + d.n + '</span></button>';
+  for (const el of all('[data-tg]')){
+    const part = el.dataset.tg, list = part === 'bottom' ? DEV.slice(0, 5) : part === 'side' ? DEV.slice(5, 7) : DEV.slice(0, 5);
+    el.innerHTML = list.map(d => btn(d, DEV.indexOf(d))).join('');
+  }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-dev]'); if (!b) return;
+  const d = DEV[+b.dataset.dev]; d.on = !d.on;
+  say(d.n + (d.on ? ' on' : ' off') + ', through Home Assistant.'); toggles();
+});
+const minus = (t, m) => { const [h, mm] = t.split(':').map(Number), x = (h * 60 + mm - m + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
+
 function tick(){
   const now = hm(new Date());
-  $('#digits').textContent = st.ringing ? st.box.t : now;
+  $('#digits').innerHTML = segSvg(st.ringing ? st.box.t : now);
   for (const e of all('[data-now]')) e.textContent = now;
+  for (const e of all('[data-seg]')) e.innerHTML = segSvg(now);
+  for (const e of all('[data-seg-alarm]')) e.innerHTML = segSvg(st.box.t);
   $('#boxM').textContent = ago(st.box.at);
   $('#appM').textContent = ago(st.app.at) + (!st.docked && st.app.t !== st.box.t && st.app.at > st.box.at ? ' · waits for the dock' : '');
 }
@@ -224,6 +319,9 @@ function render(){
   const v = !st.docked ? 'out' : !st.screenOn ? 'sleep' : st.view;
   for (const s of all('[data-s]')) s.hidden = s.dataset.s !== v;
   for (const e of all('[data-alarm]')) e.textContent = st.box.t;
+  for (const e of all('[data-early]')) e.textContent = minus(st.box.t, 30);
+  for (const e of all('[data-fall]')) e.textContent = minus(st.box.t, -5);
+  for (const e of all('[data-date]')) e.textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
   $('#cAlarm').textContent = st.box.t;
   $('#digits').classList.toggle('ring', st.ringing);
   $('#digits').hidden = $('#cstat').hidden = !st.clockOn;
@@ -298,17 +396,25 @@ $('#turnKey').addEventListener('click', () => { st.opens++; st.view = 'ready'; s
 
 function ring(){
   st.ringing = true;
-  if (st.docked){ st.view = 'alarm'; st.screenOn = true; say('Sunrise light up, Spotify playing. The bay is unlocked.'); }
+  if (st.docked){ st.view = 'alarm'; st.screenOn = true; say('Sunrise light up, Spotify in your buds and pulses on your watch; the room stays quiet. The bay is unlocked.'); }
   else say('Phone out, so the box wakes you on its own: sunrise light and its own tone.');
   render();
 }
 function stop(to){ st.ringing = false; st.view = to; render(); }
 $('#jump').addEventListener('click', () => { if (st.ringing){ stop('ready'); say('Alarm off.'); } else ring(); });
 $('#snooze').addEventListener('click', () => { stop('night'); say('Snoozed for 9 minutes.'); });
-$('#stop').addEventListener('click', () => { stop('summary'); say('Good morning. Here is last night, from your ring.'); });
+$('#stop').addEventListener('click', () => { stop('summary'); say('Good morning: today\'s calendar and last night\'s sleep (sample figures).'); });
+$('#readOut').addEventListener('click', () => {
+  try {
+    speechSynthesis.cancel();
+    speechSynthesis.speak(new SpeechSynthesisUtterance('Good morning. You slept 7 hours 12 minutes. You\'ve got 3 things today. At 9:30 a.m., Standup. At 1 p.m., Lunch with Sam. At 6:30 p.m., Gym.'));
+    say('Reading your morning out loud.');
+  } catch (err) { say('This browser can\'t read aloud; the phone uses its own voice.'); }
+});
 $('#done').addEventListener('click', () => { st.view = 'ready'; say('See you tonight.'); render(); });
 
 addEventListener('keydown', e => { if (e.key === 'Escape' && parent !== window) parent.postMessage('shelf:close', '*'); });
+toggles();
 render();
 setInterval(tick, 1000);
 }
