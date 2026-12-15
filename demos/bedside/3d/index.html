@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bedside in 3D</title>
-<meta name="claude:search" content="An interactive 3D model of Bedside, an oval bedside alarm clock with a woven fabric body in oat, charcoal or sage on an oak plinth with a drawer, and one smoked-glass oval window holding an old-school red seven-segment LED clock above a 7-inch touch screen, a warm sunrise ring round the window, a red gooseneck reading light that lifts out of the top, and a classic snooze bar and stop button on top. Turn it by dragging, dock and lock a phone, swipe the screen between the clock, today and a music player, tap smart-home tiles and routines, and ring a gentle sunrise alarm. A product viewer for a sunrise alarm clock or smart bedside clock.">
+<meta name="claude:search" content="An interactive 3D model of Bedside, an oval bedside alarm clock with a woven fabric body in oat, charcoal or sage on an oak plinth with a drawer, and one smoked-glass oval window holding an old-school red seven-segment LED clock above a 7-inch touch screen, a warm sunrise ring round the window, a long red gooseneck reading light that lies in a groove round the front edge and reaches out to a book, and a classic snooze bar and stop button on top. Turn it by dragging, dock and lock a phone, swipe the screen between the clock, today and a music player, tap smart-home tiles and routines, and ring a gentle sunrise alarm. A product viewer for a sunrise alarm clock or smart bedside clock.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -114,7 +114,7 @@ h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:500;lett
     <div><b>Home tiles and routines</b><span>Home Assistant lights and plugs along the bottom, routines such as Goodnight and Movie down the edge</span></div>
     <div><b>Phone bay</b><span>176 × 96 mm under the lid that lifts off the top. The Sleep A30 case and the ring charger live in the oak drawer. The fingerprint sensor, set into the oak at the front left, locks the bay until the alarm</span></div>
     <div><b>Sunrise ring</b><span>A ring of warm light round the glass oval rises over 30 minutes before the alarm. It faces you wherever the box sits, and stays dark all night</span></div>
-    <div><b>Red reading light</b><span>A gooseneck that lies flush in a groove along the top-back curve. Pull it out from its pivot at the back and bend it over your book: a shielded red light at the tip, and a faint red filament glow along the arm</span></div>
+    <div><b>Red reading light</b><span>A 45 cm gooseneck that lies flush in a groove round the front edge of the top. Pull it out from its pivot on the right side and bend it out towards your book: a shielded red light at the tip, and a faint red filament glow along the arm</span></div>
     <div><b>Gentle wake</b><span>Buds and watch first, so a partner sleeps on; the speaker joins after 5 minutes. Smart wake with a watch</span></div>
   </div>
   <ul class="files">
@@ -670,7 +670,7 @@ function faceAgenda(g, W, H) {
   bottomTiles(g, 'night', 450); edgeTiles(g, 'night'); dots(g, W, H, true);
 }
 function sysRow(g) {
-  sysIcon(g, 'lamp', 760, 48, S.light === 'read', () => { S.light = S.light === 'read' ? 'off' : 'read'; flash(S.light === 'read' ? 'Reading light on' : 'Reading light off'); say(S.light === 'read' ? 'Red reading light on: the gooseneck lifts out at the back.' : 'Reading light off.'); apply(); });
+  sysIcon(g, 'lamp', 760, 48, S.light === 'read', () => { S.light = S.light === 'read' ? 'off' : 'read'; flash(S.light === 'read' ? 'Reading light on' : 'Reading light off'); say(S.light === 'read' ? 'Red reading light on: the gooseneck lifts out of the front edge and reaches towards your book.' : 'Reading light off.'); apply(); });
   sysIcon(g, 'moon', 830, 48, false, () => { S.screen = false; say('7-inch screen off: only the red LED clock glows.'); apply(); });
   sysIcon(g, 'key', 900, 48, false, () => $('key').onclick());
   sysIcon(g, 'gear', 970, 48, false, () => say('Settings: choose which Home Assistant devices and routines sit along the bottom and the edge. Try it in the browser demo on the App Shelf.'));
@@ -840,12 +840,13 @@ const displayMat = t => new THREE.MeshStandardMaterial({color: 0x0c0b0b, roughne
 function faceOf(m) { const b = new THREE.Box3().setFromObject(m), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()); return {b, s, c}; }
 
 // ---- The red gooseneck reading light ----
-// Stowed, it lies in the groove along the top-back curve (path from the model). Pulled out, it rises from its pivot at the
-// back right and arches over towards the bed, the same length either way.
-const ARM_STOW = [[0.105, 0.2034, -0.072], [0.095, 0.2081, -0.072], [0.085, 0.2119, -0.072], [0.075, 0.215, -0.072], [0.065, 0.2174, -0.072], [0.055, 0.2192, -0.072], [0.045, 0.2206, -0.072], [0.035, 0.2216, -0.072], [0.025, 0.2222, -0.072], [0.015, 0.2226, -0.072], [0.005, 0.2227, -0.072], [-0.005, 0.2227, -0.072], [-0.015, 0.2226, -0.072], [-0.025, 0.2222, -0.072], [-0.035, 0.2216, -0.072], [-0.045, 0.2206, -0.072], [-0.055, 0.2192, -0.072], [-0.065, 0.2174, -0.072], [-0.075, 0.215, -0.072], [-0.085, 0.2119, -0.072], [-0.095, 0.2081, -0.072]].map(p => new THREE.Vector3(...p));
+// Stowed, it lies in the groove round the front-top edge (path from the model): from its pivot low on the right side, over the
+// top, to its head low on the left. Pulled out, it rises from the pivot and reaches out to the right and forward, towards the bed,
+// the same length either way (434 mm of tube, then the 22 mm head).
+const ARM_STOW = [[0.1512, 0.102, 0.068], [0.1525, 0.1164, 0.068], [0.1523, 0.1309, 0.068], [0.1507, 0.1453, 0.068], [0.1468, 0.1592, 0.068], [0.1404, 0.1722, 0.068], [0.1319, 0.1839, 0.068], [0.1215, 0.1939, 0.068], [0.1097, 0.2022, 0.068], [0.0968, 0.2089, 0.068], [0.0834, 0.2142, 0.068], [0.0694, 0.2181, 0.068], [0.0552, 0.2209, 0.068], [0.0409, 0.2228, 0.068], [0.0265, 0.2239, 0.068], [0.012, 0.2244, 0.068], [-0.0025, 0.2245, 0.068], [-0.0169, 0.2243, 0.068], [-0.0314, 0.2236, 0.068], [-0.0458, 0.2223, 0.068], [-0.0601, 0.2201, 0.068], [-0.0742, 0.2169, 0.068], [-0.088, 0.2125, 0.068], [-0.1013, 0.2068, 0.068], [-0.1138, 0.1996, 0.068], [-0.1252, 0.1906, 0.068], [-0.135, 0.18, 0.068], [-0.1429, 0.1679, 0.068], [-0.1484, 0.1545, 0.068], [-0.1497, 0.1401, 0.0669], [-0.149, 0.1259, 0.066]].map(p => new THREE.Vector3(...p));
 const ARM_OUT = (() => {
   const p0 = ARM_STOW[0];
-  const raw = [[0, 0, 0], [.004, .036, .003], [.012, .07, .014], [.028, .093, .036], [.05, .1, .064], [.072, .093, .09], [.088, .074, .106]].map(d => p0.clone().add(new THREE.Vector3(...d)));
+  const raw = [[0, 0, 0], [.004, .06, 0], [.016, .12, .006], [.04, .17, .02], [.075, .2, .04], [.115, .215, .065], [.155, .215, .09], [.195, .205, .115], [.22, .18, .145], [.232, .145, .178]].map(d => p0.clone().add(new THREE.Vector3(...d)));
   const len = pts => pts.reduce((a, q, i) => i ? a + q.distanceTo(pts[i - 1]) : 0, 0);
   const k = len(ARM_STOW) / new THREE.CatmullRomCurve3(raw).getLength();
   const c = new THREE.CatmullRomCurve3(raw.map(q => p0.clone().add(q.clone().sub(p0).multiplyScalar(k))));
@@ -866,10 +867,10 @@ function shapeArm(t) {
   const e = t * t * (3 - 2 * t);
   const pts = ARM_STOW.map((q, i) => q.clone().lerp(ARM_OUT[i], e).add(new THREE.Vector3(0, .028 * Math.sin(Math.PI * e), 0)));
   const curve = new THREE.CatmullRomCurve3(pts);
-  arm.geometry.dispose(); arm.geometry = new THREE.TubeGeometry(curve, 56, .005, 12, false);
+  arm.geometry.dispose(); arm.geometry = new THREE.TubeGeometry(curve, 96, .005, 12, false);
   const tip = curve.getPoint(1), dir = curve.getTangent(1).normalize();
   head.position.copy(tip); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
-  readGlow.position.copy(tip).addScaledVector(dir, .012); readGlow.target.position.copy(tip).addScaledVector(dir, .3);
+  readGlow.position.copy(tip).addScaledVector(dir, .012); readGlow.target.position.copy(tip).addScaledVector(dir, .4);
 }
 
 function build(gltf) {
@@ -879,7 +880,7 @@ function build(gltf) {
     o.geometry = toCreasedNormals(o.geometry, .6);
     if (o.name === 'body' || o.name === 'lid') boxUV(o.geometry, 9.8);
     if (o.name === 'base' || o.name === 'drawer' || o.name === 'snooze') boxUV(o.geometry, 3.2);
-    o.material = MAT[o.name] || o.material;
+    o.material = MAT[o.name] || (o.name === 'pivot' ? shadeMat : o.material);
     o.castShadow = o.receiveShadow = true;
     parts[o.name] = o;
   });
@@ -956,7 +957,7 @@ function apply() {
   T.lid = S.lid ? 1 : 0; T.drawer = S.drawer ? 1 : 0; T.fp = S.locked ? 1 : 0;
   if (S.light === 'read') S.arm = true;
   T.glow = S.light === 'sun' ? 1 : 0; T.read = S.light === 'read' ? 1 : 0;
-  if (T.arm !== (S.arm ? 1 : 0) && !touched) { ctl.target.y = S.arm ? .15 : .122; fit(); }   // keep the raised arm in view
+  if (T.arm !== (S.arm ? 1 : 0) && !touched) { if (S.arm) ctl.target.set(.1, .15, .05); else ctl.target.set(0, .122, 0); fit(); }   // keep the arm in view
   T.arm = S.arm ? 1 : 0;
   const r = ROOM[S.room], studio = S.room === 'studio';
   stage.classList.toggle('studio', studio);
@@ -1066,12 +1067,12 @@ $('screenBtn').onclick = () => {
 $('drawerBtn').onclick = () => { S.drawer = !S.drawer; say(S.drawer ? 'Drawer open: the buds case and ring charger, the sleep mask and the emergency key.' : 'Drawer closed.'); apply(); };
 document.querySelectorAll('[data-light]').forEach(b => b.onclick = () => {
   S.light = b.dataset.light;
-  say({off: 'Lights off.', read: 'Red reading light: the gooseneck lifts out of its groove at the back. Bend it over your book; deep red does the least to keep you awake.',
+  say({off: 'Lights off.', read: 'Red reading light: the 45 cm gooseneck lifts out of its groove round the front edge. Bend it out to your book; deep red does the least to keep you awake.',
        sun: 'Sunrise: the ring round the glass warms up over the 30 minutes before the alarm, facing you wherever the box sits.'}[S.light]); apply(); });
 function toggleArm() {
   S.arm = !S.arm;
   if (!S.arm && S.light === 'read') S.light = 'off';
-  say(S.arm ? 'Reading light out: it rises from its pivot at the back and bends wherever you want it. Tap Reading red to light it.' : 'Folded away: the gooseneck lies flush in its groove along the top.');
+  say(S.arm ? 'Reading light out: 45 cm of gooseneck rises from its pivot on the right side and reaches out towards the bed. Bend it wherever your book is; tap Reading red to light it.' : 'Folded away: the gooseneck lies flush in its groove round the front edge of the top.');
   apply();
 }
 $('armBtn').onclick = toggleArm;
@@ -1142,7 +1143,8 @@ ctl.addEventListener('change', () => { dirty = true; });
 function fit() {
   if (touched) return;
   const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect);
-  const tall = cam.aspect < 1, d = Math.max(tall ? .5 : .78, (tall ? .2 : .27) / Math.tan(half) + (tall ? .06 : .12));
+  const tall = cam.aspect < 1, k = S.arm ? (tall ? 1.3 : 1.12) : 1;   // the pulled-out arm needs more room
+  const d = k * Math.max(tall ? .5 : .78, (tall ? .2 : .27) / Math.tan(half) + (tall ? .06 : .12));
   cam.position.copy(new THREE.Vector3(.34, .27, .9).normalize().multiplyScalar(d).add(ctl.target));
   ctl.update();
 }
@@ -1181,7 +1183,7 @@ function frame() {
   if (parts.stop) parts.stop.position.y = -.0022 * A.stp;
   glow.intensity = .9 * A.glow; MAT.sunring.emissiveIntensity = 1.6 * A.glow;
   shapeArm(A.arm);
-  readGlow.intensity = (S.room === 'night' ? .9 : .45) * A.read; tubeMat.emissiveIntensity = .28 * A.read;
+  readGlow.intensity = (S.room === 'night' ? .9 : .45) * A.read; tubeMat.emissiveIntensity = (S.room === 'night' ? .16 : .1) * A.read;
   lensMat.color.setRGB(.23 + .77 * A.read, .08 + .15 * A.read, .06 + .08 * A.read);
   if (fpRing) fpRing.material.opacity = A.fp;
   if (soft) { renderer.render(scene, cam, !busy); lastFine = !busy; } else renderer.render(scene, cam);

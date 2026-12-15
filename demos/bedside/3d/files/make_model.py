@@ -92,9 +92,10 @@ WIN = dict(a=108, c=70, x=0, z=ZC + 1)                       # the smoked-glass 
 SUN = dict(a_in=111, c_in=73, a_out=116, c_out=78)            # the sunrise ring round it: a 5 mm diffuser in the fabric
 SCREEN = dict(w=154, h=86, x=0, z=ZC - 10)                   # 7-inch touch screen, 1024x600, the lower and larger display
 CLOCK = dict(w=80, h=30, x=0, z=ZC + 52)                     # red LED clock above it
-LID_Z, LID_Y = 212.0, (-28.0, 62.0)                          # the top lifts above this height, between these front and back lines
-BAY = dict(w=176, d=84, x=0, y=17)                           # phone bay under the lid (big phones, cases)
-ARM = dict(y=72.0, x0=105.0, x1=-95.0, r=5.0, groove=6.2)    # gooseneck: lies in a groove at the top back, pivot at x0, head at x1
+LID_Z, LID_Y = 212.0, (-25.0, 84.0)                          # the top lifts above this height, between these front and back lines
+BAY = dict(w=176, d=96, x=0, y=30)                           # phone bay under the lid (big phones, cases)
+ARM = dict(phi=30.0, z_end=-20.0, r=5.0, groove=6.2, head=24.0)  # gooseneck: in a groove along the front-top edge, pivot low on the right side,
+                                                              # round the top to its head low on the left; phi = how far round towards the front
 SNOOZE = dict(w=150, d=14, x=-18, y=-45)                     # snooze bar on the top, in front of the lid
 STOP = dict(r=8.5, x=78, y=-45)                              # Stop button beside it
 BASE = dict(w=280, d=170, r=60)                              # soft-cornered oak plinth
@@ -125,17 +126,81 @@ def top_z(x, y, k=2000):
     return best
 
 
-def arm_path(n=41, sink=4.0):
-    """The stowed gooseneck's centre line along the top-back curve, `sink` mm under the surface."""
-    return [(x, ARM["y"], top_z(x, ARM["y"]) - sink) for x in np.linspace(ARM["x0"], ARM["x1"], n)]
+def _edge(sink_at, k=6000):
+    """Centre line of the stowed gooseneck: round the front-top edge of the oval, `sink_at(s)` mm under the surface at
+    distance s from the pivot. Runs from the right side, over the top, to the left side, ARM['z_end'] mm from the middle."""
+    phi = math.radians(ARM["phi"])
+    ts = np.linspace(-0.7, math.pi + 0.7, k)
+    c = np.array([se(t, A - R, C - R) for t in ts])
+    tg = np.gradient(c, axis=0)
+    n = np.stack([tg[:, 1], -tg[:, 0]], 1); n /= np.linalg.norm(n, axis=1)[:, None]
+    def at(sink):
+        off = (R - sink) * math.cos(phi)
+        xz = c + off * n[:, :]
+        y = -(D / 2 - R) - (R - sink) * math.sin(phi)
+        return xz, y
+    xz4, _ = at(4.0)
+    keep = xz4[:, 1] >= ARM["z_end"]
+    c, n, xz4 = c[keep], n[keep], xz4[keep]
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(xz4, axis=0), axis=1))])
+    pts = []
+    for i in range(len(c)):
+        sk = sink_at(s[i], s[-1])
+        off = (R - sk) * math.cos(phi)
+        pts.append((c[i][0] + off * n[i][0], -(D / 2 - R) - (R - sk) * math.sin(phi), ZC + c[i][1] + off * n[i][1]))
+    return np.array(pts), s, n
 
 
-def arm_groove():
-    pts = arm_path()
-    segs = [Manifold.batch_hull([Manifold.sphere(ARM["groove"], 32).translate(a), Manifold.sphere(ARM["groove"], 32).translate(b)]) for a, b in zip(pts, pts[1:])]
-    pocket = Manifold.sphere(9.0, 32).translate(pts[-1])        # the shade at the tip
-    pivot = Manifold.cylinder(12, 9.0, 9.0, 48).translate((pts[0][0], pts[0][1], pts[0][2] - 6))
+def _sink(s, total):
+    """4 mm under the surface, sinking to 8 mm over the last 30 mm so the wider head lies flush."""
+    end = total - ARM["head"]
+    u = min(1.0, max(0.0, (s - (end - 30.0)) / 30.0))
+    return 4.0 + 4.0 * u * u * (3 - 2 * u)
+
+
+def arm_path(n=41):
+    """The stowed tube's centre line, n points evenly spaced from the pivot to the head, plus the head's direction."""
+    pts, s, _ = _edge(_sink)
+    end = s[-1] - ARM["head"]
+    want = np.linspace(0, end, n)
+    out = np.stack([np.interp(want, s, pts[:, i]) for i in range(3)], 1)
+    tip_dir = out[-1] - out[-2]
+    return [tuple(p) for p in out], tip_dir / np.linalg.norm(tip_dir)
+
+
+def pivot_frame():
+    """The pivot: where the tube leaves the surface on the right side, with the surface normal there."""
+    pts, s, n = _edge(_sink)
+    phi = math.radians(ARM["phi"])
+    nrm = np.array([math.cos(phi) * n[0][0], -math.sin(phi), math.cos(phi) * n[0][1]])
+    surf = np.array(pts[0]) + 4.0 * nrm
+    return surf, nrm
+
+
+def along(m, origin, axis):
+    """Turn a part built along +z so it runs along `axis`, and move it to `origin`."""
+    z = np.asarray(axis, float); z /= np.linalg.norm(z)
+    x = np.cross([0, 1, 0] if abs(z[1]) < .9 else [1, 0, 0], z); x /= np.linalg.norm(x)
+    y = np.cross(z, x)
+    M = np.column_stack([x, y, z, origin])
+    return m.transform(M)
+
+
+def arm_groove(grow=0.0):
+    pts, tip_dir = arm_path()
+    r = ARM["groove"] + grow
+    segs = [Manifold.batch_hull([Manifold.sphere(r, 24).translate(a), Manifold.sphere(r, 24).translate(b)]) for a, b in zip(pts, pts[1:])]
+    tip = np.array(pts[-1])
+    pocket = Manifold.batch_hull([Manifold.sphere(9.4 + grow, 32).translate(tuple(tip)),
+                                  Manifold.sphere(9.4 + grow, 32).translate(tuple(tip + tip_dir * ARM["head"]))])   # the shade at the tip
+    surf, nrm = pivot_frame()
+    pivot = along(Manifold.cylinder(14, 8.6 + grow, 8.6 + grow, 48), surf - nrm * 10, nrm)                         # the swivel boss
     return Manifold.batch_boolean(segs + [pocket, pivot], __import__('manifold3d').OpType.Add)
+
+
+def pivot_boss():
+    surf, nrm = pivot_frame()
+    return along(Manifold.cylinder(4.0, 8.2, 8.2, 48), surf - nrm * 3.0, nrm)
 
 
 def lid_region():
@@ -200,7 +265,9 @@ def body_shell():
     shell -= lid_region()                                                                         # the lid lifts off here
     shell -= (snooze_foot(1.0) + stop_foot(0.5)) ^ Manifold.cube((W + 60, D + 60, 200), False).translate((-(W + 60) / 2, -(D + 60) / 2, 150))  # holes for the top buttons
     shell -= oval_prism(SUN["a_out"], SUN["c_out"], 6, WIN["x"], WIN["z"]) - oval_prism(SUN["a_in"], SUN["c_in"], 6, WIN["x"], WIN["z"])  # sunrise ring
-    shell -= arm_groove()                                                                         # groove for the reading light
+    groove = arm_groove()
+    shell -= groove                                                                               # groove for the reading light
+    shell += (arm_groove(2.0) - groove) ^ body_hull()                                             # with a 2 mm floor under it
     return shell
 
 
@@ -267,6 +334,7 @@ parts = {
     "talk": (Manifold.cylinder(4, TALK["r"], TALK["r"], SEG).rotate((90, 0, 0)).translate((TALK["x"], base_front_y(TALK["x"]) + 3.2, TALK["z"])), (26, 23, 21, 255)),
     "snooze": (snooze_bar(), (174, 138, 105, 255)),
     "stop": (stop_button(), (196, 69, 47, 255)),
+    "pivot": (pivot_boss(), (46, 39, 36, 255)),
     "sunring": ((oval_prism(SUN["a_out"], SUN["c_out"], 1.6, WIN["x"], WIN["z"]) - oval_prism(SUN["a_in"], SUN["c_in"], 1.6, WIN["x"], WIN["z"])).translate((0, 0.6, 0)), (236, 228, 218, 255)),
     # props: the phone in its bay; the buds case and ring charger in the drawer
     "phone": (rrect_prism(158, 74, 9, 10, BAY["x"], BAY["y"], LID_Z - 26), (24, 24, 26, 255)),
@@ -278,5 +346,7 @@ for name, (m, c) in parts.items():
 scene.export(os.path.join(OUT, "bedside.glb"))
 # The stowed gooseneck path, for the viewer (metres, viewer axes: x right, y up, z towards the front)
 import json
-json.dump([[round(x / 1000, 4), round(z / 1000, 4), round(-y / 1000, 4)] for x, y, z in arm_path(n=21)], open(os.path.join(OUT, "arm_path.json"), "w"))
+json.dump([[round(x / 1000, 4), round(z / 1000, 4), round(-y / 1000, 4)] for x, y, z in arm_path(n=31)[0]], open(os.path.join(OUT, "arm_path.json"), "w"))
+L = sum(math.dist(a, b) for a, b in zip(arm_path(400)[0], arm_path(400)[0][1:]))
+print(f"gooseneck: tube {L:.0f} mm + head 22 mm; pivot at", np.round(pivot_frame()[0], 1))
 print("bedside.glb written,", sum(len(g.faces) for g in scene.geometry.values()), "faces")
