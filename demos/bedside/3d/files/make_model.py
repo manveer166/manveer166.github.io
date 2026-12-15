@@ -5,7 +5,8 @@ Units are millimetres; the GLB is written in metres for three.js.
 Outputs (in ./out):
   bedside.glb                 coloured model with props, for the 3D viewer
   bedside_quarter_scale.stl   solid desk model at 25%, fits any printer
-  body_shell.stl, lid.stl, base.stl, drawer.stl   full-size enclosure parts (340 x 180 x 170 mm overall)
+  body_shell.stl, lid.stl, base.stl, drawer.stl, snooze_bar.stl, stop_button.stl
+                              full-size enclosure parts (340 x 180 x 170 mm overall)
 """
 import os
 import numpy as np
@@ -64,6 +65,8 @@ BAY = dict(w=166, d=88, x=-58, y=-8)       # phone bay (big phones, cases)
 BUDS = dict(s=68, x=65, y=-16)             # Soundcore Sleep A30 case is 65 x 65 x 30
 RING = dict(r=17, x=122, y=18)             # Oura charger slot
 DRAWER = dict(w=240, h=20, d=150, z=14)
+SNOOZE = dict(w=150, d=12, x=-30, y=50)    # classic snooze bar on top, behind the lid
+STOP = dict(r=8.5, x=95, y=50)             # round stop button beside it
 
 
 def body_solid():
@@ -79,7 +82,22 @@ def body_shell():
         shell -= Manifold.cylinder(12, b["r"], b["r"], SEG).rotate((90, 0, 0)).translate((b["x"], -D / 2 + 10, b["z"]))
     shell -= rrect_prism(LID["w"], LID["d"], 12, LID["r"], LID["x"], LID["y"], H - 8)              # lid opening
     shell -= Manifold.cube((232, 8, 10), True).translate((0, 65, H - 6))                          # light bar slot
+    shell -= rrect_prism(SNOOZE["w"] + 1, SNOOZE["d"] + 1, 16, 5, SNOOZE["x"], SNOOZE["y"], H - 16)  # snooze bar slot
+    shell -= cyl(16, STOP["r"] + 0.5, STOP["x"], STOP["y"], H - 16)                                # stop button hole
     return shell
+
+
+def snooze_bar():
+    """A rounded bar that stands about 3 mm proud of the top and travels down 2 mm."""
+    w, d, x, y = SNOOZE["w"], SNOOZE["d"], SNOOZE["x"], SNOOZE["y"]
+    pts = [sphere(4, x + sx * (w / 2 - 4), y + sy * (d / 2 - 4), z) for sx in (-1, 1) for sy in (-1, 1) for z in (H - 6, H - 1.5)]
+    return Manifold.batch_hull(pts)
+
+
+def stop_button():
+    """A round button with a softened top."""
+    r, x, y = STOP["r"], STOP["x"], STOP["y"]
+    return Manifold.batch_hull([cyl(6.5, r, x, y, H - 6), cyl(1.5, r - 1.5, x, y, H + 0.5)])
 
 
 def lid():
@@ -122,7 +140,9 @@ save_stl(body_shell(), "body_shell.stl")
 save_stl(lid(), "lid.stl")
 save_stl(base(), "base.stl")
 save_stl(drawer(), "drawer.stl")
-desk = body_solid() + rrect_prism(W, D, BASE_H, 10, 0, 0, 0)
+save_stl(snooze_bar(), "snooze_bar.stl")
+save_stl(stop_button(), "stop_button.stl")
+desk = body_solid() + rrect_prism(W, D, BASE_H, 10, 0, 0, 0) + snooze_bar() + stop_button()
 desk -= front_box(SCREEN["w"], SCREEN["h"], 1.5, SCREEN["x"], SCREEN["z"])  # shallow marks so the faces read at small size
 desk -= front_box(CLOCK["w"], CLOCK["h"], 1.5, CLOCK["x"], CLOCK["z"])
 desk -= Manifold.cube((DRAWER["w"] + 6, 1.0, DRAWER["h"] + 2), True).translate((0, -D / 2 + 0.4, DRAWER["z"]))
@@ -148,6 +168,8 @@ outer -= front_box(CLOCK["w"], CLOCK["h"], 1.0, CLOCK["x"], CLOCK["z"])
 outer -= rrect_prism(LID["w"], LID["d"], 40, LID["r"], LID["x"], LID["y"], H - 30)   # the well under the lid
 for b in (FP, TALK):
     outer -= Manifold.cylinder(6, b["r"] + 1.5, b["r"] + 1.5, SEG).rotate((90, 0, 0)).translate((b["x"], -D / 2 + 2, b["z"]))
+outer -= rrect_prism(SNOOZE["w"] + 2, SNOOZE["d"] + 2, 12, 5, SNOOZE["x"], SNOOZE["y"], H - 9)   # snooze bar well
+outer -= cyl(12, STOP["r"] + 1.2, STOP["x"], STOP["y"], H - 9)                                   # stop button well
 well_floor = rrect_prism(LID["w"] - 2, LID["d"] - 2, 2, LID["r"], LID["x"], LID["y"], H - 30)
 dividers = (Manifold.cube((3, LID["d"] - 4, 26), True).translate((BAY["x"] + BAY["w"] / 2 + 4, LID["y"], H - 16)))
 ring_slot = cyl(26, RING["r"] + 3, RING["x"], RING["y"], H - 30) - cyl(26, RING["r"], RING["x"], RING["y"], H - 28)
@@ -162,6 +184,8 @@ parts = {
     "clock": (front_box(CLOCK["w"], CLOCK["h"], 0.8, CLOCK["x"], CLOCK["z"]).translate((0, 0.4, 0)), (11, 9, 8, 255)),
     "fingerprint": (Manifold.cylinder(4, FP["r"], FP["r"], SEG).rotate((90, 0, 0)).translate((FP["x"], -D / 2 + 3, FP["z"])), (26, 23, 21, 255)),
     "talk": (Manifold.cylinder(4, TALK["r"], TALK["r"], SEG).rotate((90, 0, 0)).translate((TALK["x"], -D / 2 + 3, TALK["z"])), (26, 23, 21, 255)),
+    "snooze": (snooze_bar(), (190, 142, 96, 255)),
+    "stop": (stop_button(), (196, 69, 47, 255)),
     "lightbar": (Manifold.batch_hull([sphere(4, -112, 65, H - 6.5), sphere(4, 112, 65, H - 6.5)]), (242, 166, 90, 255)),
     # props, shown when the lid is open
     "phone": (rrect_prism(158, 74, 9, 10, BAY["x"], BAY["y"], H - 28), (24, 24, 26, 255)),

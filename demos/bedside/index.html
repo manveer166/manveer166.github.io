@@ -19,8 +19,8 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--ember2);outline-offset:2px}
 
-.stage{position:relative;width:min(800px,100%);padding-top:12px}
-.bar{position:absolute;top:2px;left:5.8%;right:5.8%;height:7px;border-radius:4px;background:#4A403B;transition:background .6s,box-shadow .6s}
+.stage{position:relative;width:min(800px,100%);padding-top:24px}
+.bar{position:absolute;top:13px;left:5.8%;right:5.8%;height:7px;border-radius:4px;background:#4A403B;transition:background .6s,box-shadow .6s}
 .bar.red{background:#E8503A;box-shadow:0 -4px 18px rgba(232,80,58,.55)}
 .bar.amber{background:var(--amber);box-shadow:0 -6px 28px rgba(242,166,90,.75)}
 .box{position:relative;aspect-ratio:860/380;border-radius:4.6%/10.5%;background:#262220;overflow:hidden;container-type:inline-size;box-shadow:0 26px 50px rgba(43,29,22,.25)}
@@ -140,6 +140,94 @@ svg.ledseg{width:100%;height:100%;max-height:14cqw;filter:drop-shadow(0 0 .35cqw
 .offscr{align-items:center;justify-content:center;text-align:center;color:#8A7A70}
 .wake{position:absolute;inset:0;border:0;background:#000;color:#4A3E38;font-size:max(9px,1.4cqw)}
 
+/* On top of the box: a long snooze bar and a round Stop button, pressed like any alarm clock's */
+.topsnz,.topstop{position:absolute;z-index:2;padding:0;border:0;cursor:pointer;transition:transform .08s}
+.topsnz{top:6px;left:22%;width:36%;height:16px;border-radius:8px 8px 3px 3px;background:#C29266;box-shadow:inset 0 -3px 0 #9A6F47}
+.topstop{top:3px;left:72%;width:26px;height:19px;border-radius:13px 13px 4px 4px;background:#C4452F;box-shadow:inset 0 -3px 0 #8E2F1F}
+.topsnz::before,.topstop::before{content:"";position:absolute;inset:-12px -10px -6px}
+.topsnz.down,.topstop.down,.topsnz:active,.topstop:active{transform:translateY(3px)}
+.ringing .topsnz,.ringing .topstop{animation:nudge 1.2s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(-2px)}}
+/* Next event beside the time, and the line under it that says what a tap just did */
+.tcol{flex:1;min-width:0;height:100%;display:flex;flex-direction:column}
+.trow{flex:1;min-height:0;display:flex;align-items:center;gap:1.2cqw}
+.trow>[data-seg]{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center}
+.trow.r{flex:none}
+.nev{flex:none;width:11.5cqw;display:flex;flex-direction:column;gap:.15cqw;color:#A89084;font:500 max(9px,1.45cqw)/1.2 'Space Grotesk',sans-serif}
+.nev b{display:flex;align-items:center;gap:.4cqw;font-weight:500;color:#B5523F;font-size:max(8px,1.15cqw);white-space:nowrap}
+.nev b svg{width:1.5cqw;height:1.5cqw;flex:none}
+.nev span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nev small{color:#5E4F48;font-size:max(7px,1cqw)}
+.act{margin:0;min-height:2.1cqw;text-align:center;font:500 max(9px,1.45cqw)/1.4 'Space Grotesk',sans-serif;color:#FF8A70;opacity:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act.on{animation:act 2.6s ease forwards}
+@keyframes act{0%,12%,24%{opacity:1}6%,18%{opacity:.35}65%{opacity:1}100%{opacity:0}}
+.cream .act{color:#C4452F}
+/* Routines: scripts and scenes that run once, outlined with a small run mark */
+.qs.rt,.night .qs.rt,.day .qs.rt{background:transparent;box-shadow:inset 0 0 0 1px #3A2C26}
+.day .qs.rt{box-shadow:inset 0 0 0 1px #C9B6A4}
+.qs.rt::after{content:"";position:absolute;right:.5cqw;bottom:.5cqw;border-left:.65cqw solid currentColor;border-top:.38cqw solid transparent;border-bottom:.38cqw solid transparent;opacity:.8}
+.qs.rt.fired,.night .qs.rt.fired{background:#4A160D;color:#FF9A80}
+.day .qs.rt.fired{background:#F2A65A;color:#2B1D16}
+/* Three pages on the 7-inch screen: clock, today, music. Swipe sideways; the dots show where you are. */
+.screen{user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.pdots{position:absolute;left:50%;bottom:.35cqw;transform:translateX(-50%);display:flex;gap:.2cqw;z-index:3}
+.pdots button{width:2.2cqw;height:1.6cqw;min-width:14px;min-height:12px;padding:0;border:0;background:transparent;display:grid;place-items:center}
+.pdots button::before{content:"";width:.75cqw;height:.75cqw;min-width:5px;min-height:5px;border-radius:50%;background:#3A2C26}
+.pdots button[aria-pressed=true]::before{background:#C4452F}
+.scr.slide-l{animation:slidel .28s ease}.scr.slide-r{animation:slider .28s ease}
+@keyframes slidel{from{transform:translateX(16%);opacity:.2}}@keyframes slider{from{transform:translateX(-16%);opacity:.2}}
+@media (prefers-reduced-motion:reduce){.scr.slide-l,.scr.slide-r,.ringing .topsnz,.ringing .topstop{animation:none}.act.on{animation:none;opacity:1}}
+/* Today at night: the morning layout, dimmed */
+.today.night{color:#8F7568}
+.today.night h2,.today.night .asleep,.today.night .hr,.today.night .agenda{color:#A89084}
+.today.night .mcol{background:#0B0807;border-color:#241B17}
+.today.night .agenda b{color:#B5523F}.today.night .lbl,.today.night .asleep small{color:#6E5D55}
+.today.night .stages{opacity:.5}
+.today.night .ghost{color:#A89084!important;border-color:#2E2522!important}.today.night .primary{background:#2A1D18;color:#E9DCD3}
+.mhead.nogreet [data-date]{font:500 max(12px,2.3cqw)/1.15 'Space Grotesk',sans-serif}
+.mhead .act{flex:1;text-align:right}
+/* Music: what the phone is playing. Audio only. */
+.music{background:#000;color:#8F7568}
+.music.cream{background:#F6EBDD;color:var(--mute)}
+.mus{flex:1;min-height:0;display:flex;gap:2cqw;align-items:center}
+.art{position:relative;flex:none;width:15cqw;height:15cqw;border-radius:1.4cqw;overflow:hidden;background:linear-gradient(#1C2340,#C8643F);opacity:.6}
+.music.cream .art{opacity:1}
+.art i{position:absolute;display:block}
+.msun{left:50%;top:40%;width:6cqw;height:6cqw;margin-left:-3cqw;border-radius:50%;background:#F2A65A}
+.msea{left:0;right:0;bottom:0;height:34%;background:repeating-linear-gradient(#1A1430 0 .7cqw,#F2A65A .7cqw .85cqw)}
+.minfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:.2cqw}
+.minfo h2{margin:0;color:#A89084}.music.cream .minfo h2{color:var(--ink)}
+.minfo small{font-size:max(7px,1cqw);color:#4A3E38}.music.cream .minfo small{color:#A8958A}
+.prog{height:.5cqw;min-height:3px;border-radius:.3cqw;background:#241B17;margin-top:.5cqw;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:#B5523F}
+.music.cream .prog{background:#E3D2C0}.music.cream .prog i{background:#C4452F}
+.ptimes{display:flex;justify-content:space-between;font-size:max(7px,1cqw);font-variant-numeric:tabular-nums}
+.mctl{display:flex;align-items:center;gap:.8cqw}
+.mctl .sp{flex:1}
+.mb{display:grid;place-items:center;width:4.4cqw;height:4.4cqw;padding:0;border:0;border-radius:50%;background:transparent;color:#A89084}
+.mb svg{width:52%;height:52%}
+.mb.play{width:5.2cqw;height:5.2cqw;background:#4A160D;color:#FF9A80}
+.music.cream .mb{color:var(--ink)}.music.cream .mb.play{background:#F2A65A;color:#2B1D16}
+.mb[data-m=cast][aria-pressed=true]{color:#E8503A}
+.mout{margin:0;display:flex;align-items:center;gap:.5cqw;font-size:max(8px,1.15cqw)}.mout svg{width:1.6cqw;height:1.6cqw;flex:none}
+.music .act{margin-top:.2cqw}
+/* A small box (phone width): smaller type on the screen so each page still fits */
+@container (max-width:560px){
+  .scr{font-size:8px}
+  .scr h2,.mhead h2,.mhead.nogreet [data-date]{font-size:11px}
+  .nev{font-size:8px;width:13cqw}.nev b{font-size:7px}.nev small{display:none}
+  .act{font-size:8px}
+  .minfo small,.mout{display:none}
+  .art{width:12cqw;height:12cqw}
+  .mb{width:5.2cqw;height:5.2cqw}.mb.play{width:6.2cqw;height:6.2cqw}
+  .mcols{gap:.8cqw;margin-top:.5cqw}.mcol{padding:.6cqw .8cqw}
+  .agenda{gap:1px;font-size:8px}.agenda b{font-size:8px;width:6cqw}
+  .asleep{font-size:11px}.asleep small{font-size:7px}.hr{font-size:7px;margin-top:.3cqw}.lbl{font-size:7px}
+  .stages{height:1.4cqw;margin-top:.5cqw}
+  .day .tiles{margin-top:.4cqw}
+  .agenda li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mhead:not(.nogreet) [data-date],.mhead .act{display:none}
+}
 /* The controls under the box */
 .toast{width:min(800px,100%);min-height:22px;margin:0;font-size:14px;color:var(--mute);text-align:center}
 .panel{width:min(800px,100%);display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:12px}
@@ -149,6 +237,7 @@ svg.ledseg{width:100%;height:100%;max-height:14cqw;filter:drop-shadow(0 0 .35cqw
 .seg button{min-height:36px;border:0;border-radius:8px;background:transparent;font-weight:600;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--ink);color:#F6EBDD}
 .seg button:disabled{opacity:.5;cursor:not-allowed}
+.seg3{grid-template-columns:1fr 1fr 1fr}
 .time{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .time label{font-size:14px;font-weight:500}
 .time input{width:108px;min-height:36px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:15px}
@@ -188,10 +277,20 @@ svg.ledseg{width:100%;height:100%;max-height:14cqw;filter:drop-shadow(0 0 .35cqw
   <symbol id="i-stop" viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></symbol>
   <symbol id="i-voice" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M8 3h8v18H8zM11 18h2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8M7 6.5a7 7 0 1 0 10 0"/></symbol>
+  <symbol id="i-cast" viewBox="0 0 24 24"><path d="M3 18a3 3 0 0 1 3 3M3 14a7 7 0 0 1 7 7M3 10a11 11 0 0 1 11 11M3 7V5h18v14h-5"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7z" fill="currentColor"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z" fill="currentColor"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></symbol>
 </svg>
 
 <div class="stage">
   <div class="bar" id="bar" aria-hidden="true"></div>
+  <button class="topsnz" id="topSnooze" aria-label="Snooze bar, on top of the box" title="Snooze bar"></button>
+  <button class="topstop" id="topStop" aria-label="Stop button, on top of the box" title="Stop"></button>
   <div class="box" role="group" aria-label="The Bedside box">
     <div class="seam"></div>
     <div class="clockwin" aria-label="Always-on clock display">
@@ -221,7 +320,8 @@ svg.ledseg{width:100%;height:100%;max-height:14cqw;filter:drop-shadow(0 0 .35cqw
         </div>
         <div class="nmid">
           <div class="mid">
-            <span class="big" data-now>--:--</span>
+            <div class="trow r"><span class="big" data-now>--:--</span><div class="nev" data-next></div></div>
+            <p class="act" data-act></p>
             <button class="lockbtn" id="lock" aria-label="Lock with fingerprint until the alarm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-fingerprint"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lock"/></svg><span data-alarm>07:00</span></button>
           </div>
           <div class="tiles edge" data-tg="edge"></div>
@@ -238,7 +338,7 @@ svg.ledseg{width:100%;height:100%;max-height:14cqw;filter:drop-shadow(0 0 .35cqw
           <button class="qs sys" id="keyBtn" aria-label="Emergency key" title="Emergency key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-key"/></svg></button>
           <button class="qs sys" data-gear aria-label="Choose tiles" title="Choose tiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-gear"/></svg></button>
         </div>
-        <div class="nmid"><span data-seg></span><div class="tiles edge" data-tg="edge"></div></div>
+        <div class="nmid"><div class="tcol"><div class="trow"><span data-seg></span><div class="nev" data-next></div></div><p class="act" data-act></p></div><div class="tiles edge" data-tg="edge"></div></div>
         <div class="tiles" data-tg="bottom"></div>
       </section>
 
@@ -268,13 +368,14 @@ svg.ledseg{width:100%;height:100%;max-height:14cqw;filter:drop-shadow(0 0 .35cqw
         <div class="chips">
           <span class="chip" title="Playing in your buds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-buds"/></svg></span>
           <span class="chip" title="Vibrating your watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-watch"/></svg></span>
+          <span class="chip" data-src hidden>Clock app</span>
           <span class="chip" title="Speaker joins at"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-speaker"/></svg><span data-fall>07:05</span></span>
         </div>
         <div class="btns"><button class="ibtn" id="snooze" aria-label="Snooze 9 minutes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-snooze"/></svg>9</button><button class="ibtn lit" id="stop" aria-label="Stop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-stop"/></svg></button></div>
       </section>
 
-      <section class="scr cream day" data-s="summary">
-        <div class="mhead"><h2>Good morning</h2><span data-date></span><span class="sp"></span><button class="ghost ibtn" id="readOut" style="color:var(--ink);border-color:var(--line)" aria-label="Read it to me" title="Read it to me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-voice"/></svg></button><button class="primary ibtn" id="done" aria-label="Done" title="Done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></button></div>
+      <section class="scr today cream day" data-s="today">
+        <div class="mhead"><h2 data-greet>Good morning</h2><span data-date></span><span class="act" data-act></span><button class="ghost ibtn" id="readOut" style="color:var(--ink);border-color:var(--line)" aria-label="Read it to me" title="Read it to me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-voice"/></svg></button><button class="primary ibtn" id="done" aria-label="Done" title="Done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></button></div>
         <div class="mcols">
           <div class="mcol">
             <span class="lbl">Today</span>
@@ -289,6 +390,26 @@ svg.ledseg{width:100%;height:100%;max-height:14cqw;filter:drop-shadow(0 0 .35cqw
         </div>
         <div class="tiles" data-tg="day"></div>
       </section>
+
+      <section class="scr music" data-s="music">
+        <div class="mus">
+          <div class="art" aria-hidden="true"><i class="msun"></i><i class="msea"></i></div>
+          <div class="minfo">
+            <h2 data-title>Slow Tide</h2><span data-artist>Harbour Lights</span><small>Sample track · playing from the phone</small>
+            <div class="prog"><i data-prog></i></div><div class="ptimes"><span data-pos>0:00</span><span data-len>0:00</span></div>
+            <div class="mctl">
+              <button class="mb" data-m="prev" aria-label="Previous track"><svg viewBox="0 0 24 24" fill="none"><use href="#i-prev"/></svg></button>
+              <button class="mb play" data-m="play" aria-label="Pause"><svg viewBox="0 0 24 24" fill="none"><use href="#i-pause"/></svg></button>
+              <button class="mb" data-m="next" aria-label="Next track"><svg viewBox="0 0 24 24" fill="none"><use href="#i-next"/></svg></button>
+              <span class="sp"></span>
+              <button class="mb" data-m="cast" aria-pressed="false" aria-label="Cast to a speaker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-cast"/></svg></button>
+            </div>
+            <p class="mout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-speaker"/></svg><span data-out>Playing on this phone · audio only</span></p>
+            <p class="act" data-act></p>
+          </div>
+        </div>
+      </section>
+      <div class="pdots" id="pdots" role="group" aria-label="Screen page"><button data-p="0" aria-label="Clock"></button><button data-p="1" aria-label="Today"></button><button data-p="2" aria-label="Music"></button></div>
     </div>
     <div class="drawer" aria-hidden="true"><i></i></div>
   </div>
@@ -318,9 +439,15 @@ svg.ledseg{width:100%;height:100%;max-height:14cqw;filter:drop-shadow(0 0 .35cqw
     <button class="sw" id="swScreen" aria-pressed="true">7-inch screen <i></i></button>
   </div>
   <div class="card">
+    <h3>Screen</h3>
+    <div class="seg seg3" role="group" aria-label="Screen page"><button data-page="0" aria-pressed="true">Clock</button><button data-page="1" aria-pressed="false">Today</button><button data-page="2" aria-pressed="false">Music</button></div>
+    <p>Or swipe the screen sideways.</p>
+  </div>
+  <div class="card">
     <h3>Skip ahead</h3>
     <button class="jump" id="jump">Jump to the alarm</button>
-    <p>Sleep figures are made up.</p>
+    <button class="jump" id="jumpPhone" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Phone’s own alarm rings</button>
+    <p>Sleep, calendar and music are made up.</p>
   </div>
 </div>
 
@@ -329,11 +456,13 @@ svg.ledseg{width:100%;height:100%;max-height:14cqw;filter:drop-shadow(0 0 .35cqw
 const $ = s => document.querySelector(s), all = s => document.querySelectorAll(s);
 const DAY = 864e5;
 const st = { docked: true, view: 'ready', screenOn: true, clockOn: true, reading: true, ringing: false, opens: 0,
+  panel: 0, morning: false, playing: true, track: 0, pos: 102, out: 0,
   box: { t: '07:00', at: Date.now() - DAY }, app: { t: '07:00', at: Date.now() - DAY } };
 const hm = d => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const say = m => { $('#toast').textContent = m; };
 const ago = at => { const m = Math.round((Date.now() - at) / 6e4); return m < 1 ? 'Changed just now' : m < 60 ? 'Changed ' + m + ' min ago' : m < 1440 ? 'Changed at ' + hm(new Date(at)) : 'Changed yesterday'; };
 const locked = () => st.view === 'night' || st.view === 'key' || (st.view === 'edit' && st.back === 'night');
+const two = n => String(n).padStart(2, '0');
 
 // Seven-segment digits, drawn as SVG: unlit segments faintly there, as on an old LED clock.
 const SEG = { 0:'abcdef', 1:'bc', 2:'abdeg', 3:'abcdg', 4:'bcfg', 5:'acdfg', 6:'acdefg', 7:'abc', 8:'abcdefg', 9:'abcdfg' };
@@ -359,7 +488,8 @@ function segSvg(txt){
   return '<svg class="ledseg" viewBox="-6 -6 ' + (x - 12) + ' ' + (H + 12) + '" preserveAspectRatio="xMidYMid meet" aria-label="' + txt + '" role="img">' + out + '</svg>';
 }
 
-// Home Assistant devices as quick-settings tiles (sample devices). First six along the bottom, next three down the edge.
+// Home Assistant devices (switch on and off) and routines (scripts and scenes that run once). Sample names.
+// The first six sit along the bottom, the next three down the edge.
 const DEV = {
   lamp: { n: 'Bedside lamp', k: 'lamp', on: true }, ceiling: { n: 'Ceiling light', k: 'ceiling', on: false },
   heater: { n: 'Heater', k: 'heater', on: false }, fan: { n: 'Fan', k: 'fan', on: false },
@@ -367,29 +497,86 @@ const DEV = {
   hall: { n: 'Hall light', k: 'bulb', on: false }, blanket: { n: 'Electric blanket', k: 'blanket', on: false },
   projector: { n: 'Projector', k: 'tv', on: false }, kettle: { n: 'Kettle', k: 'plug', on: false },
   desk: { n: 'Desk lamp', k: 'bulb', on: false },
+  goodnight: { n: 'Goodnight', k: 'moon', run: () => { ['lamp', 'ceiling', 'hall', 'desk', 'sonos', 'fan', 'projector'].forEach(id => DEV[id].on = false); DEV.blinds.on = false; DEV.heater.on = true; return 'lights off, blinds shut, heater to 18°'; } },
+  movie: { n: 'Movie', k: 'film', run: () => { DEV.ceiling.on = false; DEV.lamp.on = true; DEV.blinds.on = false; DEV.projector.on = true; DEV.sonos.on = true; return 'ceiling off, lamp low, projector and Sonos on'; } },
+  alloff: { n: 'All off', k: 'power', run: () => { Object.values(DEV).forEach(d => { if (!d.run) d.on = false; }); return 'every light and plug off'; } },
 };
-st.tiles = ['lamp', 'ceiling', 'heater', 'fan', 'sonos', 'blinds', 'hall', 'blanket'];
+st.tiles = ['lamp', 'ceiling', 'heater', 'fan', 'sonos', 'blinds', 'hall', 'goodnight', 'movie'];
 const ic = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-' + k + '"/></svg>';
-const tile = id => '<button class="qs" data-dev="' + id + '" aria-pressed="' + DEV[id].on + '" aria-label="' + DEV[id].n + '" title="' + DEV[id].n + '">' + ic(DEV[id].k) + '</button>';
+const tile = id => DEV[id].run
+  ? '<button class="qs rt" data-run="' + id + '" aria-label="Run ' + DEV[id].n + '" title="' + DEV[id].n + '">' + ic(DEV[id].k) + '</button>'
+  : '<button class="qs" data-dev="' + id + '" aria-pressed="' + DEV[id].on + '" aria-label="' + DEV[id].n + '" title="' + DEV[id].n + '">' + ic(DEV[id].k) + '</button>';
 function tiles(){
   const bottom = st.tiles.slice(0, 6), edge = st.tiles.slice(6, 9);
   for (const el of all('[data-tg]')){
     const list = el.dataset.tg === 'edge' ? edge : bottom;
     el.innerHTML = list.map(tile).join(''); el.hidden = !list.length;
   }
-  const ed = (id, add) => '<button class="ed' + (add ? ' add' : '') + '" data-ed="' + id + '" aria-label="' + (add ? 'Add ' : 'Remove ') + DEV[id].n + '"><span class="qs" aria-pressed="' + DEV[id].on + '">' + ic(DEV[id].k) + '<b>' + (add ? '+' : '−') + '</b></span><small>' + DEV[id].n + '</small></button>';
+  const ed = (id, add) => '<button class="ed' + (add ? ' add' : '') + '" data-ed="' + id + '" aria-label="' + (add ? 'Add ' : 'Remove ') + DEV[id].n + '"><span class="qs' + (DEV[id].run ? ' rt' : '') + '"' + (DEV[id].run ? '' : ' aria-pressed="' + DEV[id].on + '"') + '>' + ic(DEV[id].k) + '<b>' + (add ? '+' : '−') + '</b></span><small>' + DEV[id].n + '</small></button>';
   $('[data-edit="on"]').innerHTML = bottom.map(id => ed(id, false)).join('') + (edge.length ? '<i></i>' : '') + edge.map(id => ed(id, false)).join('');
   const rest = Object.keys(DEV).filter(id => !st.tiles.includes(id));
   $('[data-edit="off"]').innerHTML = rest.length ? rest.map(id => ed(id, true)).join('') : '<span class="lbl2">Everything is on screen.</span>';
 }
+
+// The line under the time that says what a tap just did: it flashes, then fades.
+let actT = 0;
+function act(m){
+  for (const el of all('[data-act]')){ el.textContent = m; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
+  clearTimeout(actT);
+  actT = setTimeout(() => { for (const el of all('[data-act]')){ el.classList.remove('on'); el.textContent = ''; } }, 2700);
+}
+
+// Next calendar event, shown beside the time (sample calendar)
+const EVENTS = [['09:30', 'Standup'], ['13:00', 'Lunch with Sam'], ['18:30', 'Gym']];
+function nextEvent(){
+  const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+  const e = EVENTS.find(([t]) => +t.slice(0, 2) * 60 + +t.slice(3) > m);
+  return e ? { when: 'Today', t: e[0], n: e[1] } : { when: 'Tomorrow', t: EVENTS[0][0], n: EVENTS[0][1] };
+}
+
+// Music: whatever the phone is playing (sample tracks). Audio only.
+const TRACKS = [['Slow Tide', 'Harbour Lights', 238], ['Low Sun', 'Marram', 261], ['Paper Boats', 'The Quiet Hours', 192]];
+const OUTS = ['this phone', 'Sonos Bedroom', 'Living room speaker'];
+const mmss = s => Math.floor(s / 60) + ':' + two(s % 60);
+function music(){
+  const [title, artist, len] = TRACKS[st.track];
+  $('[data-title]').textContent = title; $('[data-artist]').textContent = artist;
+  $('[data-pos]').textContent = mmss(st.pos); $('[data-len]').textContent = mmss(len);
+  $('[data-prog]').style.width = Math.min(100, st.pos / len * 100) + '%';
+  const pb = $('[data-m="play"]'); pb.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><use href="#i-' + (st.playing ? 'pause' : 'play') + '"/></svg>'; pb.setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
+  $('[data-m="cast"]').setAttribute('aria-pressed', String(st.out > 0));
+  $('.mout svg use').setAttribute('href', st.out ? '#i-cast' : '#i-speaker');
+  $('[data-out]').textContent = (st.out ? 'Casting to ' : 'Playing on ') + OUTS[st.out] + ' · audio only';
+}
+
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-dev]');
   if (t){
     const d = DEV[t.dataset.dev]; d.on = !d.on;
-    say(d.n + (d.on ? ' on' : ' off') + ', through Home Assistant.'); tiles();
+    act(d.n + (d.on ? ' on' : ' off')); say(d.n + (d.on ? ' on' : ' off') + ', through Home Assistant.'); tiles();
     if (st.view === 'night') sleepSoon(10000);
     return;
   }
+  const r = e.target.closest('[data-run]');
+  if (r){
+    const id = r.dataset.run, d = DEV[id], what = d.run();
+    tiles(); for (const b of all('[data-run="' + id + '"]')) b.classList.add('fired');
+    setTimeout(() => { for (const b of all('[data-run="' + id + '"]')) b.classList.remove('fired'); }, 700);
+    act(d.n + ' ran'); say(d.n + ': ' + what + '. A Home Assistant routine (sample devices).');
+    if (st.view === 'night') sleepSoon(10000);
+    return;
+  }
+  const m = e.target.closest('[data-m]');
+  if (m){
+    const k = m.dataset.m;
+    if (k === 'play'){ st.playing = !st.playing; act(st.playing ? 'Playing' : 'Paused'); say(st.playing ? 'Playing on ' + OUTS[st.out] + '.' : 'Paused. The phone pauses too.'); }
+    else if (k === 'cast'){ st.out = (st.out + 1) % OUTS.length; act(st.out ? 'Casting to ' + OUTS[st.out] : 'Back on this phone'); say(st.out ? 'Casting to ' + OUTS[st.out] + ': the phone hands the audio to the speaker. Tap again for the next one.' : 'Playing on this phone again.'); }
+    else { st.track = (st.track + (k === 'next' ? 1 : -1) + TRACKS.length) % TRACKS.length; st.pos = 0; st.playing = true; act(k === 'next' ? 'Next track' : 'Previous track'); say('Now playing “' + TRACKS[st.track][0] + '” (sample).'); }
+    music(); if (st.view === 'night') sleepSoon(10000);
+    return;
+  }
+  const pg = e.target.closest('[data-p],[data-page]');
+  if (pg){ goPage(+(pg.dataset.p ?? pg.dataset.page)); return; }
   const ed = e.target.closest('[data-ed]');
   if (ed){
     const id = ed.dataset.ed, i = st.tiles.indexOf(id);
@@ -400,11 +587,11 @@ document.addEventListener('click', e => {
   }
   if (e.target.closest('[data-gear]')){
     clearTimeout(sleepT); st.back = st.view; st.view = 'edit';
-    say('Tap a tile to take it off, or one from Home Assistant to add it. The first six sit along the bottom, the next three down the edge.');
+    say('Tap a tile to take it off, or a device or routine from Home Assistant to add it. The first six sit along the bottom, the next three down the edge.');
     render();
   }
 });
-const minus = (t, m) => { const [h, mm] = t.split(':').map(Number), x = (h * 60 + mm - m + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
+const minus = (t, m) => { const [h, mm] = t.split(':').map(Number), x = (h * 60 + mm - m + 1440) % 1440; return two(Math.floor(x / 60)) + ':' + two(x % 60); };
 
 function tick(){
   const now = hm(new Date());
@@ -412,22 +599,38 @@ function tick(){
   for (const e of all('[data-now]')) e.textContent = now;
   for (const e of all('[data-seg]')) e.innerHTML = segSvg(now);
   for (const e of all('[data-seg-alarm]')) e.innerHTML = segSvg(st.box.t);
+  const ev = nextEvent();
+  for (const e of all('[data-next]')) e.innerHTML = '<b>' + ic('cal') + ev.when + ' ' + ev.t + '</b><span>' + ev.n + '</span><small>Next event</small>';
   $('#boxM').textContent = ago(st.box.at);
   $('#appM').textContent = ago(st.app.at) + (!st.docked && st.app.t !== st.box.t && st.app.at > st.box.at ? ' · waits for the dock' : '');
 }
+const PAGES = ['Clock', 'Today', 'Music'];
+const pageView = () => st.view === 'ready' || st.view === 'night';
+let slide = '';
 function render(){
-  const v = !st.docked ? 'out' : !st.screenOn ? 'sleep' : st.view;
-  for (const s of all('[data-s]')) s.hidden = s.dataset.s !== v;
+  let v = !st.docked ? 'out' : !st.screenOn ? 'sleep' : st.view;
+  if ((v === 'ready' || v === 'night') && st.panel) v = st.panel === 1 ? 'today' : 'music';
+  for (const s of all('[data-s]')){ s.hidden = s.dataset.s !== v; s.classList.remove('slide-l', 'slide-r'); if (s.dataset.s === v && slide) s.classList.add(slide); }
+  slide = '';
+  // Today and music are dim at night; only the morning welcome is cream.
+  $('[data-s="today"]').className = 'scr today ' + (st.morning ? 'cream day' : 'night');
+  $('[data-s="music"]').className = 'scr music' + (st.morning ? ' cream' : '');
+  $('[data-greet]').hidden = !st.morning; $('.mhead').classList.toggle('nogreet', !st.morning);
+  $('#pdots').hidden = !(st.docked && st.screenOn && pageView());
+  for (const b of all('[data-p]')) b.setAttribute('aria-pressed', String(+b.dataset.p === st.panel));
+  for (const b of all('[data-page]')){ b.setAttribute('aria-pressed', String(+b.dataset.page === st.panel)); b.disabled = !st.docked || !!st.ringing; }
   for (const e of all('[data-alarm]')) e.textContent = st.box.t;
   for (const e of all('[data-early]')) e.textContent = minus(st.box.t, 30);
   for (const e of all('[data-fall]')) e.textContent = minus(st.box.t, -5);
   for (const e of all('[data-date]')) e.textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+  $('[data-src]').hidden = st.ringing !== 'phone';
+  $('.stage').classList.toggle('ringing', !!st.ringing);
   $('#cAlarm').textContent = st.box.t;
-  $('#digits').classList.toggle('ring', st.ringing);
+  $('#digits').classList.toggle('ring', !!st.ringing);
   $('#digits').hidden = $('#cstat').hidden = !st.clockOn;
   $('#clockOff').hidden = st.clockOn;
   $('#cPhone').hidden = !st.docked;
-  $('#bar').className = 'bar' + (st.ringing ? ' amber' : st.reading ? ' red' : '');
+  $('#bar').className = 'bar' + (st.ringing === 'box' ? ' amber' : st.reading ? ' red' : '');
   for (const b of all('[data-read]')) b.setAttribute('aria-pressed', String(st.reading));
   $('#in').setAttribute('aria-pressed', String(st.docked));
   $('#out').setAttribute('aria-pressed', String(!st.docked));
@@ -436,9 +639,41 @@ function render(){
   $('#swClock').setAttribute('aria-pressed', String(st.clockOn));
   $('#swScreen').setAttribute('aria-pressed', String(st.screenOn));
   $('#jump').textContent = st.ringing ? 'Stop the alarm' : 'Jump to the alarm';
+  $('#jumpPhone').disabled = !!st.ringing || !st.docked;
   $('#opens').textContent = st.opens;
+  music();
   tick();
 }
+
+// Three pages on the 7-inch screen. Swiping keeps going round: clock, today, music, clock…
+function goPage(n){
+  if (!st.docked) return say('The 7-inch screen runs from the phone. Dock it first.');
+  if (st.ringing) return say('While the alarm rings the screen shows Snooze and Stop.');
+  if (!pageView()){ st.view = locked() ? 'night' : 'ready'; }
+  const step = (n - st.panel + 3) % 3;
+  slide = step === 1 ? 'slide-l' : step === 2 ? 'slide-r' : '';
+  st.panel = n; st.screenOn = true;
+  if (st.view === 'night') sleepSoon(10000);
+  say({ 0: 'Clock: the time, your next event beside it, and a line that says what each tap did.',
+        1: st.morning ? 'Today: the morning welcome.' : 'Today: the calendar and last night’s sleep, dimmed for the night.',
+        2: 'Music: what the phone is playing. Play, pause, skip and cast; audio only.' }[n]);
+  render();
+}
+const turn = d => goPage((st.panel + d + 3) % 3);
+const scrEl = $('.screen');
+let sx = null, swiped = false;
+scrEl.addEventListener('pointerdown', e => { sx = e.isPrimary ? [e.clientX, e.clientY] : null; swiped = false; });
+scrEl.addEventListener('pointerup', e => {
+  if (!sx) return;
+  const dx = e.clientX - sx[0], dy = e.clientY - sx[1]; sx = null;
+  if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.2 && st.docked && st.screenOn && !st.ringing && pageView()){ swiped = true; turn(dx < 0 ? 1 : -1); }
+});
+scrEl.addEventListener('pointercancel', () => { sx = null; });
+scrEl.addEventListener('click', e => { if (swiped){ e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
+scrEl.addEventListener('keydown', e => {
+  if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || !st.docked || !st.screenOn || st.ringing || !pageView()) return;
+  e.preventDefault(); turn(e.key === 'ArrowRight' ? 1 : -1);
+});
 
 // Docking syncs the two alarms: whichever was changed last wins.
 function dock(){
@@ -456,7 +691,8 @@ function dock(){
 }
 function undock(){
   if (!st.docked || locked()) return;
-  st.docked = false;
+  st.docked = false; st.morning = false;
+  if (st.ringing === 'phone') st.ringing = false;
   say('Phone out. The box is a plain alarm clock now: time, light and the ' + st.box.t + ' alarm still work.');
   render();
 }
@@ -484,7 +720,7 @@ function sleepSoon(ms){
     if (st.view === 'night' && st.screenOn && !st.ringing){ st.screenOn = false; say('Lights out: the 7-inch screen is off for the night and only the red LED clock stays on. Tap the screen to wake it.'); render(); }
   }, ms);
 }
-function lockBay(){ st.view = 'night'; say('Fingerprint read. Phone locked until ' + st.box.t + '; it opens when the alarm goes off. The screen goes dark in a few seconds.'); render(); sleepSoon(8000); }
+function lockBay(){ st.view = 'night'; st.panel = 0; st.morning = false; say('Fingerprint read. Phone locked until ' + st.box.t + '; it opens when the alarm goes off. The screen goes dark in a few seconds.'); render(); sleepSoon(8000); }
 $('#lock').addEventListener('click', lockBay);
 $('#fp').addEventListener('click', () => {
   if (locked()) say('Locked until ' + st.box.t + '. Your fingerprint can\'t open it before the alarm. The key in the drawer can.');
@@ -492,7 +728,7 @@ $('#fp').addEventListener('click', () => {
   else if (st.ringing) say('The alarm is going: the bay is already open.');
   else lockBay();
 });
-for (const b of all('[data-read]')) b.addEventListener('click', () => { st.reading = !st.reading; render(); });
+for (const b of all('[data-read]')) b.addEventListener('click', () => { st.reading = !st.reading; act(st.reading ? 'Red light on' : 'Red light off'); render(); });
 $('#screenOff').addEventListener('click', () => { st.screenOn = false; render(); });
 $('#wake').addEventListener('click', () => { st.screenOn = true; render(); if (st.view === 'night') sleepSoon(10000); });
 $('#swScreen').addEventListener('click', () => { st.screenOn = !st.screenOn; render(); });
@@ -500,34 +736,60 @@ $('#swClock').addEventListener('click', () => { st.clockOn = !st.clockOn; say(st
 
 $('#keyBtn').addEventListener('click', () => { st.view = 'key'; render(); });
 $('#back').addEventListener('click', () => { st.view = 'night'; say('Back to sleep. The bay stays locked.'); render(); });
-$('#turnKey').addEventListener('click', () => { st.opens++; st.view = 'ready'; say('Key turned: bay open. It shows on tomorrow\'s summary.'); render(); });
+$('#turnKey').addEventListener('click', () => { st.opens++; st.view = 'ready'; st.panel = 0; say('Key turned: bay open. It shows on tomorrow\'s summary.'); render(); });
 
-function ring(){
-  st.ringing = true;
-  if (st.docked){ st.view = 'alarm'; st.screenOn = true; say('Sunrise light up, Spotify in your buds and pulses on your watch; the room stays quiet. The bay is unlocked.'); }
-  else say('Phone out, so the box wakes you on its own: sunrise light and its own tone.');
+// Alarms: the box's own, or the phone's own (its Clock app) while it is docked.
+// The snooze bar and Stop on top of the box, and the same buttons on the screen, deal with either.
+function ring(src){
+  st.ringing = src; st.morning = false;
+  if (src === 'phone'){ st.view = 'alarm'; st.screenOn = true; say('Your phone’s own alarm (its Clock app) is ringing while docked. The snooze bar and Stop on top of the box, or the buttons on the screen, snooze or dismiss it, so you never dig the phone out.'); }
+  else if (st.docked){ st.view = 'alarm'; st.screenOn = true; say('Sunrise light up, Spotify in your buds and pulses on your watch; the room stays quiet. The bay is unlocked. Snooze bar and Stop are on top.'); }
+  else say('Phone out, so the box wakes you on its own: sunrise light and its own tone. Snooze bar and Stop are on top.');
   render();
 }
-function stop(to){ st.ringing = false; st.view = to; render(); }
-$('#jump').addEventListener('click', () => { if (st.ringing){ stop('ready'); say('Alarm off.'); } else ring(); });
-$('#snooze').addEventListener('click', () => { stop('night'); say('Snoozed for 9 minutes.'); });
-$('#stop').addEventListener('click', () => { stop('summary'); say('Good morning: today\'s calendar and last night\'s sleep (sample figures).'); });
+function snoozeAlarm(){
+  if (!st.ringing) return say('Snooze bar: when an alarm rings, press it for 9 more minutes. While the phone is docked it snoozes the phone’s own alarm too.');
+  const phone = st.ringing === 'phone', until = minus(hm(new Date()), -9);
+  st.ringing = false; st.view = st.docked ? (phone ? 'ready' : 'night') : st.view; st.panel = 0;
+  act('Snoozed until ' + until);
+  say(phone ? 'Snoozed the phone’s alarm for 9 minutes, in its Clock app.' : 'Snoozed for 9 minutes, until ' + until + '.');
+  render();
+}
+function stopAlarm(){
+  if (!st.ringing) return say('Stop: ends the alarm when it rings, the box’s own or the phone’s while it is docked.');
+  const phone = st.ringing === 'phone';
+  st.ringing = false;
+  if (phone){ st.view = 'ready'; st.panel = 0; act('Phone alarm off'); say('Dismissed the phone’s own alarm.'); }
+  else if (st.docked){ st.view = 'ready'; st.panel = 1; st.morning = true; say('Good morning: today\'s calendar and last night\'s sleep (sample figures). Swipe the screen for the clock or music.'); }
+  else say('Alarm off.');
+  render();
+}
+const press = el => { el.classList.add('down'); setTimeout(() => el.classList.remove('down'), 160); };
+$('#topSnooze').addEventListener('click', e => { press(e.currentTarget); snoozeAlarm(); });
+$('#topStop').addEventListener('click', e => { press(e.currentTarget); stopAlarm(); });
+$('#snooze').addEventListener('click', snoozeAlarm);
+$('#stop').addEventListener('click', stopAlarm);
+$('#jump').addEventListener('click', () => { if (st.ringing) stopAlarm(); else ring('box'); });
+$('#jumpPhone').addEventListener('click', () => { if (!st.ringing && st.docked) ring('phone'); });
 function closeEdit(){ st.view = st.back || 'ready'; render(); if (st.view === 'night') sleepSoon(10000); }
 $('#editDone').addEventListener('click', () => { closeEdit(); say('Tiles saved.'); });
 $('#editBack').addEventListener('click', closeEdit);
 $('#readOut').addEventListener('click', () => {
   try {
     speechSynthesis.cancel();
-    speechSynthesis.speak(new SpeechSynthesisUtterance('Good morning. You slept 7 hours 12 minutes. You\'ve got 3 things today. At 9:30 a.m., Standup. At 1 p.m., Lunch with Sam. At 6:30 p.m., Gym.'));
-    say('Reading your morning out loud.');
+    speechSynthesis.speak(new SpeechSynthesisUtterance((st.morning ? 'Good morning. ' : '') + 'You slept 7 hours 12 minutes. You\'ve got 3 things today. At 9:30 a.m., Standup. At 1 p.m., Lunch with Sam. At 6:30 p.m., Gym.'));
+    say('Reading it out loud.');
   } catch (err) { say('This browser can\'t read aloud; the phone uses its own voice.'); }
 });
-$('#done').addEventListener('click', () => { st.view = 'ready'; say('See you tonight.'); render(); });
+$('#done').addEventListener('click', () => { st.morning = false; st.panel = 0; st.view = locked() ? 'night' : 'ready'; say(locked() ? 'Back to the clock.' : 'See you tonight.'); render(); });
 
 addEventListener('keydown', e => { if (e.key === 'Escape' && parent !== window) parent.postMessage('shelf:close', '*'); });
 tiles();
 render();
-setInterval(tick, 1000);
+setInterval(() => {
+  if (st.playing){ st.pos = Math.min(st.pos + 1, TRACKS[st.track][2]); if (st.pos >= TRACKS[st.track][2]){ st.track = (st.track + 1) % TRACKS.length; st.pos = 0; } }
+  tick(); if (!$('[data-s="music"]').hidden) music();
+}, 1000);
 }
 </script>
 </body>

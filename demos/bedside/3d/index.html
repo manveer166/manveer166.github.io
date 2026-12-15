@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bedside in 3D</title>
-<meta name="claude:search" content="An interactive 3D model of Bedside, a soft rounded loaf-shaped bedside alarm clock with a charcoal fabric body, an oak base and drawer, a 7-inch screen and an old-school red seven-segment LED clock. Turn it by dragging, dock a phone, lock the phone bay with the fingerprint, tap round smart-home toggles on the screen, open the lid and drawer, and ring a gentle sunrise alarm that ends in a morning welcome. A product viewer for a sunrise alarm clock or smart bedside clock.">
+<meta name="claude:search" content="An interactive 3D model of Bedside, a soft rounded loaf-shaped bedside alarm clock with a charcoal fabric body, an oak base and drawer, a 7-inch screen, an old-school red seven-segment LED clock, and a classic snooze bar and stop button on top. Turn it by dragging, dock and lock a phone, swipe the screen between the clock, today and a music player, tap smart-home tiles and routines, and ring a gentle sunrise alarm. A product viewer for a sunrise alarm clock or smart bedside clock.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -15,6 +15,12 @@ button{font:inherit;color:inherit}
 a{color:var(--ember)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+// Anything that stops the 3D view is shown on the page, not lost in the console.
+addEventListener('error', e => { const l = document.getElementById('load'); if (l) l.textContent = 'The 3D view stopped: ' + (e.message || 'a script could not load') + '.'; });
+addEventListener('unhandledrejection', e => { const l = document.getElementById('load'); if (l) l.textContent = 'The 3D view stopped: ' + ((e.reason && e.reason.message) || e.reason) + '.'; });
+setTimeout(() => { const l = document.getElementById('load'); if (l && /^Loading/.test(l.textContent)) l.textContent = 'Still loading. If this stays, the 3D library could not load here; the files link below has the model.'; }, 20000);
+</script>
 </head>
 <body>
 <style>
@@ -23,14 +29,16 @@ a{color:var(--ember)}
 .head{position:absolute;left:0;right:0;top:0;padding:18px clamp(16px,4vw,40px) 28px;pointer-events:none;background:linear-gradient(rgba(12,8,7,.8),transparent)}
 h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:500;letter-spacing:-.01em}
 .sub{color:var(--dim);margin:6px 0 0}
-#load{position:absolute;left:0;right:0;top:48%;text-align:center;color:var(--dim);margin:0}
+#load{position:absolute;left:0;right:0;top:48%;text-align:center;color:var(--dim);margin:0;padding:0 24px}
 .status{position:absolute;left:0;right:0;bottom:0;margin:0;padding:14px clamp(16px,4vw,40px);background:linear-gradient(transparent,rgba(12,8,7,.85) 45%);font-size:16px}
+#mode{position:absolute;right:clamp(16px,4vw,40px);top:22px;margin:0;color:var(--dim);font-size:13px;pointer-events:none}
 </style>
-<section class="stage">
-  <canvas id="c" tabindex="0" aria-label="3D model of Bedside. Drag to turn it, pinch or scroll to zoom."></canvas>
-  <div class="head"><h1>Bedside</h1><p class="sub">Soft rounded loaf · drag to turn</p></div>
+<section class="stage" id="stage">
+  <canvas id="c" tabindex="0" aria-label="3D model of Bedside. Drag to turn it, pinch or scroll to zoom. Swipe the 7-inch screen sideways, or use the left and right arrow keys, to change its page."></canvas>
+  <div class="head"><h1>Bedside</h1><p class="sub">Soft rounded loaf · drag to turn · swipe its screen</p></div>
+  <p id="mode"></p>
   <p id="load">Loading the model…</p>
-  <p id="status" class="status" aria-live="polite">Phone docked. The 7-inch screen runs from it; the small clock runs on its own.</p>
+  <p id="status" class="status" aria-live="polite">Phone docked. Swipe the 7-inch screen sideways for today and music; tap its tiles to switch lights.</p>
 </section>
 
 <style>
@@ -54,15 +62,20 @@ h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:500;lett
     <button class="pill" id="lid" aria-pressed="false">Open lid</button>
     <button class="pill key" id="key">Emergency key</button>
   </div>
-  <div class="group"><h2>Light and alarm</h2>
+  <div class="group"><h2>Alarm and light</h2>
+    <button class="pill" id="ring" aria-pressed="false">Ring the 07:00 alarm</button>
+    <button class="pill" id="snzBtn">Snooze bar</button>
+    <button class="pill" id="stopBtn">Stop button</button>
     <div class="seg" role="group" aria-label="Light bar">
       <button data-light="off" aria-pressed="true">Off</button><button data-light="read" aria-pressed="false">Reading red</button><button data-light="sun" aria-pressed="false">Sunrise</button>
     </div>
-    <button class="pill" id="ring" aria-pressed="false">Ring the 07:00 alarm</button>
   </div>
-  <div class="group"><h2>Displays, drawer and room</h2>
-    <button class="pill" id="clockBtn" aria-pressed="true">Small clock</button>
+  <div class="group"><h2>Screen, drawer and room</h2>
+    <div class="seg" role="group" aria-label="Screen page">
+      <button data-panel="0" aria-pressed="true">Clock</button><button data-panel="1" aria-pressed="false">Today</button><button data-panel="2" aria-pressed="false">Music</button>
+    </div>
     <button class="pill" id="screenBtn" aria-pressed="true">7-inch screen</button>
+    <button class="pill" id="clockBtn" aria-pressed="true">Small clock</button>
     <button class="pill" id="drawerBtn" aria-pressed="false">Open drawer</button>
     <div class="seg" role="group" aria-label="Room light">
       <button data-room="night" aria-pressed="true">Night</button><button data-room="day" aria-pressed="false">Day</button>
@@ -85,19 +98,19 @@ h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:500;lett
   <h2>A fabric loaf on an oak plinth, with the phone shut inside until morning</h2>
   <div class="grid">
     <div><b>340 × 180 × 170 mm</b><span>Overall, about the size of a large bread loaf</span></div>
+    <div><b>Snooze bar and Stop</b><span>On top, like any alarm clock: a long oak snooze bar and a round red stop button. With the phone docked they snooze or dismiss the phone’s own alarm too</span></div>
     <div><b>Red LED clock</b><span>An old-school seven-segment display behind smoked glass. It stays on all night: the only light in the room is the digits</span></div>
-    <div><b>7-inch screen</b><span>A low-cost touch LCD (about $45) driven by the docked phone. It goes fully dark all night; a tap wakes it for 10 seconds</span></div>
-    <div><b>Phone bay</b><span>166 × 88 × 28 mm under the lid, beside the Sleep A30 case and a ring charger</span></div>
-    <div><b>Fingerprint</b><span>Locks the bay until the alarm; a second button is push to talk</span></div>
-    <div><b>Oak drawer</b><span>Holds the sleep mask and the emergency key</span></div>
+    <div><b>7-inch screen</b><span>A low-cost touch LCD (about $45) driven by the docked phone. Swipe between the clock, today and music. It goes fully dark at night; a tap wakes it</span></div>
+    <div><b>Next event and actions</b><span>The next calendar event sits beside the time; a line under the time says what a tap just did, such as “Lamp on”</span></div>
+    <div><b>Home tiles and routines</b><span>Home Assistant lights and plugs along the bottom, routines such as Goodnight and Movie down the edge</span></div>
+    <div><b>Phone bay</b><span>166 × 88 × 28 mm under the lid, beside the Sleep A30 case and a ring charger. The fingerprint locks it until the alarm</span></div>
     <div><b>Gentle wake</b><span>Buds and watch first, so a partner sleeps on; the speaker joins after 5 minutes. Smart wake with a watch</span></div>
-    <div><b>Home toggles</b><span>Round buttons for Home Assistant lights and plugs along the bottom and side of the screen</span></div>
   </div>
   <ul class="files">
     <li><a href="https://github.com/manveer166/manveer166.github.io/tree/main/demos/bedside/3d/files">3D files: GLB and printable STL parts</a></li>
     <li><a href="https://manveer166.github.io/#bedside">Bedside on M's App Shelf</a></li>
   </ul>
-  <p class="note">A concept model: the outside shape and the layout are set; the electronics inside are not modelled. Devices, calendar and sleep figures on the screen are samples.</p>
+  <p class="note">A concept model: the outside shape and the layout are set; the electronics inside are not modelled. Devices, routines, calendar, music and sleep figures on the screen are samples.</p>
 </section>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
@@ -109,24 +122,248 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 {
 const $ = id => document.getElementById(id);
-const cv = $('c'), statusEl = $('status'), loadEl = $('load');
+const stage = $('stage'), statusEl = $('status'), loadEl = $('load');
+let cv = $('c');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const say = t => { statusEl.textContent = t; };
 
-let renderer;
-try { renderer = new THREE.WebGLRenderer({canvas: cv, antialias: true}); }
-catch (e) { loadEl.textContent = 'This browser cannot show 3D (WebGL is off).'; throw e; }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// ---------------------------------------------------------------------------------------------
+// Software renderer: the same scene drawn on a 2D canvas, for viewers where WebGL is off or fails.
+// Per-vertex lighting, a depth buffer, textured screens, and a sharper pass once the model stops moving.
+// ---------------------------------------------------------------------------------------------
+const enc = v => v <= 0 ? 0 : v >= 1 ? 255 : 255 * (v <= .0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - .055);
+const fitc = v => (v * (v + .0245786) - .000090537) / (v * (.983729 * v + .432951) + .238081);
+function aces(r, g, b, o) {
+  r /= .6; g /= .6; b /= .6;
+  const R = fitc(.59719 * r + .35458 * g + .04823 * b), G = fitc(.076 * r + .90834 * g + .01566 * b), B = fitc(.0284 * r + .13383 * g + .83777 * b);
+  o[0] = enc(1.60475 * R - .53108 * G - .07367 * B); o[1] = enc(-.10208 * R + 1.10813 * G - .00605 * B); o[2] = enc(-.00327 * R - .07276 * G + 1.07602 * B);
+}
+const TUNE = {kd: .62, env: 1.25, ks: .5, envs: .55, sheen: .55};
+class SoftRenderer {
+  constructor(canvas) {
+    this.domElement = canvas; this.ctx = canvas.getContext('2d');
+    this.pr = 1; this.cap = 0; this.tex = new Map();
+    this.buf = document.createElement('canvas'); this.bctx = this.buf.getContext('2d');
+    this.pv = new THREE.Matrix4(); this.nm = new THREE.Matrix3(); this.cp = new THREE.Vector3(); this.tmp = new THREE.Vector3();
+    this.o3 = [0, 0, 0];
+  }
+  setPixelRatio(p) { this.pr = p; }
+  setSize(w, h) { this.domElement.width = Math.max(1, Math.round(w * this.pr)); this.domElement.height = Math.max(1, Math.round(h * this.pr)); }
+  dispose() {}
+  ensure(n) {
+    if (n <= this.cap) return; this.cap = n; const F = () => new Float32Array(n);
+    Object.assign(this, {X: F(), Y: F(), Z: F(), Wc: F(), SX: F(), SY: F(), SZ: F(), IW: F(), R: F(), G: F(), B: F(), U: F(), V: F()});
+  }
+  texRec(t) {
+    let r = this.tex.get(t);
+    if (r && r.ver === t.version) return r;
+    const img = t.image, levels = []; let src = img, lw = img.width, lh = img.height;
+    for (let k = 0; k < 5 && lw >= 8 && lh >= 8; k++) {
+      let c = src;
+      if (k > 0) { c = document.createElement('canvas'); c.width = lw; c.height = lh; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, lw, lh); }
+      const d = c.getContext('2d').getImageData(0, 0, lw, lh);
+      levels.push({w: lw, h: lh, d: new Uint32Array(d.data.buffer)});
+      src = c; lw >>= 1; lh >>= 1;
+    }
+    r = {ver: t.version, levels}; this.tex.set(t, r); return r;
+  }
+  render(scene, cam, fine = true) {
+    const OW = this.domElement.width, OH = this.domElement.height;
+    const s = Math.min(fine ? 1.5 : 1, Math.sqrt((fine ? 1.5e6 : 2.4e5) / (OW * OH)));
+    const W = Math.max(1, Math.round(OW * s)), H = Math.max(1, Math.round(OH * s));
+    if (this.buf.width !== W || this.buf.height !== H || !this.img) {
+      this.buf.width = W; this.buf.height = H; this.img = this.bctx.createImageData(W, H);
+      this.px = new Uint32Array(this.img.data.buffer); this.zb = new Float32Array(W * H);
+    }
+    this.w = W; this.h = H;
+    scene.updateMatrixWorld(); cam.updateMatrixWorld();
+    this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    cam.getWorldPosition(this.cp); this.near = cam.near;
+    const bg = scene.background || new THREE.Color(0);
+    this.px.fill((255 << 24 | enc(bg.b) << 16 | enc(bg.g) << 8 | enc(bg.r)) >>> 0); this.zb.fill(Infinity);
+    // lights
+    const L = this.L = {hemi: [], dir: [], pt: [], env: scene.environmentIntensity ?? 1};
+    const a = new THREE.Vector3(), b = new THREE.Vector3();
+    scene.traverseVisible(o => {
+      if (!o.isLight || !o.intensity) return;
+      if (o.isHemisphereLight) L.hemi.push({s: o.color, g: o.groundColor, i: o.intensity});
+      else if (o.isDirectionalLight) { o.getWorldPosition(a); o.target.getWorldPosition(b); a.sub(b).normalize(); L.dir.push({x: a.x, y: a.y, z: a.z, c: o.color, i: o.intensity}); }
+      else if (o.isPointLight) { o.getWorldPosition(a); L.pt.push({x: a.x, y: a.y, z: a.z, c: o.color, i: o.intensity, d: o.distance}); }
+    });
+    const opaque = [], clear = [];
+    scene.traverseVisible(o => {
+      if (!o.isMesh || !o.material || o.material.visible === false) return;
+      if (o.material.transparent) { if (o.material.opacity > .003) clear.push(o); } else opaque.push(o);
+    });
+    for (const o of opaque) this.mesh(o);
+    clear.map(o => [o, o.getWorldPosition(this.tmp).distanceToSquared(this.cp)]).sort((p, q) => q[1] - p[1]).forEach(([o]) => this.mesh(o));
+    this.bctx.putImageData(this.img, 0, 0);
+    const g = this.ctx; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(this.buf, 0, 0, OW, OH);
+  }
+  shade(m, x, y, z, nx, ny, nz) {
+    const L = this.L, c = m.color, o = this.o3, T = TUNE;
+    let vx = this.cp.x - x, vy = this.cp.y - y, vz = this.cp.z - z; const vl = Math.hypot(vx, vy, vz) || 1; vx /= vl; vy /= vl; vz /= vl;
+    let ndv = nx * vx + ny * vy + nz * vz;
+    if (ndv < 0 && m.side === THREE.DoubleSide) { nx = -nx; ny = -ny; nz = -nz; ndv = -ndv; }
+    const met = m.metalness || 0, ro = m.roughness ?? 1, t = ny * .5 + .5;
+    let ir = 0, ig = 0, ib = 0, sr = 0, sg = 0, sb = 0;
+    for (const h of L.hemi) { ir += (h.g.r + (h.s.r - h.g.r) * t) * h.i; ig += (h.g.g + (h.s.g - h.g.g) * t) * h.i; ib += (h.g.b + (h.s.b - h.g.b) * t) * h.i; }
+    const e = L.env * T.env * (.45 + .55 * t); ir += e; ig += e * .96; ib += e * .92;
+    const shin = Math.min(1500, Math.max(2, 2 / Math.max(ro ** 4, 1e-3) - 2)), norm = (shin + 8) / 25.13;
+    for (const d of L.dir) {
+      const ndl = nx * d.x + ny * d.y + nz * d.z; if (ndl <= 0) continue;
+      const k = ndl * d.i; ir += d.c.r * k; ig += d.c.g * k; ib += d.c.b * k;
+      let hx = d.x + vx, hy = d.y + vy, hz = d.z + vz; const hl = Math.hypot(hx, hy, hz) || 1;
+      const sp = norm * Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hl), shin) * k;
+      sr += d.c.r * sp; sg += d.c.g * sp; sb += d.c.b * sp;
+    }
+    for (const p of L.pt) {
+      let lx = p.x - x, ly = p.y - y, lz = p.z - z; const dd = Math.hypot(lx, ly, lz) || 1; lx /= dd; ly /= dd; lz /= dd;
+      const ndl = Math.max(0, nx * lx + ny * ly + nz * lz); if (!ndl) continue;
+      const k = ndl * p.i / Math.max(dd * dd, .01) * (p.d > 0 ? Math.max(0, 1 - (dd / p.d) ** 4) ** 2 : 1);
+      ir += p.c.r * k; ig += p.c.g * k; ib += p.c.b * k;
+    }
+    const kd = (1 - met) * T.kd, es = L.env * T.envs * (1 - ro * .75) * (met > .5 ? 1 : .25);
+    const fr = .04 + .96 * Math.pow(1 - Math.max(0, ndv), 5);
+    const spr = .04 + (c.r - .04) * met, spg = .04 + (c.g - .04) * met, spb = .04 + (c.b - .04) * met;
+    let r = c.r * kd * ir + spr * (sr * T.ks + es) , g = c.g * kd * ig + spg * (sg * T.ks + es), b = c.b * kd * ib + spb * (sb * T.ks + es);
+    if (m.sheen) { const rim = Math.pow(1 - Math.max(0, ndv), 2.5) * m.sheen * T.sheen; r += m.sheenColor.r * rim * ir; g += m.sheenColor.g * rim * ig; b += m.sheenColor.b * rim * ib; }
+    if (m.clearcoat) { const cc = m.clearcoat * fr * L.env * .6; r += cc; g += cc; b += cc; }
+    if (!m.emissiveMap && m.emissive && m.emissiveIntensity) { r += m.emissive.r * m.emissiveIntensity; g += m.emissive.g * m.emissiveIntensity; b += m.emissive.b * m.emissiveIntensity; }
+    if (m.toneMapped === false) { o[0] = enc(r); o[1] = enc(g); o[2] = enc(b); } else aces(r, g, b, o);
+    return o;
+  }
+  mesh(obj) {
+    const m = obj.material, geo = obj.geometry, P = geo.attributes.position; if (!P) return;
+    const N = geo.attributes.normal, UV = geo.attributes.uv, I = geo.index, n = P.count;
+    this.ensure(n + 8);
+    const e = obj.matrixWorld.elements, q = this.pv.elements, nm = this.nm.getNormalMatrix(obj.matrixWorld).elements;
+    const {X, Y, Z, Wc, R, G, B, U, V} = this, basic = m.isMeshBasicMaterial, near = this.near;
+    let br = 0, bgc = 0, bb = 0;
+    if (basic) { br = enc(m.color.r); bgc = enc(m.color.g); bb = enc(m.color.b); }
+    for (let i = 0; i < n; i++) {
+      const px = P.getX(i), py = P.getY(i), pz = P.getZ(i);
+      const wx = e[0] * px + e[4] * py + e[8] * pz + e[12], wy = e[1] * px + e[5] * py + e[9] * pz + e[13], wz = e[2] * px + e[6] * py + e[10] * pz + e[14];
+      X[i] = q[0] * wx + q[4] * wy + q[8] * wz + q[12]; Y[i] = q[1] * wx + q[5] * wy + q[9] * wz + q[13];
+      Z[i] = q[2] * wx + q[6] * wy + q[10] * wz + q[14]; Wc[i] = q[3] * wx + q[7] * wy + q[11] * wz + q[15];
+      if (Wc[i] >= near) this.project(i);
+      if (basic) { R[i] = br; G[i] = bgc; B[i] = bb; }
+      else {
+        let nx = 0, ny = 1, nz = 0;
+        if (N) { const ax = N.getX(i), ay = N.getY(i), az = N.getZ(i); nx = nm[0] * ax + nm[3] * ay + nm[6] * az; ny = nm[1] * ax + nm[4] * ay + nm[7] * az; nz = nm[2] * ax + nm[5] * ay + nm[8] * az;
+          const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; }
+        const o = this.shade(m, wx, wy, wz, nx, ny, nz); R[i] = o[0]; G[i] = o[1]; B[i] = o[2];
+      }
+      if (UV) { U[i] = UV.getX(i); V[i] = UV.getY(i); }
+    }
+    // how this material is drawn
+    this.mode = 0; this.tx = null; this.add = m.blending === THREE.AdditiveBlending; this.op = m.opacity; this.ei = 0;
+    if (basic) { if (m.map && UV) { this.mode = 2; this.tx = this.texRec(m.map); } else if (m.transparent) this.mode = 3; }
+    else if (m.emissiveMap && m.emissiveIntensity > 0 && UV) { this.mode = 1; this.tx = this.texRec(m.emissiveMap); this.ei = m.emissiveIntensity; }
+    else if (m.transparent) this.mode = 3;
+    this.zw = m.depthWrite !== false && !m.transparent;
+    this.cull = m.side === THREE.DoubleSide ? 0 : m.side === THREE.BackSide ? -1 : 1;
+    if (obj.matrixWorld.determinant() < 0) this.cull = -this.cull;
+    const cnt = I ? I.count : n;
+    for (let t = 0; t < cnt; t += 3) {
+      const a = I ? I.getX(t) : t, b = I ? I.getX(t + 1) : t + 1, c = I ? I.getX(t + 2) : t + 2;
+      const ia = Wc[a] >= near, ib = Wc[b] >= near, ic = Wc[c] >= near;
+      if (ia && ib && ic) this.tri(a, b, c); else if (ia || ib || ic) this.clip(a, b, c, n);
+    }
+  }
+  project(i) {
+    const w = this.Wc[i], iw = 1 / w;
+    this.SX[i] = (this.X[i] * iw * .5 + .5) * this.w; this.SY[i] = (.5 - this.Y[i] * iw * .5) * this.h;
+    this.SZ[i] = this.Z[i] * iw; this.IW[i] = iw;
+  }
+  clip(a, b, c, slot) {
+    const near = this.near, Wc = this.Wc, src = [a, b, c], out = [];
+    const keys = ['X', 'Y', 'Z', 'Wc', 'R', 'G', 'B', 'U', 'V'];
+    for (let k = 0; k < 3; k++) {
+      const p = src[k], q = src[(k + 1) % 3], pin = Wc[p] >= near, qin = Wc[q] >= near;
+      if (pin) out.push(p);
+      if (pin !== qin) {
+        const t = (near - Wc[p]) / (Wc[q] - Wc[p]);
+        for (const key of keys) { const A = this[key]; A[slot] = A[p] + (A[q] - A[p]) * t; }
+        this.project(slot); out.push(slot++);
+      }
+    }
+    for (let k = 1; k < out.length - 1; k++) this.tri(out[0], out[k], out[k + 1]);
+  }
+  tri(a, b, c) {
+    const SX = this.SX, SY = this.SY, x0 = SX[a], y0 = SY[a], x1 = SX[b], y1 = SY[b], x2 = SX[c], y2 = SY[c];
+    const area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+    if (!area || (this.cull === 1 && area > 0) || (this.cull === -1 && area < 0)) return;
+    const W = this.w, H = this.h;
+    let minX = Math.floor(Math.min(x0, x1, x2)), maxX = Math.ceil(Math.max(x0, x1, x2)), minY = Math.floor(Math.min(y0, y1, y2)), maxY = Math.ceil(Math.max(y0, y1, y2));
+    if (maxX < 0 || maxY < 0 || minX >= W || minY >= H) return;
+    if (minX < 0) minX = 0; if (minY < 0) minY = 0; if (maxX > W - 1) maxX = W - 1; if (maxY > H - 1) maxY = H - 1;
+    const ia = 1 / area;
+    const A0 = (y1 - y2) * ia, B0 = (x2 - x1) * ia, C0 = (x1 * y2 - x2 * y1) * ia;
+    const A1 = (y2 - y0) * ia, B1 = (x0 - x2) * ia, C1 = (x2 * y0 - x0 * y2) * ia;
+    const SZ = this.SZ, z0 = SZ[a], z1 = SZ[b], z2 = SZ[c];
+    const R = this.R, G = this.G, B = this.B, r0 = R[a], r1 = R[b], r2 = R[c], g0 = G[a], g1 = G[b], g2 = G[c], b0 = B[a], b1 = B[b], b2 = B[c];
+    const zb = this.zb, px = this.px, mode = this.mode, zw = this.zw, add = this.add, op = this.op, ei = this.ei, E = -1e-5;
+    let td = null, lw = 0, lh = 0, iw0 = 0, iw1 = 0, iw2 = 0, u0 = 0, u1 = 0, u2 = 0, v0 = 0, v1 = 0, v2 = 0;
+    if (this.tx) {
+      const IW = this.IW, U = this.U, V = this.V; iw0 = IW[a]; iw1 = IW[b]; iw2 = IW[c];
+      u0 = U[a] * iw0; u1 = U[b] * iw1; u2 = U[c] * iw2; v0 = V[a] * iw0; v1 = V[b] * iw1; v2 = V[c] * iw2;
+      const L0 = this.tx.levels[0], ta = Math.abs((U[b] - U[a]) * (V[c] - V[a]) - (U[c] - U[a]) * (V[b] - V[a])) * L0.w * L0.h;
+      const lv = Math.max(0, Math.min(this.tx.levels.length - 1, Math.floor(Math.log2(Math.sqrt(ta / Math.abs(area)) || 1))));
+      const Lv = this.tx.levels[lv]; td = Lv.d; lw = Lv.w; lh = Lv.h;
+    }
+    for (let y = minY; y <= maxY; y++) {
+      const py = y + .5;
+      let w0 = A0 * (minX + .5) + B0 * py + C0, w1 = A1 * (minX + .5) + B1 * py + C1;
+      let o = y * W + minX;
+      for (let x = minX; x <= maxX; x++, o++, w0 += A0, w1 += A1) {
+        const w2 = 1 - w0 - w1;
+        if (w0 < E || w1 < E || w2 < E) continue;
+        const z = w0 * z0 + w1 * z1 + w2 * z2;
+        if (z >= zb[o] || z < -1) continue;
+        let r = w0 * r0 + w1 * r1 + w2 * r2, g = w0 * g0 + w1 * g1 + w2 * g2, bl = w0 * b0 + w1 * b1 + w2 * b2;
+        if (mode === 0) { px[o] = (0xff000000 | (bl << 16) | (g << 8) | r) >>> 0; if (zw) zb[o] = z; continue; }
+        let alpha = op;
+        if (td) {
+          const qq = w0 * iw0 + w1 * iw1 + w2 * iw2, uu = (w0 * u0 + w1 * u1 + w2 * u2) / qq, vv = (w0 * v0 + w1 * v1 + w2 * v2) / qq;
+          let tx = (uu * lw) | 0, ty = ((1 - vv) * lh) | 0;
+          if (tx < 0) tx = 0; else if (tx >= lw) tx = lw - 1; if (ty < 0) ty = 0; else if (ty >= lh) ty = lh - 1;
+          const tv = td[ty * lw + tx];
+          if (mode === 1) { r += (tv & 255) * ei; g += (tv >>> 8 & 255) * ei; bl += (tv >>> 16 & 255) * ei; if (r > 255) r = 255; if (g > 255) g = 255; if (bl > 255) bl = 255;
+            px[o] = (0xff000000 | (bl << 16) | (g << 8) | r) >>> 0; if (zw) zb[o] = z; continue; }
+          r = r * (tv & 255) / 255; g = g * (tv >>> 8 & 255) / 255; bl = bl * (tv >>> 16 & 255) / 255; alpha *= (tv >>> 24) / 255;
+        }
+        const d = px[o], dr = d & 255, dg = d >>> 8 & 255, db = d >>> 16 & 255;
+        if (add) { r = dr + r * alpha; g = dg + g * alpha; bl = db + bl * alpha; if (r > 255) r = 255; if (g > 255) g = 255; if (bl > 255) bl = 255; }
+        else { r = dr + (r - dr) * alpha; g = dg + (g - dg) * alpha; bl = db + (bl - db) * alpha; }
+        px[o] = (0xff000000 | (bl << 16) | (g << 8) | r) >>> 0; if (zw) zb[o] = z;
+      }
+    }
+  }
+}
 
+// ---------------------------------------------------------------------------------------------
+// Renderer: WebGL where the viewer allows it; otherwise the software renderer above.
+// ---------------------------------------------------------------------------------------------
+let renderer, soft = false;
+const modeEl = $('mode');
+try {
+  renderer = new THREE.WebGLRenderer({canvas: cv, antialias: true});
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+} catch (e) { renderer = null; }
 const scene = new THREE.Scene();
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.background = new THREE.Color(0x120d0b);
-
 const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 10);
+if (renderer) {
+  try {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.debug.onShaderError = () => useSoft();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  } catch (e) { scene.environment = null; renderer = null; }
+}
 const ctl = new OrbitControls(cam, cv);
 ctl.target.set(0, 0.062, 0);
 ctl.enableDamping = true; ctl.enablePan = false;
@@ -149,24 +386,43 @@ scene.add(key);
 const glow = new THREE.PointLight(0xf2a65a, 0, 1.4, 2);
 glow.position.set(0, .2, -.12); scene.add(glow);
 
+const gradTex = (stops, w = 256, h = 256) => { const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'), r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  stops.forEach(([at, col]) => r.addColorStop(at, col)); g.fillStyle = r; g.fillRect(0, 0, w, h); return new THREE.CanvasTexture(c); };
 // Soft halo the light bar throws on the wall
-const haloCv = document.createElement('canvas'); haloCv.width = haloCv.height = 256;
-{ const g = haloCv.getContext('2d'), r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = r; g.fillRect(0, 0, 256, 256); }
-const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .7), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(haloCv), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false}));
+const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .7), new THREE.MeshBasicMaterial({map: gradTex([[0, 'rgba(255,255,255,1)'], [.45, 'rgba(255,255,255,.35)'], [1, 'rgba(255,255,255,0)']]), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false}));
 halo.position.set(0, .2, -.299); scene.add(halo);
+// Without WebGL there are no cast shadows, so a soft contact shadow sits under the box instead
+const contact = new THREE.Mesh(new THREE.PlaneGeometry(.46, .3), new THREE.MeshBasicMaterial({color: 0x000000, map: gradTex([[0, 'rgba(0,0,0,.85)'], [.55, 'rgba(0,0,0,.6)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, toneMapped: false}));
+contact.rotation.x = -Math.PI / 2; contact.position.set(.012, .0006, -.004); contact.visible = false; scene.add(contact);
 
-// Display textures, drawn on canvases
+function useSoft() {
+  if (soft) return; soft = true;
+  const fresh = cv.cloneNode(false); cv.replaceWith(fresh); cv = fresh;
+  try { renderer && renderer.dispose(); } catch (e) {}
+  renderer = new SoftRenderer(cv); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  scene.environment = null; contact.visible = true;
+  ctl.disconnect(); ctl.connect(cv);
+  modeEl.textContent = 'Drawn without WebGL';
+  sizeNow(); dirty = true;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The screen and clock faces, drawn on canvases
+// ---------------------------------------------------------------------------------------------
 function tex(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return {c, g: c.getContext('2d'), t}; }
 const SCR = tex(1024, 572), CLK = tex(512, 296);
 const F = '"Space Grotesk", system-ui, sans-serif';
-const hhmm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const two = n => String(n).padStart(2, '0');
+const hhmm = (d = new Date()) => two(d.getHours()) + ':' + two(d.getMinutes());
 
-const S = {docked: true, locked: false, lid: false, drawer: false, light: 'off', clock: true, screen: true, room: 'night', alarm: false, morning: false, keyUses: 0};
+const S = {docked: true, locked: false, lid: false, drawer: false, light: 'off', clock: true, screen: true, room: 'night',
+  alarm: false, morning: false, keyUses: 0, panel: 0, flash: '', flashAt: 0, playing: true, track: 0, pos: 102, out: 0};
 
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function txt(g, s, x, y, font, col, align = 'left', base = 'alphabetic') { g.font = font; g.fillStyle = col; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); g.textBaseline = 'alphabetic'; }
+function cut(g, s, max) { if (g.measureText(s).width <= max) return s; while (s.length > 1 && g.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; }
 const LED = '#FF2B1C';
 
 // Seven-segment digits, as on an old LED alarm clock: unlit segments faintly there.
@@ -185,11 +441,11 @@ function segDigit(g, ch, x, y, h) {
   g.shadowBlur = 0;
 }
 /** "HH:MM" centred in a box, sized to fit. */
-function segClock(g, txt, cx, cy, maxW, maxH) {
+function segClock(g, s, cx, cy, maxW, maxH) {
   const h = Math.min(maxH, maxW / (4 * 0.571 + 3 * 0.14 + 0.3));
   const w = h * 0.571, total = 4 * w + 2 * 0.14 * h + 0.44 * h;
   let x = cx - total / 2; const y = cy - h / 2;
-  const d = txt.replace(':', '');
+  const d = s.replace(':', '');
   for (let i = 0; i < 4; i++) {
     segDigit(g, d[i], x, y, h); x += w;
     if (i === 0 || i === 2) x += 0.14 * h;
@@ -201,15 +457,12 @@ function segClock(g, txt, cx, cy, maxW, maxH) {
   }
 }
 
-// Home Assistant devices as Android quick-settings style tiles (sample devices): icons, no words.
-// First six along the bottom, next three down the edge. Tap one on the 3D screen to switch it.
 const ICON = {
   bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z',
   ceiling: 'M12 3v5M5 15a7 7 0 0 1 14 0zM10 18a2 2 0 0 0 4 0',
   lamp: 'M8 3h8l3 8H5zM12 11v8M8 21h8',
   heater: 'M5 7h14v11H5zM9 7v11M12 7v11M15 7v11M7 21v-3M17 21v-3',
   fan: 'M12 12c0-4 .8-8 3.3-8 2.2 0 2 3.6-3.3 8zM12 12c4 0 8 .8 8 3.3 0 2.2-3.6 2-8-3.3zM12 12c0 4-.8 8-3.3 8-2.2 0-2-3.6 3.3-8zM12 12c-4 0-8-.8-8-3.3 0-2.2 3.6-2 8 3.3z',
-  plug: 'M9 3v4M15 3v4M7 7h10v4a5 5 0 0 1-10 0zM12 16v5',
   speaker: 'M7 3h10v18H7zM12 7h.01M12 17.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   blinds: 'M4 4h16M6 4v11h12V4M6 8h12M6 11.5h12M12 15v5',
   blanket: 'M3 8h18v10H3zM3 12c3 2 6-2 9 0s6-2 9 0M8 8V5M16 8V5',
@@ -219,114 +472,202 @@ const ICON = {
   lock: 'M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',
   buds: 'M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H4zM17 14h3v6h-3z',
   watch: 'M8 7h8v10H8zM9 7l1-4h4l1 4M9 17l1 4h4l1-4',
-  voice: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11',
   snooze: 'M4 8h6l-6 8h6M14 4h6l-6 7h6',
   stop: 'M7 7h10v10H7z',
   alarm: 'M12 8v4.5l2.5 1.5M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM5 3L2.5 5.5M19 3l2.5 2.5',
+  cal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  film: 'M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4',
+  power: 'M12 3v8M7 6.5a7 7 0 1 0 10 0',
+  sun: 'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  prev: 'M6 5v14M19 5L9 12l10 7z', next: 'M18 5v14M5 5l10 7-10 7z', play: 'M8 5l11 7-11 7z', pause: 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z',
+  cast: 'M3 18a3 3 0 0 1 3 3M3 14a7 7 0 0 1 7 7M3 10a11 11 0 0 1 11 11M3 7V5h18v14h-5',
 };
+function icon(g, k, x, y, size, color, lw = 1.8, fill = false) {
+  g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 24, size / 24);
+  const p = new Path2D(ICON[k]);
+  if (fill) { g.fillStyle = color; g.fill(p); } else { g.strokeStyle = color; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(p); }
+  g.restore();
+}
+
+// Home Assistant devices (switch on and off) and routines (scripts and scenes that run once). Sample names.
 const DEV = [
   {n: 'Bedside lamp', k: 'lamp', on: true}, {n: 'Ceiling light', k: 'ceiling', on: false}, {n: 'Heater', k: 'heater', on: false},
   {n: 'Fan', k: 'fan', on: false}, {n: 'Sonos', k: 'speaker', on: false}, {n: 'Blinds', k: 'blinds', on: false},
   {n: 'Hall light', k: 'bulb', on: false}, {n: 'Electric blanket', k: 'blanket', on: false},
 ];
-let hits = [];
-function icon(g, k, x, y, size, color, lw = 1.8) {
-  g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 24, size / 24);
-  g.strokeStyle = color; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round';
-  g.stroke(new Path2D(ICON[k])); g.restore();
+const dev = k => DEV.find(d => d.k === k);
+const ROUT = [
+  {n: 'Goodnight', k: 'moon', at: 0, run() { ['lamp', 'ceiling', 'bulb', 'speaker', 'fan'].forEach(k => dev(k).on = false); dev('blinds').on = false; dev('heater').on = true; return 'Goodnight: lights off, blinds shut, heater to 18°'; }},
+  {n: 'Movie', k: 'film', at: 0, run() { dev('ceiling').on = false; dev('lamp').on = true; dev('blinds').on = false; dev('speaker').on = true; return 'Movie: ceiling off, lamp low, Sonos on'; }},
+  {n: 'All off', k: 'power', at: 0, run() { DEV.forEach(d => d.on = false); return 'All off: every light and plug off'; }},
+];
+const EDGE = [DEV[6], ...ROUT];
+const EVENTS = [['09:30', 'Standup'], ['13:00', 'Lunch with Sam'], ['18:30', 'Gym']];
+const TRACKS = [['Slow Tide', 'Harbour Lights', 238], ['Low Sun', 'Marram', 261], ['Paper Boats', 'The Quiet Hours', 192]];
+const OUTS = ['this phone', 'Sonos Bedroom', 'Living room speaker'];
+const PANELS = ['Clock', 'Today', 'Music'];
+const FLASH_MS = 2600;
+
+function nextEvent() {
+  const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
+  const e = EVENTS.find(([t]) => +t.slice(0, 2) * 60 + +t.slice(3) > m);
+  return e ? {t: e[0], n: e[1], when: 'Today'} : {t: EVENTS[0][0], n: EVENTS[0][1], when: 'Tomorrow'};
 }
+let hits = [];
+const hit = (x, y, w, h, fn) => hits.push({x, y, w, h, fn});
+function flash(s) { S.flash = s; S.flashAt = performance.now(); drawScreen(); dirty = true; }
+function toggle(d) { d.on = !d.on; flash(`${d.n} ${d.on ? 'on' : 'off'}`); say(`${d.n} ${d.on ? 'on' : 'off'}, through Home Assistant.`); if (S.locked) sleepSoon(10000); }
+function runRoutine(r) { r.at = performance.now(); const s = r.run(); flash(s.split(':')[0] + ' ran'); say(s + ' (a Home Assistant scene, sample devices).'); if (S.locked) sleepSoon(10000); }
+
 /** A quick-settings tile: rounded square, filled when on. Night tiles are dimmed so the room stays dark. */
 function tile(g, d, x, y, mode) {
   const s = 78;
   rr(g, x - s / 2, y - s / 2, s, s, 26);
-  const fill = {night: d.on ? '#4A160D' : '#100C0B', day: d.on ? '#F2A65A' : '#EADCCB'}[mode];
-  const ink = {night: d.on ? '#FF9A80' : '#7A675E', day: d.on ? '#2B1D16' : '#4A3A31'}[mode];
-  g.fillStyle = fill; g.fill();
-  icon(g, d.k, x, y, 38, ink);
-  hits.push({x, y, w: s + 8, h: s + 8, fn: () => { d.on = !d.on; say(`${d.n} ${d.on ? 'on' : 'off'}, through Home Assistant.`); drawScreen(); dirty = true; if (S.locked) sleepSoon(10000); }});
+  g.fillStyle = {night: d.on ? '#4A160D' : '#100C0B', day: d.on ? '#F2A65A' : '#EADCCB'}[mode]; g.fill();
+  icon(g, d.k, x, y, 38, {night: d.on ? '#FF9A80' : '#7A675E', day: d.on ? '#2B1D16' : '#4A3A31'}[mode]);
+  hit(x, y, s + 8, s + 8, () => toggle(d));
 }
-function tiles(g, mode, withEdge) {
-  const bottom = DEV.slice(0, 6), edge = DEV.slice(6, 9);
-  const cx = withEdge ? 450 : 512, first = cx - (bottom.length - 1) * 49;
-  bottom.forEach((d, i) => tile(g, d, first + i * 98, 508, mode));
-  if (withEdge) edge.forEach((d, i) => tile(g, d, 960, 175 + i * 100, mode));
+/** A routine tile: outlined, with a small run mark; it lights for a moment when tapped. */
+function routineTile(g, r, x, y, mode) {
+  const s = 78, lit = performance.now() - r.at < 700;
+  rr(g, x - s / 2, y - s / 2, s, s, 26);
+  g.fillStyle = lit ? (mode === 'day' ? '#F2A65A' : '#4A160D') : (mode === 'day' ? '#F6EBDD' : '#000'); g.fill();
+  g.lineWidth = 2; g.strokeStyle = mode === 'day' ? '#C9B6A4' : '#3A2C26'; g.stroke();
+  const ink = lit ? (mode === 'day' ? '#2B1D16' : '#FF9A80') : (mode === 'day' ? '#4A3A31' : '#8F7568');
+  icon(g, r.k, x - 2, y - 2, 34, ink);
+  g.beginPath(); g.moveTo(x + 19, y + 15); g.lineTo(x + 27, y + 20); g.lineTo(x + 19, y + 25); g.closePath(); g.fillStyle = ink; g.fill();
+  hit(x, y, s + 8, s + 8, () => runRoutine(r));
 }
+function bottomTiles(g, mode, cx) { DEV.slice(0, 6).forEach((d, i) => tile(g, d, cx - 245 + i * 98, 508, mode)); }
+function edgeTiles(g, mode) { EDGE.forEach((d, i) => (d.run ? routineTile : tile)(g, d, 962, 136 + i * 90, mode)); }
 function sysIcon(g, k, x, y, lit, fn) {
   if (lit) { rr(g, x - 26, y - 26, 52, 52, 16); g.fillStyle = '#3A0B06'; g.fill(); }
   icon(g, k, x, y, 30, lit ? '#FF6B5C' : '#7A675E');
-  hits.push({x, y, w: 60, h: 60, fn});
+  hit(x, y, 60, 60, fn);
 }
 function iconButton(g, k, label, x, y, w, h, lit, fn) {
   rr(g, x, y, w, h, 18); g.fillStyle = lit ? '#2A0805' : '#0A0706'; g.fill();
   g.lineWidth = 2; g.strokeStyle = lit ? LED : '#2E2522'; g.stroke();
   const col = lit ? '#FF6B5C' : '#9C877C';
-  if (label) {
-    icon(g, k, x + w / 2 - 26, y + h / 2, 34, col);
-    g.fillStyle = col; g.font = `600 30px ${F}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(label, x + w / 2 + 2, y + h / 2 + 1); g.textBaseline = 'alphabetic';
-  } else icon(g, k, x + w / 2, y + h / 2, 34, col);
-  hits.push({x: x + w / 2, y: y + h / 2, w, h, fn});
+  if (label) { icon(g, k, x + w / 2 - 26, y + h / 2, 34, col); txt(g, label, x + w / 2 + 2, y + h / 2 + 1, `600 30px ${F}`, col, 'left', 'middle'); }
+  else icon(g, k, x + w / 2, y + h / 2, 34, col);
+  hit(x + w / 2, y + h / 2, w, h, fn);
 }
+/** The line that says what a tap just did: bright at first, then it fades. */
+function flashLine(g, x, y, col, align = 'center', size = 30) {
+  if (!S.flash) return;
+  const age = performance.now() - S.flashAt; if (age > FLASH_MS) return;
+  const a = age < 450 ? (Math.floor(age / 150) % 2 ? .55 : 1) : Math.min(1, Math.max(0, 1 - (age - 1700) / 900));
+  g.globalAlpha = a; txt(g, S.flash, x, y, `500 ${size}px ${F}`, col, align, 'middle'); g.globalAlpha = 1;
+}
+function dots(g, W, H, night) {
+  PANELS.forEach((_, i) => { g.beginPath(); g.arc(W / 2 - 18 + i * 18, H - 11, 4.5, 0, Math.PI * 2);
+    g.fillStyle = i === S.panel ? (night ? '#B5523F' : '#C4452F') : (night ? '#2E2522' : '#D8C6B4'); g.fill(); });
+}
+const dayLook = () => S.morning || S.room === 'day';
+
+// Page 1 of 3: the old-school clock, with the next event beside it and the action line under it.
+function faceClock(g, W, H) {
+  g.fillStyle = S.light === 'read' ? '#120201' : '#000'; g.fillRect(0, 0, W, H);
+  icon(g, S.locked ? 'lock' : 'alarm', 52, 48, 26, '#6E5D55'); txt(g, '07:00', 74, 49, `500 24px ${F}`, '#6E5D55', 'left', 'middle');
+  sysIcon(g, 'lamp', 760, 48, S.light === 'read', () => { S.light = S.light === 'read' ? 'off' : 'read'; flash(S.light === 'read' ? 'Red light on' : 'Red light off'); say(S.light === 'read' ? 'Red reading light on.' : 'Red light off.'); apply(); });
+  sysIcon(g, 'moon', 830, 48, false, () => { S.screen = false; say('7-inch screen off: only the red LED clock glows.'); apply(); });
+  sysIcon(g, 'key', 900, 48, false, () => $('key').onclick());
+  sysIcon(g, 'gear', 970, 48, false, () => say('Settings: choose which Home Assistant devices and routines sit along the bottom and the edge. Try it in the browser demo on the App Shelf.'));
+  segClock(g, hhmm(), 330, 232, 560, 200);
+  const ev = nextEvent();
+  icon(g, 'cal', 668, 184, 26, '#8F7568');
+  txt(g, ev.when + ' ' + ev.t, 692, 185, `500 24px ${F}`, '#B5523F', 'left', 'middle');
+  g.font = `500 32px ${F}`; txt(g, cut(g, ev.n, 236), 654, 232, `500 32px ${F}`, '#A89084', 'left', 'middle');
+  txt(g, 'Next event', 654, 272, `400 20px ${F}`, '#5E4F48', 'left', 'middle');
+  flashLine(g, 330, 384, '#FF8A70');
+  bottomTiles(g, 'night', 450); edgeTiles(g, 'night'); dots(g, W, H, true);
+}
+// Page 2 of 3: today, the same as the morning welcome without the greeting. Dim at night, cream by day.
+function faceToday(g, W, H) {
+  const day = dayLook();
+  const P = day ? {bg: '#F6EBDD', card: '#FFFBF6', line: '#E6D3BE', label: '#6B5447', ink: '#2B1D16', time: '#C4452F', dim: '#6B5447', note: '#A8958A', a: 1}
+                : {bg: '#000', card: '#0B0807', line: '#241B17', label: '#6E5D55', ink: '#A89084', time: '#B5523F', dim: '#6E5D55', note: '#4A3E38', a: .5};
+  g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
+  const date = new Date().toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
+  if (S.morning) {
+    txt(g, 'Good morning', 44, 78, `500 52px ${F}`, P.ink); const gw = g.measureText('Good morning').width;
+    txt(g, date, 44 + gw + 22, 76, `400 26px ${F}`, P.dim);
+  } else txt(g, date, 44, 78, `500 46px ${F}`, P.ink);
+  const panel = (x, label) => { rr(g, x, 104, 456, 340, 20); g.fillStyle = P.card; g.fill(); g.strokeStyle = P.line; g.lineWidth = 2; g.stroke();
+    txt(g, label, x + 24, 142, `600 18px ${F}`, P.label); };
+  panel(40, 'TODAY'); panel(528, 'LAST NIGHT');
+  EVENTS.forEach(([t, n], i) => { txt(g, t, 64, 196 + i * 56, `500 28px ${F}`, P.time); txt(g, n, 160, 196 + i * 56, `500 28px ${F}`, P.ink); });
+  txt(g, '7h 12m', 552, 214, `300 60px ${F}`, P.ink); txt(g, 'asleep', 762, 212, `400 22px ${F}`, P.dim);
+  let x = 552; g.globalAlpha = P.a;
+  [[0.195, '#2E3A6E'], [0.537, '#A9BEE8'], [0.215, '#5B78C7'], [0.053, '#F2A65A']].forEach(([f, col]) => { g.fillStyle = col; g.fillRect(x, 244, 408 * f, 30); x += 408 * f; });
+  g.globalAlpha = 1;
+  txt(g, 'Resting HR 52 · HRV 61 ms', 552, 330, `400 24px ${F}`, P.ink);
+  txt(g, 'Sample calendar, sleep and devices', 552, 420, `400 16px ${F}`, P.note);
+  flashLine(g, W - 40, 72, day ? '#C4452F' : '#FF8A70', 'right', 26);
+  bottomTiles(g, day ? 'day' : 'night', 512); dots(g, W, H, !day);
+}
+// Page 3 of 3: what the phone is playing. Audio only: play, pause, skip and cast.
+function faceMusic(g, W, H) {
+  const day = dayLook(), [title, artist, len] = TRACKS[S.track];
+  const P = day ? {bg: '#F6EBDD', ink: '#2B1D16', dim: '#6B5447', bar: '#E3D2C0', acc: '#C4452F', btn: '#F2A65A', btnInk: '#2B1D16', note: '#A8958A', a: 1}
+                : {bg: '#000', ink: '#A89084', dim: '#6E5D55', bar: '#241B17', acc: '#B5523F', btn: '#4A160D', btnInk: '#FF9A80', note: '#4A3E38', a: .55};
+  g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
+  // cover art (drawn: a low sun over water)
+  g.save(); rr(g, 44, 60, 300, 300, 22); g.clip(); g.globalAlpha = P.a;
+  const sky = g.createLinearGradient(0, 60, 0, 360); sky.addColorStop(0, ['#1C2340', '#3B2A44', '#22332E'][S.track]); sky.addColorStop(1, '#C8643F');
+  g.fillStyle = sky; g.fillRect(44, 60, 300, 300);
+  g.beginPath(); g.arc(194, 250, 62, 0, Math.PI * 2); g.fillStyle = '#F2A65A'; g.fill();
+  g.fillStyle = '#1A1430'; g.fillRect(44, 262, 300, 98);
+  g.strokeStyle = '#F2A65A'; g.lineWidth = 3; [282, 304, 326].forEach((y, i) => { g.beginPath(); g.moveTo(150 - i * 14, y); g.lineTo(238 + i * 14, y); g.stroke(); });
+  g.restore();
+  txt(g, title, 384, 118, `500 46px ${F}`, P.ink); txt(g, artist, 384, 162, `400 28px ${F}`, P.dim);
+  txt(g, 'Sample track · from the phone', 384, 198, `400 16px ${F}`, P.note);
+  const f = Math.min(1, S.pos / len);
+  rr(g, 384, 240, 596, 8, 4); g.fillStyle = P.bar; g.fill(); rr(g, 384, 240, 596 * f, 8, 4); g.fillStyle = P.acc; g.fill();
+  g.beginPath(); g.arc(384 + 596 * f, 244, 10, 0, Math.PI * 2); g.fillStyle = P.acc; g.fill();
+  const mmss = s => Math.floor(s / 60) + ':' + two(Math.floor(s % 60));
+  txt(g, mmss(S.pos), 384, 282, `400 20px ${F}`, P.dim); txt(g, mmss(len), 980, 282, `400 20px ${F}`, P.dim, 'right');
+  icon(g, 'prev', 500, 352, 40, P.ink, 1.8, true); hit(500, 352, 90, 90, () => skip(-1));
+  g.beginPath(); g.arc(620, 352, 52, 0, Math.PI * 2); g.fillStyle = P.btn; g.fill();
+  icon(g, S.playing ? 'pause' : 'play', 620 + (S.playing ? 0 : 3), 352, 42, P.btnInk, 1.8, true);
+  hit(620, 352, 110, 110, () => { S.playing = !S.playing; flash(S.playing ? 'Playing' : 'Paused'); say(S.playing ? 'Playing on ' + OUTS[S.out] + '.' : 'Paused. The phone’s player pauses too.'); });
+  icon(g, 'next', 740, 352, 40, P.ink, 1.8, true); hit(740, 352, 90, 90, () => skip(1));
+  icon(g, 'cast', 930, 352, 40, S.out ? P.acc : P.ink, 2); hit(930, 352, 90, 90, () => { S.out = (S.out + 1) % OUTS.length; flash(S.out ? 'Casting to ' + OUTS[S.out] : 'Back on this phone');
+    say(S.out ? `Casting to ${OUTS[S.out]}: the phone hands the audio to the speaker. Tap again for the next one.` : 'Playing on this phone again.'); });
+  icon(g, S.out ? 'cast' : 'speaker', 400, 440, 24, P.dim, 2);
+  txt(g, (S.out ? 'Casting to ' : 'Playing on ') + OUTS[S.out] + ' · audio only', 424, 441, `400 22px ${F}`, P.dim, 'left', 'middle');
+  flashLine(g, 684, 500, day ? '#C4452F' : '#FF8A70', 'center', 26);
+  dots(g, W, H, !day);
+}
+function skip(n) { S.track = (S.track + n + TRACKS.length) % TRACKS.length; S.pos = 0; S.playing = true; flash(n > 0 ? 'Next track' : 'Previous track'); say(`Now playing “${TRACKS[S.track][0]}” (sample).`); }
 
 function drawScreen() {
   const {g, c} = SCR, W = c.width, H = c.height;
-  hits = [];
-  g.textBaseline = 'alphabetic';
-  if (S.morning) {
-    // Morning welcome: today's calendar and last night's sleep.
-    g.fillStyle = '#F6EBDD'; g.fillRect(0, 0, W, H);
-    g.textAlign = 'left'; g.fillStyle = '#2B1D16'; g.font = `500 52px ${F}`; g.fillText('Good morning', 44, 78);
-    const gw = g.measureText('Good morning').width;
-    g.fillStyle = '#6B5447'; g.font = `400 26px ${F}`;
-    g.fillText(new Date().toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'}), 44 + gw + 22, 76);
-    const panel = (x, label) => { rr(g, x, 104, 456, 340, 20); g.fillStyle = '#FFFBF6'; g.fill(); g.strokeStyle = '#E6D3BE'; g.lineWidth = 2; g.stroke();
-      g.fillStyle = '#6B5447'; g.font = `600 18px ${F}`; g.fillText(label, x + 24, 142); };
-    panel(40, 'TODAY'); panel(528, 'LAST NIGHT');
-    [['09:30', 'Standup'], ['13:00', 'Lunch with Sam'], ['18:30', 'Gym']].forEach(([t, n], i) => {
-      g.fillStyle = '#C4452F'; g.font = `500 28px ${F}`; g.fillText(t, 64, 196 + i * 56);
-      g.fillStyle = '#2B1D16'; g.font = `500 28px ${F}`; g.fillText(n, 160, 196 + i * 56);
-    });
-    g.fillStyle = '#2B1D16'; g.font = `300 60px ${F}`; g.fillText('7h 12m', 552, 214);
-    g.fillStyle = '#6B5447'; g.font = `400 22px ${F}`; g.fillText('asleep', 762, 212);
-    let x = 552; [[0.195, '#2E3A6E'], [0.537, '#A9BEE8'], [0.215, '#5B78C7'], [0.053, '#F2A65A']].forEach(([f, col]) => { g.fillStyle = col; g.fillRect(x, 244, 408 * f, 30); x += 408 * f; });
-    g.fillStyle = '#2B1D16'; g.font = `400 24px ${F}`; g.fillText('Resting HR 52 · HRV 61 ms', 552, 330);
-    tiles(g, 'day', false);
-    g.fillStyle = '#A8958A'; g.font = `400 16px ${F}`; g.textAlign = 'right'; g.fillText('Sample calendar, sleep and devices', W - 24, 96);
-  } else if (S.alarm) {
-    // Gentle wake: buds and watch only; icons, not sentences.
+  hits = []; g.textBaseline = 'alphabetic';
+  if (S.alarm) {
+    // Gentle wake: buds and watch only; icons, not sentences. The snooze bar and Stop on top do the same as these.
     g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
     segClock(g, '07:00', W / 2, 190, 820, 290);
     icon(g, 'buds', W / 2 - 120, 400, 34, '#9C877C'); icon(g, 'watch', W / 2 - 50, 400, 34, '#9C877C');
-    icon(g, 'speaker', W / 2 + 30, 400, 34, '#9C877C');
-    g.fillStyle = '#9C877C'; g.font = `500 28px ${F}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('07:05', W / 2 + 56, 401); g.textBaseline = 'alphabetic';
-    iconButton(g, 'snooze', '9', 120, 450, 360, 86, false, () => { S.alarm = false; S.light = 'off'; say('Snoozed for 9 minutes.'); apply(); });
+    icon(g, 'speaker', W / 2 + 30, 400, 34, '#9C877C'); txt(g, '07:05', W / 2 + 56, 401, `500 28px ${F}`, '#9C877C', 'left', 'middle');
+    iconButton(g, 'snooze', '9', 120, 450, 360, 86, false, snooze);
     iconButton(g, 'stop', '', 544, 450, 360, 86, true, stopAlarm);
-  } else {
-    // Night: the red LED clock on true black, quick-settings tiles along the bottom and the edge, icons in the corner.
-    g.fillStyle = S.light === 'read' ? '#120201' : '#000'; g.fillRect(0, 0, W, H);
-    icon(g, S.locked ? 'lock' : 'alarm', 52, 48, 26, '#6E5D55');
-    g.fillStyle = '#6E5D55'; g.font = `500 24px ${F}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('07:00', 74, 49); g.textBaseline = 'alphabetic';
-    sysIcon(g, 'lamp', 760, 48, S.light === 'read', () => { S.light = S.light === 'read' ? 'off' : 'read'; say(S.light === 'read' ? 'Red reading light on.' : 'Red light off.'); apply(); });
-    sysIcon(g, 'moon', 830, 48, false, () => { S.screen = false; say('7-inch screen off: only the red LED clock glows.'); apply(); });
-    sysIcon(g, 'key', 900, 48, false, () => $('key').onclick());
-    sysIcon(g, 'gear', 970, 48, false, () => say('Settings: choose which Home Assistant tiles sit along the bottom and the edge. Try it in the browser demo on the App Shelf.'));
-    const t = new Date(), txt = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
-    segClock(g, txt, 450, 260, 780, 250);
-    tiles(g, 'night', true);
-  }
+  } else [faceClock, faceToday, faceMusic][S.panel](g, W, H);
   SCR.t.needsUpdate = true;
 }
 function drawClock() {
   const {g, c} = CLK, W = c.width, H = c.height;
   g.fillStyle = '#050403'; g.fillRect(0, 0, W, H);
-  const t = new Date(), txt = S.alarm ? '07:00' : String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
-  segClock(g, txt, W / 2, 128, 440, 170);
+  segClock(g, S.alarm ? '07:00' : hhmm(), W / 2, 128, 440, 170);
   g.fillStyle = LED; g.beginPath(); g.arc(W / 2 - 52, 252, 6, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#8F7568'; g.font = `400 28px ${F}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('07:00', W / 2 - 36, 253);
-  g.textBaseline = 'alphabetic';
+  txt(g, S.snoozed ? '07:09' : '07:00', W / 2 - 36, 253, `400 28px ${F}`, '#8F7568', 'left', 'middle');
   CLK.t.needsUpdate = true;
 }
 
-// Materials, by part name in the model
+// ---------------------------------------------------------------------------------------------
+// Model
+// ---------------------------------------------------------------------------------------------
 const fabric = c => new THREE.MeshPhysicalMaterial({color: c, roughness: .93, sheen: 1, sheenColor: new THREE.Color(0x9a8d85), sheenRoughness: .55});
 const MAT = {
   body: fabric(0x3a3532), lid: fabric(0x3f3a37),
@@ -335,6 +676,8 @@ const MAT = {
   well: new THREE.MeshStandardMaterial({color: 0x1d1917, roughness: .9}),
   fingerprint: new THREE.MeshStandardMaterial({color: 0x2a2522, metalness: .6, roughness: .35}),
   talk: new THREE.MeshStandardMaterial({color: 0x2a2522, metalness: .6, roughness: .35}),
+  snooze: new THREE.MeshStandardMaterial({color: 0xc29266, roughness: .5}),
+  stop: new THREE.MeshStandardMaterial({color: 0xc4452f, roughness: .45}),
   lightbar: new THREE.MeshStandardMaterial({color: 0x2c2420, roughness: .4, emissive: 0x000000}),
   screen: new THREE.MeshPhysicalMaterial({color: 0x060505, roughness: .12, clearcoat: 1}),
   clock: new THREE.MeshPhysicalMaterial({color: 0x060505, roughness: .12, clearcoat: 1}),
@@ -345,7 +688,6 @@ const MAT = {
 const parts = {};
 const hinge = new THREE.Group(), drawerG = new THREE.Group();
 let screenPlane, clockPlane, fpRing;
-
 const displayMat = t => new THREE.MeshStandardMaterial({color: 0x050404, roughness: .14, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1, toneMapped: false});
 function faceOf(m) { const b = new THREE.Box3().setFromObject(m), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()); return {b, s, c}; }
 
@@ -391,7 +733,7 @@ function build(gltf) {
 // so nothing loads from a data: URL.
 async function loadModel() {
   const res = await fetch('bedside.gltf.json');
-  if (!res.ok) throw new Error(res.status);
+  if (!res.ok) throw new Error('model file answered ' + res.status);
   const reader = res.body.getReader(), chunks = []; let got = 0;
   for (;;) { const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length;
     loadEl.textContent = `Loading the model… ${Math.round(got / 1024)} KB`; }
@@ -400,18 +742,21 @@ async function loadModel() {
   const b64 = j.buffers[0].uri.split(',')[1], bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
   delete j.buffers[0].uri; j.buffers[0].byteLength = bin.length;
   const pad = (n) => (4 - n % 4) % 4;
-  let js = new TextEncoder().encode(JSON.stringify(j));
+  const js = new TextEncoder().encode(JSON.stringify(j));
   const jl = js.length + pad(js.length), bl = bin.length + pad(bin.length), glb = new Uint8Array(28 + jl + bl);
   const dv = new DataView(glb.buffer);
   dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, glb.length, true);
   dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); glb.fill(0x20, 20, 20 + jl); glb.set(js, 20);
   dv.setUint32(20 + jl, bl, true); dv.setUint32(24 + jl, 0x004E4942, true); glb.set(bin, 28 + jl);
-  new GLTFLoader().parse(glb.buffer, '', build, () => { loadEl.textContent = 'The model could not load. Try refreshing the page.'; });
+  new GLTFLoader().parse(glb.buffer, '', g => { try { build(g); } catch (e) { loadEl.textContent = 'The model could not be set up: ' + e.message; } },
+    e => { loadEl.textContent = 'The model could not load: ' + (e && e.message || e) + '.'; });
 }
-loadModel().catch(() => { loadEl.textContent = 'The model could not load. Try refreshing the page.'; });
+loadModel().catch(e => { loadEl.textContent = 'The model could not load: ' + e.message + '. Try refreshing the page.'; });
 
-// Animated values, eased toward their targets
-const A = {lid: 0, drawer: 0, glow: 0, fp: 0}, T = {...A};
+// ---------------------------------------------------------------------------------------------
+// State, buttons and the box's own controls
+// ---------------------------------------------------------------------------------------------
+const A = {lid: 0, drawer: 0, glow: 0, fp: 0, snz: 0, stp: 0}, T = {...A};
 const LIGHT = {off: [0x000000, 0, 0x000000], read: [0xff3b24, .55, 0xd8301f], sun: [0xffb36b, 1, 0xffa04a]};
 const ROOM = {night: {hemi: .1, key: .28, env: .16, bg: 0x120d0b, wall: 0x3e322c}, day: {hemi: .6, key: 1.7, env: .9, bg: 0x5e5048, wall: 0x7d6d63}};
 function apply() {
@@ -427,19 +772,48 @@ function apply() {
   drawScreen(); drawClock();
   sync(); if (calm) Object.assign(A, T); dirty = true;
 }
-
-// Buttons
 const pressed = (el, on) => el.setAttribute('aria-pressed', on);
 function sync() {
   pressed($('dock'), S.docked); $('dock').textContent = S.docked ? 'Phone docked' : 'Dock the phone';
   pressed($('lock'), S.locked); $('lock').textContent = S.locked ? 'Locked until 07:00' : 'Lock with fingerprint';
   pressed($('lid'), S.lid); $('lid').textContent = S.locked ? 'Lid locked' : S.lid ? 'Close lid' : 'Open lid';
   $('lid').classList.toggle('locked', S.locked);
-  pressed($('ring'), S.alarm); $('ring').textContent = S.alarm ? 'Stop the alarm' : 'Ring the 07:00 alarm';
+  pressed($('ring'), S.alarm); $('ring').textContent = S.alarm ? 'Alarm ringing' : 'Ring the 07:00 alarm';
   pressed($('clockBtn'), S.clock); pressed($('screenBtn'), S.docked && S.screen);
   pressed($('drawerBtn'), S.drawer); $('drawerBtn').textContent = S.drawer ? 'Close drawer' : 'Open drawer';
   document.querySelectorAll('[data-light]').forEach(b => pressed(b, b.dataset.light === S.light));
   document.querySelectorAll('[data-room]').forEach(b => pressed(b, b.dataset.room === S.room));
+  document.querySelectorAll('[data-panel]').forEach(b => pressed(b, +b.dataset.panel === S.panel));
+}
+function press(k) { T[k] = 1; if (calm) A[k] = 1; dirty = true; setTimeout(() => { T[k] = 0; if (calm) A[k] = 0; dirty = true; }, 180); }
+function snooze() {
+  press('snz');
+  if (S.alarm) {
+    S.alarm = false; S.light = 'off'; S.snoozed = true;
+    say(S.docked ? 'Snoozed until 07:09. With the phone docked, the snooze bar snoozes the phone’s own alarm too.' : 'Snoozed until 07:09.');
+    apply(); flash('Snoozed until 07:09'); return;
+  }
+  if (S.docked && !S.screen) { S.screen = true; apply(); if (S.locked) sleepSoon(10000); }
+  say('Snooze bar: when an alarm rings, press it for 9 more minutes. With the phone docked it snoozes the phone’s own alarm app too.');
+}
+function stopButton() {
+  press('stp');
+  if (S.alarm) return stopAlarm();
+  say('Stop: ends the alarm when it rings, the box’s and the phone’s own while it is docked, so you never hunt for the phone.');
+}
+function stopAlarm() {
+  S.alarm = false; S.snoozed = false; S.light = 'off'; S.morning = S.docked; if (S.docked) S.panel = 1;
+  say(S.docked ? 'Good morning: today’s calendar and last night’s sleep (sample figures). Swipe the screen for the clock or music.' : 'Alarm stopped.');
+  apply();
+}
+function turnPanel(step) {
+  if (!S.docked) return say('The 7-inch screen is driven by the phone. Dock it first.');
+  if (S.alarm) return say('While the alarm rings the screen shows Snooze and Stop.');
+  S.panel = (S.panel + step + 3) % 3; S.screen = true; S.flash = '';
+  if (S.locked) sleepSoon(10000);
+  say({0: 'Clock: the time, your next event beside it, and a line that says what each tap did.', 1: S.morning ? 'Today: the morning welcome.' : 'Today: calendar and last night’s sleep, dimmed for the night.',
+       2: 'Music: whatever the phone is playing. Play, pause, skip and cast; audio only.'}[S.panel]);
+  apply();
 }
 $('dock').onclick = () => {
   if (S.locked) return say('The phone is locked in until 07:00. The key in the drawer opens it in an emergency.');
@@ -451,7 +825,7 @@ $('dock').onclick = () => {
 $('lock').onclick = () => {
   if (!S.docked) return say('Dock a phone first, then lock it in.');
   if (S.locked) return say('Already locked. The fingerprint can’t open it early; the bay opens itself at 07:00.');
-  S.locked = true; S.lid = false; S.alarm = false; S.morning = false; S.screen = true;
+  S.locked = true; S.lid = false; S.alarm = false; S.morning = false; S.screen = true; S.panel = 0;
   say('Locked until 07:00. The bay opens itself when the alarm goes off. In a few seconds the 7-inch screen goes dark for the night.'); apply();
   sleepSoon(8000);
 };
@@ -466,28 +840,26 @@ $('key').onclick = () => {
   setTimeout(() => { S.locked = false; S.lid = true; S.keyUses++;
     say(`Key turned: the bay is open. Emergency opens this week: ${S.keyUses}.`); apply(); }, calm ? 0 : 900);
 };
-function stopAlarm() {
-  S.alarm = false; S.light = 'off'; S.morning = S.docked;
-  say(S.docked ? 'Good morning: today’s calendar and last night’s sleep (sample figures). Tap Read it to me in the app to hear it.' : 'Alarm stopped.');
-  apply();
-}
 $('ring').onclick = () => {
-  if (S.alarm) return stopAlarm();
-  S.alarm = true; S.morning = false; S.light = 'sun'; S.locked = false; S.lid = S.docked;
-  say(S.docked ? '07:00: sunrise light up, the alarm plays in your buds and pulses on your watch, so the room stays quiet; the bay unlocks. With a watch, smart wake can do this up to 30 minutes early, when you stir. The speaker joins after 5 minutes if you sleep on.'
-               : '07:00: the small clock rings its own alarm and the light rises.');
+  if (S.alarm) return say('Ringing. Press the snooze bar or the Stop button on top, or tap them on the screen.');
+  S.alarm = true; S.morning = false; S.light = 'sun'; S.locked = false; S.lid = false; S.screen = true; S.snoozed = false;
+  say(S.docked ? '07:00: sunrise light up, the alarm plays in your buds and pulses on your watch, so the room stays quiet; the bay unlocks. Snooze and Stop are on top of the box, and on the screen. The speaker joins after 5 minutes if you sleep on.'
+               : '07:00: the small clock rings its own alarm and the light rises. Snooze and Stop are on top.');
   apply();
 };
+$('snzBtn').onclick = snooze;
+$('stopBtn').onclick = stopButton;
 $('clockBtn').onclick = () => { S.clock = !S.clock; say(S.clock ? 'Small clock on.' : 'Small clock off. It still rings at 07:00.'); apply(); };
 $('screenBtn').onclick = () => {
   if (!S.docked) return say('The 7-inch screen is driven by the phone. Dock it first.');
-  S.screen = !S.screen; say(S.screen ? '7-inch screen on. Tap the round buttons on it to switch lights and plugs.' : '7-inch screen off: its backlight is switched right off, so only the red LED clock glows. It goes dark like this by itself at night.'); apply();
+  S.screen = !S.screen; say(S.screen ? '7-inch screen on. Swipe it for today and music; tap tiles to switch lights.' : '7-inch screen off: its backlight is switched right off, so only the red LED clock glows. It goes dark like this by itself at night.'); apply();
 };
 $('drawerBtn').onclick = () => { S.drawer = !S.drawer; say(S.drawer ? 'Drawer open: sleep mask and the emergency key.' : 'Drawer closed.'); apply(); };
 document.querySelectorAll('[data-light]').forEach(b => b.onclick = () => {
   S.light = b.dataset.light;
   say({off: 'Light bar off.', read: 'Red reading light: dim and warm, kinder to sleep than white light.', sun: 'Sunrise: the light bar warms up over 30 minutes before the alarm.'}[S.light]); apply(); });
 document.querySelectorAll('[data-room]').forEach(b => b.onclick = () => { S.room = b.dataset.room; apply(); });
+document.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => turnPanel((+b.dataset.panel - S.panel + 3) % 3));
 
 // At night the 7-inch screen goes fully dark (backlight off); only the LED clock stays on. A tap wakes it briefly.
 let sleepT = 0;
@@ -498,24 +870,50 @@ function sleepSoon(ms) {
   }, ms);
 }
 
-// Tapping the 3D screen works like the real one: round toggles and the alarm buttons.
+// ---------------------------------------------------------------------------------------------
+// Touch: drag turns the box; on the 7-inch screen a sideways swipe changes page and a tap presses what is under it;
+// the snooze bar and Stop on top press like real buttons.
+// ---------------------------------------------------------------------------------------------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-let downAt = null;
-cv.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
-cv.addEventListener('pointerup', e => {
-  if (!downAt || !screenPlane || !S.docked) return;
-  const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null;
-  if (moved > 6) return;
+function pick(e) {
   const r = cv.getBoundingClientRect();
   ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, cam);
-  const hit = ray.intersectObject(screenPlane)[0]; if (!hit || !hit.uv) return;
-  if (!S.screen) { S.screen = true; say('Screen awake for 10 seconds: tap a round button to switch a light or plug.'); apply(); if (S.locked) sleepSoon(10000); return; }
-  if (S.locked) sleepSoon(10000);
-  const x = hit.uv.x * SCR.c.width, y = (1 - hit.uv.y) * SCR.c.height;
-  const h = hits.find(o => o.r ? Math.hypot(x - o.x, y - o.y) <= o.r : Math.abs(x - o.x) <= o.w / 2 && Math.abs(y - o.y) <= o.h / 2);
-  if (h) h.fn();
+  return ray.intersectObjects([screenPlane, parts.snooze, parts.stop, parts.body, parts.lid].filter(Boolean), false)[0];
+}
+let downAt = null, swipe = null;
+stage.addEventListener('pointerdown', e => {
+  if (e.target !== cv || !e.isPrimary) return;
+  downAt = [e.clientX, e.clientY]; swipe = null;
+  if (!parts.body || !S.docked || !S.screen || S.alarm) return;
+  const h = pick(e);
+  if (h && h.object === screenPlane) { swipe = true; ctl.enabled = false; }
+}, true);
+addEventListener('pointerup', e => {
+  const was = swipe; swipe = null; ctl.enabled = true;
+  if (!downAt || !e.isPrimary) return;
+  const dx = e.clientX - downAt[0], dy = e.clientY - downAt[1]; downAt = null;
+  if (was && Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy)) return turnPanel(dx < 0 ? 1 : -1);
+  if (Math.hypot(dx, dy) > 6 || e.target !== cv) return;
+  tap(e);
 });
+addEventListener('pointercancel', () => { swipe = null; downAt = null; ctl.enabled = true; });
+stage.addEventListener('keydown', e => {
+  if (e.target !== cv || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+  e.preventDefault(); turnPanel(e.key === 'ArrowRight' ? 1 : -1);
+});
+function tap(e) {
+  if (!parts.body) return;
+  const h = pick(e); if (!h) return;
+  if (h.object === parts.snooze) return snooze();
+  if (h.object === parts.stop) return stopButton();
+  if (h.object !== screenPlane || !S.docked || !h.uv) return;
+  if (!S.screen) { S.screen = true; say('Screen awake for 10 seconds: tap a tile, or swipe for today and music.'); apply(); if (S.locked) sleepSoon(10000); return; }
+  if (S.locked) sleepSoon(10000);
+  const x = h.uv.x * SCR.c.width, y = (1 - h.uv.y) * SCR.c.height;
+  const o = hits.find(o => Math.abs(x - o.x) <= o.w / 2 && Math.abs(y - o.y) <= o.h / 2);
+  if (o) { o.fn(); drawScreen(); dirty = true; }
+}
 
 // Fit the box to the frame on any screen shape, until the person turns it themselves
 let touched = false, dirty = true;
@@ -526,36 +924,53 @@ function fit() {
   if (touched) return;
   const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect);
   const d = Math.max(.66, .28 / Math.tan(half) + .12);
-  cam.position.copy(new THREE.Vector3(.5, .3, .78).normalize().multiplyScalar(d).add(ctl.target));
+  cam.position.copy(new THREE.Vector3(.5, .44, .76).normalize().multiplyScalar(d).add(ctl.target));
   ctl.update();
 }
-const ro = new ResizeObserver(() => {
-  const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+function sizeNow() {
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
   renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); fit(); dirty = true;
-});
-ro.observe(cv);
+}
+const ro = new ResizeObserver(sizeNow); ro.observe(stage);
+if (!renderer) useSoft();
 
-// Keep the clock faces on the real time
+// Keep the faces live: the clock each minute, the music bar each second, the action line as it fades
 let lastMin = hhmm();
-setInterval(() => { const m = hhmm(); if (m !== lastMin && parts.body) { lastMin = m; drawScreen(); drawClock(); dirty = true; } }, 5000);
+setInterval(() => {
+  if (!parts.body) return;
+  const m = hhmm(); if (m !== lastMin) { lastMin = m; drawScreen(); drawClock(); dirty = true; }
+  if (S.playing) { S.pos = Math.min(S.pos + 1, TRACKS[S.track][2]); if (S.panel === 2 && S.screen && S.docked && !S.alarm) { drawScreen(); dirty = true; } }
+}, 1000);
 
 const clock = new THREE.Clock();
+let lastFine = true, lastFlashDraw = 0;
 function frame() {
   requestAnimationFrame(frame);
-  const dt = Math.min(clock.getDelta(), .05), k = calm ? 1 : 1 - Math.exp(-dt * 5);
+  const dt = Math.min(clock.getDelta(), .05), k = calm ? 1 : 1 - Math.exp(-dt * (5)), kb = calm ? 1 : 1 - Math.exp(-dt * 30);
   let moving = false;
-  for (const p in T) { const d = T[p] - A[p]; if (Math.abs(d) > 1e-4) { A[p] += d * k; moving = true; } else A[p] = T[p]; }
-  ctl.update();
-  if (!parts.body || !(dirty || moving)) return;
+  for (const p in T) { const d = T[p] - A[p]; if (Math.abs(d) > 1e-4) { A[p] += d * (p === 'snz' || p === 'stp' ? kb : k); moving = true; } else A[p] = T[p]; }
+  const changed = ctl.update();
+  if (!parts.body) return;
+  const now = performance.now(), fading = S.flash && now - S.flashAt < FLASH_MS + 200, lit = ROUT.some(r => now - r.at < 800);
+  if ((fading || lit) && now - lastFlashDraw > 110) { lastFlashDraw = now; drawScreen(); dirty = true; }
+  const busy = moving || changed || swipe !== null || fading;
+  if (soft && !busy && !lastFine) dirty = true;
+  if (!(dirty || moving)) return;
   hinge.rotation.x = -1.2 * A.lid;
   drawerG.position.z = .12 * A.drawer;
+  if (parts.snooze) parts.snooze.position.y = -.0022 * A.snz;
+  if (parts.stop) parts.stop.position.y = -.0022 * A.stp;
   glow.intensity = .45 * A.glow; halo.material.opacity = .7 * A.glow;
   MAT.lightbar.emissiveIntensity = 2.2 * A.glow;
   if (fpRing) fpRing.material.opacity = A.fp;
-  renderer.render(scene, cam); dirty = false;
+  if (soft) { renderer.render(scene, cam, !busy); lastFine = !busy; } else renderer.render(scene, cam);
+  dirty = false;
 }
 frame();
-window.__bedside = {S, apply, A, T, render: () => { dirty = true; }, tapPoint: (u, v) => { const p = screenPlane.geometry.parameters; const w = screenPlane.localToWorld(new THREE.Vector3((u - .5) * p.width, (.5 - v) * p.height, 0)).project(cam); const r = cv.getBoundingClientRect(); return [r.left + (w.x + 1) / 2 * r.width, r.top + (1 - w.y) / 2 * r.height]; }};
+const toScreen = v => { const w = v.project(cam), r = cv.getBoundingClientRect(); return [r.left + (w.x + 1) / 2 * r.width, r.top + (1 - w.y) / 2 * r.height]; };
+window.__bedside = {S, apply, A, T, TUNE, get soft() { return soft; }, useSoft, render: () => { dirty = true; },
+  tapPoint: (u, v) => { const p = screenPlane.geometry.parameters; return toScreen(screenPlane.localToWorld(new THREE.Vector3((u - .5) * p.width, (.5 - v) * p.height, 0))); },
+  partPoint: n => { const b = new THREE.Box3().setFromObject(parts[n]); const c = b.getCenter(new THREE.Vector3()); c.y = b.max.y; return toScreen(c); }};
 }
 </script>
 </body>
