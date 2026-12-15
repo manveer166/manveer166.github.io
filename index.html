@@ -296,7 +296,7 @@ button,a{font:inherit;color:inherit}
 <script>
 {
 const PRIVACY = { spindle:'https://manveer166.github.io/spindle/', lastly:'https://manveer166.github.io/lastly/privacy.html', gratitudejar:'https://gratefuljar.netlify.app/privacy',
-  insync:'privacy/insync/', foldhome:'privacy/foldhome/', lifeboard:'privacy/lifeboard/', ramble:'privacy/ramble/', echocan:'privacy/echocan/', ringway:'privacy/ringway/' };
+  insync:'privacy/insync/', foldhome:'privacy/foldhome/', lifeboard:'privacy/lifeboard/', ramble:'privacy/ramble/', echocan:'privacy/echocan/', ringway:'privacy/ringway/', bedside:'privacy/bedside/' };
 const DRIVE = id => 'https://drive.google.com/file/d/' + id + '/view';
 const LASTLY_URL = 'https://script.google.com/macros/s/AKfycbx-hWLDnJhzmAhbBT8YlEzB5ik58GySgbYL6NokUuOJOsVOV5NNU9TOHXqxPNjkAKk/exec';
 const DEMOS = { spindle: 'demos/spindle/index.html', lifeboard: 'demos/lifeboard/index.html', insync: 'demos/insync/index.html', foldhome: 'demos/foldhome/index.html', lastly: 'demos/lastly/index.html', gratitudejar: 'demos/gratitudejar/index.html', flowmind: 'demos/flowmind/index.html', donutwars: 'demos/donutwars/index.html', dailyfloor: 'demos/dailyfloor/index.html', ringway: 'demos/ringway/index.html', decktracker: 'demos/decktracker/index.html', ramble: 'demos/ramble/index.html', echocan: 'demos/echocan/index.html', chairtime: 'demos/chairtime/index.html', x4player: 'demos/x4player/index.html', bedside: 'demos/bedside/index.html' };
@@ -389,12 +389,12 @@ const APPS = [
     state:'Built · not on the X4 yet',
     acts:[['Try it in the browser','#reader'],['Get the files','https://github.com/manveer166/manveer166.github.io/tree/main/demos/x4player/files']],
     note:'The demo plays made-up tracks with drawn covers; the real one needs Home Assistant and ESPHome. Click the X4’s buttons, tap the bar on its screen, or use the arrow keys, space and S. Hold power to hand back to the reader.' },
-  { key:'bedside', on:['android','hw'], tier:3, name:'Bedside', ver:'Concept · Android app and a bedside box', tag:'Sleep', bg:'#0E0B0A', fg:'#F3E6DC', btnBg:'#F2A65A', btnInk:'#1A1210', ring:'#E86A55',
+  { key:'bedside', on:['android','hw'], tier:3, name:'Bedside', ver:'Android app 0.1 · the box is a 3D concept', tag:'Sleep', bg:'#0E0B0A', fg:'#F3E6DC', btnBg:'#F2A65A', btnInk:'#1A1210', ring:'#E86A55',
     pitch:'An alarm clock that takes your phone for the night. On its own it keeps time, wakes you with light and locks the phone bay. Dock your phone and the app lights up its 7-inch screen: wake to Spotify, last night’s sleep from your ring, and calls that still get through.',
-    news:['A plain alarm clock on its own, with a sunrise light and a red reading light','Dock your phone and the 7-inch screen wakes: Spotify, sleep stats and calls from favourites','Alarms stay in sync: whichever you changed last, on the box or in the app, wins','Works with Oura and other rings through Health Connect, and holds Soundcore Sleep A30 buds'],
-    state:'Design stage · not built yet',
-    acts:[['Try it in the browser','#web']],
-    note:'The demo is the box itself, with made-up sleep figures. Take the phone out and put it back, change either alarm to see which one wins, and lock the phone to try the night.' },
+    news:['A plain alarm clock on its own, with a sunrise light and a red reading light','Dock your phone and the 7-inch screen wakes: Spotify, sleep stats and calls from favourites','Your fingerprint locks the phone in until the alarm goes off; a key in the drawer opens it in an emergency','Alarms stay in sync: whichever you changed last, on the box or in the app, wins','Works with Oura and other rings through Health Connect, and holds Soundcore Sleep A30 buds'],
+    state:'App built · not yet tried on a phone',
+    acts:[['Try it in the browser','#web'],['Get the Android app','https://manveer166.github.io/demos/bedside/Bedside.apk'],['See the box in 3D','https://manveer166.github.io/demos/bedside/3d/']],
+    note:'The demo is the box itself, with made-up sleep figures. Take the phone out and put it back, change either alarm to see which one wins, and lock the phone to try the night. The Android app works without the box: it pins itself to the screen overnight in place of the lock, which a determined thumb can undo.' },
   { key:'foldhome', on:['android'], tier:3, name:'FoldHome', ver:'1.0 · Android 12+', tag:'Launcher', bg:'#3d5afe', fg:'#ffffff', btnBg:'#ffffff', btnInk:'#2335c9', ring:'#3d5afe',
     pitch:'One phone, two homes: a different launcher for the cover screen and the inner screen of your Fold.',
     news:['A little animated phone that folds and unfolds with you','Launcher cards with each app’s icon','A setup checklist that ticks itself off','Kinder notification text, and a joke if you fold the drawing a lot'],

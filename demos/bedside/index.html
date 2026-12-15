@@ -54,11 +54,6 @@ button{cursor:pointer}
 .big{font:300 max(28px,7.4cqw)/1 'Space Grotesk',sans-serif;letter-spacing:-.25cqw;color:var(--ember);font-variant-numeric:tabular-nums}
 .night .btns{position:absolute;left:2cqw;right:2cqw;bottom:1.8cqw}
 .night .btns button{flex:1}
-.early{flex-direction:row;align-items:center;gap:2.4cqw}
-.ringwrap{position:relative;width:13cqw;height:13cqw;flex-shrink:0}
-.ringwrap svg{width:100%;height:100%}
-.ringwrap b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:300 max(14px,3.2cqw)/1 'Space Grotesk',sans-serif;color:#F3E6DC}
-.early p{margin:.6cqw 0 0}
 .cream{background:#F6EBDD;color:var(--ink)}
 .cream h2{color:var(--ink)}
 .sun{position:absolute;left:50%;bottom:0;width:26cqw;height:13cqw;margin-left:-13cqw;border-radius:13cqw 13cqw 0 0;background:var(--amber)}
@@ -118,7 +113,7 @@ button{cursor:pointer}
       </div>
       <div class="offtxt" id="clockOff" hidden>Display off</div>
     </div>
-    <span class="knob" style="left:8.1%" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 11v4M8.5 8.5A5 5 0 0 1 17 12v2M7 12a5 5 0 0 1 .3-1.7M7 15v-1M12 3a9 9 0 0 1 9 9M3 12a9 9 0 0 1 4-7.5M10 21a8 8 0 0 1-2-5M14 21a9 9 0 0 0 1.5-4"/></svg></span>
+    <button class="knob" id="fp" style="left:8.1%;padding:0" aria-label="Fingerprint sensor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 11v4M8.5 8.5A5 5 0 0 1 17 12v2M7 12a5 5 0 0 1 .3-1.7M7 15v-1M12 3a9 9 0 0 1 9 9M3 12a9 9 0 0 1 4-7.5M10 21a8 8 0 0 1-2-5M14 21a9 9 0 0 0 1.5-4"/></svg></button>
     <span class="knob" style="left:14.6%" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
 
     <div class="screen" aria-label="7-inch screen">
@@ -136,7 +131,7 @@ button{cursor:pointer}
         </ul>
         <div class="btns" style="margin-top:auto;padding-top:1cqw">
           <button class="ghost" data-read aria-pressed="true">Red light</button>
-          <button class="primary" id="lock">Lock phone until <span data-alarm>07:00</span></button>
+          <button class="primary" id="lock">Lock with fingerprint until <span data-alarm>07:00</span></button>
         </div>
       </section>
 
@@ -146,20 +141,15 @@ button{cursor:pointer}
         <div class="btns">
           <button class="ghost" data-read aria-pressed="true">Red light</button>
           <button class="ghost" id="screenOff">Screen off</button>
-          <button class="ghost" id="early">Open early</button>
+          <button class="ghost" id="keyBtn">Emergency key</button>
         </div>
       </section>
 
-      <section class="scr early" data-s="early">
-        <div class="ringwrap">
-          <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="#2A201C" stroke-width="7"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="#E86A55" stroke-width="7" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0" transform="rotate(-90 60 60)"/></svg>
-          <b id="left" role="timer" aria-live="off">0:15</b>
-        </div>
-        <div>
-          <h2>Opening early</h2>
-          <p>The bay opens when the countdown ends. On the real box it waits two minutes, and the opening shows on tomorrow's summary.</p>
-          <button class="ghost" id="cancel" style="margin-top:1.2cqw">Cancel, back to sleep</button>
-        </div>
+      <section class="scr" data-s="key">
+        <h2>Locked until <span data-alarm>07:00</span></h2>
+        <p style="margin:.8cqw 0 0">Your fingerprint locked the bay. It opens by itself when the alarm goes off, and your fingerprint can't open it before then.</p>
+        <p style="margin:.8cqw 0 0;color:#D7C4B8">In an emergency, turn the key in the drawer. It opens the bay at any time, even with no power, and shows on tomorrow's summary.</p>
+        <div class="btns"><button class="ghost" id="back" style="flex:1">Back to sleep</button><button class="primary" id="turnKey">Turn the key</button></div>
       </section>
 
       <section class="scr cream alarm" data-s="alarm">
@@ -174,7 +164,7 @@ button{cursor:pointer}
         <h2 style="font-size:max(16px,4cqw);font-weight:300;margin-top:0">7h 12m <small style="font:500 max(10px,1.5cqw) Inter,sans-serif">asleep last night</small></h2>
         <div class="stages" role="img" aria-label="Deep 1h 29m, light 4h 05m, REM 1h 38m, awake 24m"><i style="width:19.5%;background:#2E3A6E"></i><i style="width:53.7%;background:#A9BEE8"></i><i style="width:21.5%;background:#5B78C7"></i><i style="width:5.3%;background:#F2A65A"></i></div>
         <div class="legend"><span><i style="background:#2E3A6E"></i>Deep<b>1h 29m</b></span><span><i style="background:#A9BEE8"></i>Light<b>4h 05m</b></span><span><i style="background:#5B78C7"></i>REM<b>1h 38m</b></span><span><i style="background:#F2A65A"></i>Awake<b>24m</b></span></div>
-        <div class="stats"><div><small>Resting HR</small><b>52</b></div><div><small>HRV</small><b>61 ms</b></div><div><small>Early opens</small><b id="opens">0</b></div></div>
+        <div class="stats"><div><small>Resting HR</small><b>52</b></div><div><small>HRV</small><b>61 ms</b></div><div><small>Key used</small><b id="opens">0</b></div></div>
         <div class="btns" style="padding-top:1cqw"><button class="primary" id="done">Done</button></div>
       </section>
     </div>
@@ -218,11 +208,10 @@ const $ = s => document.querySelector(s), all = s => document.querySelectorAll(s
 const DAY = 864e5;
 const st = { docked: true, view: 'ready', screenOn: true, clockOn: true, reading: true, ringing: false, opens: 0,
   box: { t: '07:00', at: Date.now() - DAY }, app: { t: '07:00', at: Date.now() - DAY } };
-let timer = 0, left = 15;
 const hm = d => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const say = m => { $('#toast').textContent = m; };
 const ago = at => { const m = Math.round((Date.now() - at) / 6e4); return m < 1 ? 'Changed just now' : m < 60 ? 'Changed ' + m + ' min ago' : m < 1440 ? 'Changed at ' + hm(new Date(at)) : 'Changed yesterday'; };
-const locked = () => st.view === 'night' || st.view === 'early';
+const locked = () => st.view === 'night' || st.view === 'key';
 
 function tick(){
   const now = hm(new Date());
@@ -245,7 +234,7 @@ function render(){
   $('#in').setAttribute('aria-pressed', String(st.docked));
   $('#out').setAttribute('aria-pressed', String(!st.docked));
   $('#out').disabled = locked();
-  $('#outNote').textContent = locked() ? 'The bay is locked until the alarm.' : st.docked ? 'Take it out to see the box as a plain clock.' : 'The box keeps time, light and alarm on its own.';
+  $('#outNote').textContent = locked() ? 'The bay is locked until the alarm. The key in the drawer opens it in an emergency.' : st.docked ? 'Take it out to see the box as a plain clock.' : 'The box keeps time, light and alarm on its own.';
   $('#swClock').setAttribute('aria-pressed', String(st.clockOn));
   $('#swScreen').setAttribute('aria-pressed', String(st.screenOn));
   $('#jump').textContent = st.ringing ? 'Stop the alarm' : 'Jump to the alarm';
@@ -289,30 +278,25 @@ $('#appT').addEventListener('change', e => {
   render();
 });
 
-$('#lock').addEventListener('click', () => { st.view = 'night'; say('Phone locked until ' + st.box.t + '. The fingerprint opens it early, after a wait.'); render(); });
+function lockBay(){ st.view = 'night'; say('Fingerprint read. Phone locked until ' + st.box.t + '; it opens when the alarm goes off.'); render(); }
+$('#lock').addEventListener('click', lockBay);
+$('#fp').addEventListener('click', () => {
+  if (locked()) say('Locked until ' + st.box.t + '. Your fingerprint can\'t open it before the alarm. The key in the drawer can.');
+  else if (!st.docked) say('Nothing in the bay to lock. Dock your phone first.');
+  else if (st.ringing) say('The alarm is going: the bay is already open.');
+  else lockBay();
+});
 for (const b of all('[data-read]')) b.addEventListener('click', () => { st.reading = !st.reading; render(); });
 $('#screenOff').addEventListener('click', () => { st.screenOn = false; render(); });
 $('#wake').addEventListener('click', () => { st.screenOn = true; render(); });
 $('#swScreen').addEventListener('click', () => { st.screenOn = !st.screenOn; render(); });
 $('#swClock').addEventListener('click', () => { st.clockOn = !st.clockOn; say(st.clockOn ? 'Clock display on.' : 'Clock display off. The alarm still goes off.'); render(); });
 
-function setLeft(){
-  $('#left').textContent = '0:' + String(left).padStart(2, '0');
-  $('#arc').setAttribute('stroke-dashoffset', (326.7 * (1 - left / 15)).toFixed(1));
-}
-$('#early').addEventListener('click', () => {
-  st.view = 'early'; left = 15; setLeft(); render();
-  say('Fingerprint accepted. Counting down.');
-  clearInterval(timer);
-  timer = setInterval(() => {
-    left--; setLeft();
-    if (left <= 0){ clearInterval(timer); st.opens++; st.view = 'ready'; say('Bay open. Logged as an early opening.'); render(); }
-  }, 1000);
-});
-$('#cancel').addEventListener('click', () => { clearInterval(timer); st.view = 'night'; say('Back to sleep. The bay stays locked.'); render(); });
+$('#keyBtn').addEventListener('click', () => { st.view = 'key'; render(); });
+$('#back').addEventListener('click', () => { st.view = 'night'; say('Back to sleep. The bay stays locked.'); render(); });
+$('#turnKey').addEventListener('click', () => { st.opens++; st.view = 'ready'; say('Key turned: bay open. It shows on tomorrow\'s summary.'); render(); });
 
 function ring(){
-  clearInterval(timer);
   st.ringing = true;
   if (st.docked){ st.view = 'alarm'; st.screenOn = true; say('Sunrise light up, Spotify playing. The bay is unlocked.'); }
   else say('Phone out, so the box wakes you on its own: sunrise light and its own tone.');

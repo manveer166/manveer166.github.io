@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bedside in 3D</title>
+<meta name="claude:search" content="An interactive 3D model of Bedside, a soft rounded loaf-shaped bedside alarm clock with a charcoal fabric body, an oak base and drawer, a 7-inch screen and a small always-on clock. Turn it by dragging, dock a phone, lock the phone bay with the fingerprint, open the lid and drawer, and switch between the red reading light and the sunrise alarm. A product viewer for a sunrise alarm clock or smart bedside clock.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#15100E;--panel:#221915;--ink:#F3E6DC;--dim:#B9A79B;--ember:#F2A65A;--red:#E86A55;--line:#3D2E27}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+a{color:var(--ember)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stage{position:relative;height:min(74vh,700px);min-height:400px;background:#120D0B}
+#c{display:block;width:100%;height:100%;touch-action:none;outline:none;cursor:grab}
+.head{position:absolute;left:0;right:0;top:0;padding:18px clamp(16px,4vw,40px) 28px;pointer-events:none;background:linear-gradient(rgba(12,8,7,.8),transparent)}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:500;letter-spacing:-.01em}
+.sub{color:var(--dim);margin:6px 0 0}
+#load{position:absolute;left:0;right:0;top:48%;text-align:center;color:var(--dim);margin:0}
+.status{position:absolute;left:0;right:0;bottom:0;margin:0;padding:14px clamp(16px,4vw,40px);background:linear-gradient(transparent,rgba(12,8,7,.85) 45%);font-size:16px}
+</style>
+<section class="stage">
+  <canvas id="c" tabindex="0" aria-label="3D model of Bedside. Drag to turn it, pinch or scroll to zoom."></canvas>
+  <div class="head"><h1>Bedside</h1><p class="sub">Soft rounded loaf · drag to turn</p></div>
+  <p id="load">Loading the model…</p>
+  <p id="status" class="status" aria-live="polite">Phone docked. The 7-inch screen runs from it; the small clock runs on its own.</p>
+</section>
+
+<style>
+.controls{max-width:1240px;margin:0 auto;padding:20px clamp(16px,4vw,40px) 4px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.group{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.group h2{width:100%;margin:0 0 2px;font-size:14px;font-weight:500;color:var(--dim)}
+.pill,.seg button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--panel);cursor:pointer;border-radius:22px}
+.seg{display:inline-flex}
+.seg button{border-radius:0;margin-left:-1px;padding:0 13px}
+.seg button:first-child{border-radius:22px 0 0 22px;margin-left:0}
+.seg button:last-child{border-radius:0 22px 22px 0}
+.pill[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ember);border-color:var(--ember);color:#1A1210}
+.pill.key{border-color:var(--red);color:#FFB4A6}
+.pill.locked{border-color:var(--ember);color:var(--ember)}
+.pill:focus-visible,.seg button:focus-visible,#c:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+</style>
+<section class="controls" aria-label="Try the box">
+  <div class="group"><h2>Phone and lock</h2>
+    <button class="pill" id="dock" aria-pressed="true">Phone docked</button>
+    <button class="pill" id="lock" aria-pressed="false">Lock with fingerprint</button>
+    <button class="pill" id="lid" aria-pressed="false">Open lid</button>
+    <button class="pill key" id="key">Emergency key</button>
+  </div>
+  <div class="group"><h2>Light and alarm</h2>
+    <div class="seg" role="group" aria-label="Light bar">
+      <button data-light="off" aria-pressed="true">Off</button><button data-light="read" aria-pressed="false">Reading red</button><button data-light="sun" aria-pressed="false">Sunrise</button>
+    </div>
+    <button class="pill" id="ring" aria-pressed="false">Ring the 07:00 alarm</button>
+  </div>
+  <div class="group"><h2>Displays, drawer and room</h2>
+    <button class="pill" id="clockBtn" aria-pressed="true">Small clock</button>
+    <button class="pill" id="screenBtn" aria-pressed="true">7-inch screen</button>
+    <button class="pill" id="drawerBtn" aria-pressed="false">Open drawer</button>
+    <div class="seg" role="group" aria-label="Room light">
+      <button data-room="night" aria-pressed="true">Night</button><button data-room="day" aria-pressed="false">Day</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.specs{max-width:1240px;margin:0 auto;padding:24px clamp(16px,4vw,40px) 40px}
+.specs h2{font-size:clamp(24px,4vw,32px);line-height:1.1;font-weight:500;margin:8px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.grid div{background:var(--panel);padding:16px 18px}
+.grid b{display:block;font-weight:500;font-size:22px;color:var(--ember);line-height:1.2}
+.grid span{color:var(--dim);font-size:15px}
+.files{display:flex;flex-wrap:wrap;gap:10px 22px;margin:22px 0 0;padding:0;list-style:none}
+.files a{display:inline-flex;align-items:center;min-height:44px}
+.note{color:var(--dim);font-size:14px;margin:14px 0 0}
+</style>
+<section class="specs">
+  <h2>A fabric loaf on an oak plinth, with the phone shut inside until morning</h2>
+  <div class="grid">
+    <div><b>340 × 180 × 170 mm</b><span>Overall, about the size of a large bread loaf</span></div>
+    <div><b>7-inch screen</b><span>172 × 96 mm smoked glass, driven by the docked phone</span></div>
+    <div><b>Small clock</b><span>76 × 44 mm, always on, keeps its own alarm without the phone</span></div>
+    <div><b>Phone bay</b><span>166 × 88 × 28 mm under the lid, beside the Sleep A30 case and a ring charger</span></div>
+    <div><b>Fingerprint</b><span>Locks the bay until the alarm; a second button is push to talk</span></div>
+    <div><b>Oak drawer</b><span>Holds the sleep mask and the emergency key</span></div>
+  </div>
+  <ul class="files">
+    <li><a href="https://github.com/manveer166/manveer166.github.io/tree/main/demos/bedside/3d/files">3D files: GLB and printable STL parts</a></li>
+    <li><a href="https://manveer166.github.io/#bedside">Bedside on M's App Shelf</a></li>
+  </ul>
+  <p class="note">A concept model: the outside shape and the layout are set; the electronics inside are not modelled.</p>
+</section>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+{
+const $ = id => document.getElementById(id);
+const cv = $('c'), statusEl = $('status'), loadEl = $('load');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const say = t => { statusEl.textContent = t; };
+
+let renderer;
+try { renderer = new THREE.WebGLRenderer({canvas: cv, antialias: true}); }
+catch (e) { loadEl.textContent = 'This browser cannot show 3D (WebGL is off).'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.background = new THREE.Color(0x120d0b);
+
+const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 10);
+const ctl = new OrbitControls(cam, cv);
+ctl.target.set(0, 0.062, 0);
+ctl.enableDamping = true; ctl.enablePan = false;
+ctl.minDistance = 0.28; ctl.maxDistance = 1.6; ctl.maxPolarAngle = 1.52;
+
+// Room: a table top and the wall behind it
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshStandardMaterial({color: 0x2c221d, roughness: .8}));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const wallMat = new THREE.MeshStandardMaterial({color: 0x3e322c, roughness: .95});
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(4, 2), wallMat);
+wall.position.set(0, 1, -0.3); wall.receiveShadow = true; scene.add(wall);
+
+const hemi = new THREE.HemisphereLight(0xffe9d6, 0x1a1210, .3); scene.add(hemi);
+const key = new THREE.DirectionalLight(0xfff0de, 1);
+key.position.set(.55, .9, .75); key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+Object.assign(key.shadow.camera, {left: -.4, right: .4, top: .4, bottom: -.4, near: .1, far: 3});
+key.shadow.radius = 4; key.shadow.bias = -.0004;
+scene.add(key);
+const glow = new THREE.PointLight(0xf2a65a, 0, 1.4, 2);
+glow.position.set(0, .2, -.12); scene.add(glow);
+
+// Soft halo the light bar throws on the wall
+const haloCv = document.createElement('canvas'); haloCv.width = haloCv.height = 256;
+{ const g = haloCv.getContext('2d'), r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256); }
+const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .7), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(haloCv), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false}));
+halo.position.set(0, .2, -.299); scene.add(halo);
+
+// Display textures, drawn on canvases
+function tex(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return {c, g: c.getContext('2d'), t}; }
+const SCR = tex(1024, 572), CLK = tex(512, 296);
+const F = '"Space Grotesk", system-ui, sans-serif';
+const hhmm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+
+const S = {docked: true, locked: false, lid: false, drawer: false, light: 'off', clock: true, screen: true, room: 'night', alarm: false, keyUses: 0};
+
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function drawScreen() {
+  const {g, c} = SCR, W = c.width, H = c.height;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (S.alarm) {
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#F8E6CF'); bg.addColorStop(1, '#F2A65A');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const sun = g.createRadialGradient(W / 2, H + 40, 10, W / 2, H + 40, 380);
+    sun.addColorStop(0, 'rgba(255,240,210,.95)'); sun.addColorStop(1, 'rgba(255,240,210,0)');
+    g.fillStyle = sun; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#2A1A12'; g.font = `500 200px ${F}`; g.fillText('07:00', W / 2, 210);
+    g.font = `400 34px ${F}`; g.fillText('Good morning · Morning Acoustic on Spotify', W / 2, 345);
+    [['Snooze', W / 2 - 170], ['Stop', W / 2 + 170]].forEach(([t, x]) => {
+      g.fillStyle = 'rgba(42,26,18,.12)'; rr(g, x - 140, 420, 280, 84, 42); g.fill();
+      g.fillStyle = '#2A1A12'; g.font = `500 36px ${F}`; g.fillText(t, x, 463); });
+  } else {
+    g.fillStyle = '#0B0807'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#F2A65A'; g.font = `300 290px ${F}`; g.fillText(hhmm(), W / 2, 260);
+    g.fillStyle = '#A88E80'; g.font = `400 36px ${F}`;
+    g.fillText(S.locked ? 'Phone locked until 07:00' : 'Alarm 07:00 · Wake to Spotify', W / 2, 455);
+    g.fillStyle = '#6E5B50'; g.font = `400 26px ${F}`; g.textAlign = 'left'; g.fillText('Sleep A30 · ring connected', 44, 46);
+    g.textAlign = 'right'; g.fillText(S.locked ? 'Locked' : 'Docked', W - 44, 46);
+  }
+  SCR.t.needsUpdate = true;
+}
+function drawClock() {
+  const {g, c} = CLK, W = c.width, H = c.height;
+  g.fillStyle = '#0A0807'; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#F2A65A'; g.font = `300 170px ${F}`; g.fillText(S.alarm ? '07:00' : hhmm(), W / 2, 128);
+  g.fillStyle = '#8F7568'; g.font = `400 30px ${F}`; g.fillText('● 07:00', W / 2, 250);
+  CLK.t.needsUpdate = true;
+}
+
+// Materials, by part name in the model
+const fabric = c => new THREE.MeshPhysicalMaterial({color: c, roughness: .93, sheen: 1, sheenColor: new THREE.Color(0x9a8d85), sheenRoughness: .55});
+const MAT = {
+  body: fabric(0x3a3532), lid: fabric(0x3f3a37),
+  base: new THREE.MeshStandardMaterial({color: 0xb98a5e, roughness: .55}),
+  drawer: new THREE.MeshStandardMaterial({color: 0xa97a50, roughness: .55}),
+  well: new THREE.MeshStandardMaterial({color: 0x1d1917, roughness: .9}),
+  fingerprint: new THREE.MeshStandardMaterial({color: 0x2a2522, metalness: .6, roughness: .35}),
+  talk: new THREE.MeshStandardMaterial({color: 0x2a2522, metalness: .6, roughness: .35}),
+  lightbar: new THREE.MeshStandardMaterial({color: 0x2c2420, roughness: .4, emissive: 0x000000}),
+  screen: new THREE.MeshPhysicalMaterial({color: 0x060505, roughness: .12, clearcoat: 1}),
+  clock: new THREE.MeshPhysicalMaterial({color: 0x060505, roughness: .12, clearcoat: 1}),
+  phone: new THREE.MeshPhysicalMaterial({color: 0x34343a, roughness: .3, clearcoat: 1}),
+  buds: new THREE.MeshStandardMaterial({color: 0xefebe5, roughness: .45}),
+  ring: new THREE.MeshStandardMaterial({color: 0xc9c2ba, metalness: 1, roughness: .22}),
+};
+const parts = {};
+const hinge = new THREE.Group(), drawerG = new THREE.Group();
+let screenPlane, clockPlane, fpRing;
+
+const displayMat = t => new THREE.MeshStandardMaterial({color: 0x050404, roughness: .14, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1, toneMapped: false});
+function faceOf(m) { const b = new THREE.Box3().setFromObject(m), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()); return {b, s, c}; }
+
+function build(gltf) {
+  const root = gltf.scene;
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    o.geometry = toCreasedNormals(o.geometry, .6);
+    o.material = MAT[o.name] || o.material;
+    o.castShadow = o.receiveShadow = true;
+    parts[o.name] = o;
+  });
+  scene.add(root);
+  // Lid swings on its back edge (top of the box, 38 mm behind centre)
+  hinge.position.set(0, .170, -.038); root.add(hinge); hinge.attach(parts.lid);
+  root.add(drawerG); drawerG.attach(parts.drawer);
+  // Things in the drawer: the sleep mask and the emergency key
+  const brass = new THREE.MeshStandardMaterial({color: 0xc9a25b, metalness: 1, roughness: .3});
+  const keyG = new THREE.Group();
+  const bow = new THREE.Mesh(new THREE.TorusGeometry(.009, .0028, 12, 32), brass);
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(.034, .004, .0026), brass); shaft.position.x = .026;
+  const bit = new THREE.Mesh(new THREE.BoxGeometry(.008, .007, .0026), brass); bit.position.set(.038, -.004, 0);
+  keyG.add(bow, shaft, bit); keyG.rotation.x = -Math.PI / 2; keyG.position.set(.06, .0085, -.005);
+  const mask = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), fabric(0x6d6784));
+  mask.scale.set(.085, .007, .036); mask.position.set(-.05, .013, .01);
+  [keyG, mask].forEach(o => { o.traverse(x => { x.castShadow = x.receiveShadow = true; }); drawerG.add(o); });
+  // Live faces on the screen and clock glass
+  const sf = faceOf(parts.screen), cf = faceOf(parts.clock);
+  screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(sf.s.x - .004, sf.s.y - .004), displayMat(SCR.t));
+  screenPlane.position.set(sf.c.x, sf.c.y, sf.b.max.z + .0003); root.add(screenPlane);
+  clockPlane = new THREE.Mesh(new THREE.PlaneGeometry(cf.s.x - .004, cf.s.y - .004), displayMat(CLK.t));
+  clockPlane.position.set(cf.c.x, cf.c.y, cf.b.max.z + .0003); root.add(clockPlane);
+  // Ember ring round the fingerprint while the bay is locked
+  const ff = faceOf(parts.fingerprint);
+  fpRing = new THREE.Mesh(new THREE.TorusGeometry(ff.s.x / 2 + .0012, .0009, 10, 48), new THREE.MeshBasicMaterial({color: 0xf2a65a, transparent: true, opacity: 0, toneMapped: false}));
+  fpRing.position.set(ff.c.x, ff.c.y, ff.b.max.z); root.add(fpRing);
+  loadEl.remove();
+  document.fonts.ready.then(() => { drawScreen(); drawClock(); apply(); });
+  drawScreen(); drawClock(); apply(); fit(); dirty = true;
+}
+
+// Fetch the model (glTF with its buffer inline), repack it as binary glTF in memory and parse it,
+// so nothing loads from a data: URL.
+async function loadModel() {
+  const res = await fetch('bedside.gltf.json');
+  if (!res.ok) throw new Error(res.status);
+  const reader = res.body.getReader(), chunks = []; let got = 0;
+  for (;;) { const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length;
+    loadEl.textContent = `Loading the model… ${Math.round(got / 1024)} KB`; }
+  const raw = new Uint8Array(got); let o = 0; for (const c of chunks) { raw.set(c, o); o += c.length; }
+  const j = JSON.parse(new TextDecoder().decode(raw));
+  const b64 = j.buffers[0].uri.split(',')[1], bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  delete j.buffers[0].uri; j.buffers[0].byteLength = bin.length;
+  const pad = (n) => (4 - n % 4) % 4;
+  let js = new TextEncoder().encode(JSON.stringify(j));
+  const jl = js.length + pad(js.length), bl = bin.length + pad(bin.length), glb = new Uint8Array(28 + jl + bl);
+  const dv = new DataView(glb.buffer);
+  dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, glb.length, true);
+  dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); glb.fill(0x20, 20, 20 + jl); glb.set(js, 20);
+  dv.setUint32(20 + jl, bl, true); dv.setUint32(24 + jl, 0x004E4942, true); glb.set(bin, 28 + jl);
+  new GLTFLoader().parse(glb.buffer, '', build, () => { loadEl.textContent = 'The model could not load. Try refreshing the page.'; });
+}
+loadModel().catch(() => { loadEl.textContent = 'The model could not load. Try refreshing the page.'; });
+
+// Animated values, eased toward their targets
+const A = {lid: 0, drawer: 0, glow: 0, fp: 0}, T = {...A};
+const LIGHT = {off: [0x000000, 0, 0x000000], read: [0xff3b24, .55, 0xd8301f], sun: [0xffb36b, 1, 0xffa04a]};
+const ROOM = {night: {hemi: .1, key: .28, env: .16, bg: 0x120d0b, wall: 0x3e322c}, day: {hemi: .6, key: 1.7, env: .9, bg: 0x5e5048, wall: 0x7d6d63}};
+function apply() {
+  if (!parts.body) return;
+  T.lid = S.lid ? 1 : 0; T.drawer = S.drawer ? 1 : 0; T.fp = S.locked ? 1 : 0;
+  const [lc, gl, ec] = LIGHT[S.light]; T.glow = gl;
+  glow.color.set(lc); halo.material.color.set(lc); MAT.lightbar.emissive.set(ec);
+  const r = ROOM[S.room]; hemi.intensity = r.hemi; key.intensity = r.key; scene.environmentIntensity = r.env;
+  scene.background.set(r.bg); wallMat.color.set(r.wall);
+  parts.phone.visible = S.docked;
+  screenPlane.material.emissiveIntensity = S.docked && S.screen ? 1 : 0;
+  clockPlane.material.emissiveIntensity = S.clock ? 1 : 0;
+  drawScreen(); drawClock();
+  sync(); if (calm) Object.assign(A, T); dirty = true;
+}
+
+// Buttons
+const pressed = (el, on) => el.setAttribute('aria-pressed', on);
+function sync() {
+  pressed($('dock'), S.docked); $('dock').textContent = S.docked ? 'Phone docked' : 'Dock the phone';
+  pressed($('lock'), S.locked); $('lock').textContent = S.locked ? 'Locked until 07:00' : 'Lock with fingerprint';
+  pressed($('lid'), S.lid); $('lid').textContent = S.locked ? 'Lid locked' : S.lid ? 'Close lid' : 'Open lid';
+  $('lid').classList.toggle('locked', S.locked);
+  pressed($('ring'), S.alarm); $('ring').textContent = S.alarm ? 'Stop the alarm' : 'Ring the 07:00 alarm';
+  pressed($('clockBtn'), S.clock); pressed($('screenBtn'), S.docked && S.screen);
+  pressed($('drawerBtn'), S.drawer); $('drawerBtn').textContent = S.drawer ? 'Close drawer' : 'Open drawer';
+  document.querySelectorAll('[data-light]').forEach(b => pressed(b, b.dataset.light === S.light));
+  document.querySelectorAll('[data-room]').forEach(b => pressed(b, b.dataset.room === S.room));
+}
+$('dock').onclick = () => {
+  if (S.locked) return say('The phone is locked in until 07:00. The key in the drawer opens it in an emergency.');
+  S.docked = !S.docked; S.lid = false;
+  say(S.docked ? 'Phone docked. Alarms synced: whichever was changed last wins. The screen runs from the phone.'
+               : 'No phone: the small clock keeps time and rings its own alarm. The 7-inch screen needs the phone.');
+  apply();
+};
+$('lock').onclick = () => {
+  if (!S.docked) return say('Dock a phone first, then lock it in.');
+  if (S.locked) return say('Already locked. The fingerprint can’t open it early; the bay opens itself at 07:00.');
+  S.locked = true; S.lid = false; S.alarm = false;
+  say('Locked until 07:00. The bay opens itself when the alarm goes off.'); apply();
+};
+$('lid').onclick = () => {
+  if (S.locked) return say('Locked until 07:00. In an emergency, use the key in the drawer.');
+  S.lid = !S.lid; say(S.lid ? 'Lid open: phone bay, Sleep A30 case and the ring charger.' : 'Lid closed.'); apply();
+};
+$('key').onclick = () => {
+  S.drawer = true; apply();
+  if (!S.locked) return say('The key lives in the drawer. It opens the bay any time; right now it isn’t locked.');
+  say('Taking the key from the drawer…');
+  setTimeout(() => { S.locked = false; S.lid = true; S.keyUses++;
+    say(`Key turned: the bay is open. Emergency opens this week: ${S.keyUses}.`); apply(); }, calm ? 0 : 900);
+};
+$('ring').onclick = () => {
+  if (S.alarm) { S.alarm = false; S.light = 'off'; say('Alarm stopped. Last night’s sleep summary would show on the screen now.'); return apply(); }
+  S.alarm = true; S.light = 'sun'; S.locked = false; S.lid = S.docked;
+  say(S.docked ? '07:00: sunrise light, Spotify starts and the bay unlocks itself.' : '07:00: the small clock rings its own alarm and the light rises.');
+  apply();
+};
+$('clockBtn').onclick = () => { S.clock = !S.clock; say(S.clock ? 'Small clock on.' : 'Small clock off. It still rings at 07:00.'); apply(); };
+$('screenBtn').onclick = () => {
+  if (!S.docked) return say('The 7-inch screen is driven by the phone. Dock it first.');
+  S.screen = !S.screen; say(S.screen ? '7-inch screen on.' : '7-inch screen off. The phone still runs the alarm.'); apply();
+};
+$('drawerBtn').onclick = () => { S.drawer = !S.drawer; say(S.drawer ? 'Drawer open: sleep mask and the emergency key.' : 'Drawer closed.'); apply(); };
+document.querySelectorAll('[data-light]').forEach(b => b.onclick = () => {
+  S.light = b.dataset.light;
+  say({off: 'Light bar off.', read: 'Red reading light: dim and warm, kinder to sleep than white light.', sun: 'Sunrise: the light bar warms up over 30 minutes before the alarm.'}[S.light]); apply(); });
+document.querySelectorAll('[data-room]').forEach(b => b.onclick = () => { S.room = b.dataset.room; apply(); });
+
+// Fit the box to the frame on any screen shape, until the person turns it themselves
+let touched = false, dirty = true;
+ctl.addEventListener('start', () => { touched = true; cv.style.cursor = 'grabbing'; });
+ctl.addEventListener('end', () => { cv.style.cursor = 'grab'; });
+ctl.addEventListener('change', () => { dirty = true; });
+function fit() {
+  if (touched) return;
+  const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect);
+  const d = Math.max(.66, .28 / Math.tan(half) + .12);
+  cam.position.copy(new THREE.Vector3(.5, .3, .78).normalize().multiplyScalar(d).add(ctl.target));
+  ctl.update();
+}
+const ro = new ResizeObserver(() => {
+  const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); fit(); dirty = true;
+});
+ro.observe(cv);
+
+// Keep the clock faces on the real time
+let lastMin = hhmm();
+setInterval(() => { const m = hhmm(); if (m !== lastMin && parts.body) { lastMin = m; drawScreen(); drawClock(); dirty = true; } }, 5000);
+
+const clock = new THREE.Clock();
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), .05), k = calm ? 1 : 1 - Math.exp(-dt * 5);
+  let moving = false;
+  for (const p in T) { const d = T[p] - A[p]; if (Math.abs(d) > 1e-4) { A[p] += d * k; moving = true; } else A[p] = T[p]; }
+  ctl.update();
+  if (!parts.body || !(dirty || moving)) return;
+  hinge.rotation.x = -1.2 * A.lid;
+  drawerG.position.z = .12 * A.drawer;
+  glow.intensity = .45 * A.glow; halo.material.opacity = .7 * A.glow;
+  MAT.lightbar.emissiveIntensity = 2.2 * A.glow;
+  if (fpRing) fpRing.material.opacity = A.fp;
+  renderer.render(scene, cam); dirty = false;
+}
+frame();
+window.__bedside = {S, apply, A, T, render: () => { dirty = true; }};
+}
+</script>
+</body>
+</html>
