@@ -110,7 +110,7 @@ svg.ledseg{width:100%;height:100%;max-height:15cqw;filter:drop-shadow(0 0 .35cqw
 .stats small{display:block;color:var(--mute)}.stats b{font:400 max(11px,2cqw)/1.2 'Space Grotesk',sans-serif}
 .cream .primary{background:var(--ink);color:#F6EBDD}
 .offscr{align-items:center;justify-content:center;text-align:center;color:#8A7A70}
-.wake{position:absolute;inset:0;border:0;background:#000;color:#8A7A70;font-size:max(9px,1.4cqw)}
+.wake{position:absolute;inset:0;border:0;background:#000;color:#4A3E38;font-size:max(9px,1.4cqw)}
 
 /* The controls under the box */
 .toast{width:min(800px,100%);min-height:22px;margin:0;font-size:14px;color:var(--mute);text-align:center}
@@ -151,7 +151,7 @@ svg.ledseg{width:100%;height:100%;max-height:15cqw;filter:drop-shadow(0 0 .35cqw
 
     <div class="screen" aria-label="7-inch screen">
       <section class="scr offscr" data-s="out"><p>Dock your phone to wake this screen</p></section>
-      <section class="scr" data-s="sleep"><button class="wake" id="wake">Screen off. The clock keeps the time. Tap to wake.</button></section>
+      <section class="scr" data-s="sleep"><button class="wake" id="wake">Screen off for the night: only the red LED clock is lit. Tap to wake it for 10 seconds.</button></section>
 
       <section class="scr" data-s="ready">
         <span class="t" data-now>--:--</span>
@@ -376,7 +376,15 @@ $('#appT').addEventListener('change', e => {
   render();
 });
 
-function lockBay(){ st.view = 'night'; say('Fingerprint read. Phone locked until ' + st.box.t + '; it opens when the alarm goes off.'); render(); }
+// At night the 7-inch screen goes fully dark after a few seconds; only the LED clock stays on. A tap wakes it briefly.
+let sleepT = 0;
+function sleepSoon(ms){
+  clearTimeout(sleepT);
+  sleepT = setTimeout(() => {
+    if (st.view === 'night' && st.screenOn && !st.ringing){ st.screenOn = false; say('Lights out: the 7-inch screen is off for the night and only the red LED clock stays on. Tap the screen to wake it.'); render(); }
+  }, ms);
+}
+function lockBay(){ st.view = 'night'; say('Fingerprint read. Phone locked until ' + st.box.t + '; it opens when the alarm goes off. The screen goes dark in a few seconds.'); render(); sleepSoon(8000); }
 $('#lock').addEventListener('click', lockBay);
 $('#fp').addEventListener('click', () => {
   if (locked()) say('Locked until ' + st.box.t + '. Your fingerprint can\'t open it before the alarm. The key in the drawer can.');
@@ -386,7 +394,7 @@ $('#fp').addEventListener('click', () => {
 });
 for (const b of all('[data-read]')) b.addEventListener('click', () => { st.reading = !st.reading; render(); });
 $('#screenOff').addEventListener('click', () => { st.screenOn = false; render(); });
-$('#wake').addEventListener('click', () => { st.screenOn = true; render(); });
+$('#wake').addEventListener('click', () => { st.screenOn = true; render(); if (st.view === 'night') sleepSoon(10000); });
 $('#swScreen').addEventListener('click', () => { st.screenOn = !st.screenOn; render(); });
 $('#swClock').addEventListener('click', () => { st.clockOn = !st.clockOn; say(st.clockOn ? 'Clock display on.' : 'Clock display off. The alarm still goes off.'); render(); });
 

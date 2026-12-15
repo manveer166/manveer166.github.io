@@ -85,8 +85,8 @@ h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:500;lett
   <h2>A fabric loaf on an oak plinth, with the phone shut inside until morning</h2>
   <div class="grid">
     <div><b>340 × 180 × 170 mm</b><span>Overall, about the size of a large bread loaf</span></div>
-    <div><b>Red LED clock</b><span>An old-school seven-segment display behind smoked glass, always on: the night light is just the digits</span></div>
-    <div><b>7-inch screen</b><span>A low-cost touch LCD driven by the docked phone. At night its backlight switches fully off, so the room stays dark</span></div>
+    <div><b>Red LED clock</b><span>An old-school seven-segment display behind smoked glass. It stays on all night: the only light in the room is the digits</span></div>
+    <div><b>7-inch screen</b><span>A low-cost touch LCD (about $45) driven by the docked phone. It goes fully dark all night; a tap wakes it for 10 seconds</span></div>
     <div><b>Phone bay</b><span>166 × 88 × 28 mm under the lid, beside the Sleep A30 case and a ring charger</span></div>
     <div><b>Fingerprint</b><span>Locks the bay until the alarm; a second button is push to talk</span></div>
     <div><b>Oak drawer</b><span>Holds the sleep mask and the emergency key</span></div>
@@ -415,8 +415,9 @@ $('dock').onclick = () => {
 $('lock').onclick = () => {
   if (!S.docked) return say('Dock a phone first, then lock it in.');
   if (S.locked) return say('Already locked. The fingerprint can’t open it early; the bay opens itself at 07:00.');
-  S.locked = true; S.lid = false; S.alarm = false; S.morning = false;
-  say('Locked until 07:00. The bay opens itself when the alarm goes off.'); apply();
+  S.locked = true; S.lid = false; S.alarm = false; S.morning = false; S.screen = true;
+  say('Locked until 07:00. The bay opens itself when the alarm goes off. In a few seconds the 7-inch screen goes dark for the night.'); apply();
+  sleepSoon(8000);
 };
 $('lid').onclick = () => {
   if (S.locked) return say('Locked until 07:00. In an emergency, use the key in the drawer.');
@@ -452,18 +453,29 @@ document.querySelectorAll('[data-light]').forEach(b => b.onclick = () => {
   say({off: 'Light bar off.', read: 'Red reading light: dim and warm, kinder to sleep than white light.', sun: 'Sunrise: the light bar warms up over 30 minutes before the alarm.'}[S.light]); apply(); });
 document.querySelectorAll('[data-room]').forEach(b => b.onclick = () => { S.room = b.dataset.room; apply(); });
 
+// At night the 7-inch screen goes fully dark (backlight off); only the LED clock stays on. A tap wakes it briefly.
+let sleepT = 0;
+function sleepSoon(ms) {
+  clearTimeout(sleepT);
+  sleepT = setTimeout(() => {
+    if (S.locked && S.screen && !S.alarm) { S.screen = false; say('Lights out: the 7-inch screen is off for the night and only the red LED clock stays on. Tap the screen to wake it.'); apply(); }
+  }, ms);
+}
+
 // Tapping the 3D screen works like the real one: round toggles and the alarm buttons.
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 let downAt = null;
 cv.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
 cv.addEventListener('pointerup', e => {
-  if (!downAt || !screenPlane || !(S.docked && S.screen)) return;
+  if (!downAt || !screenPlane || !S.docked) return;
   const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null;
   if (moved > 6) return;
   const r = cv.getBoundingClientRect();
   ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, cam);
   const hit = ray.intersectObject(screenPlane)[0]; if (!hit || !hit.uv) return;
+  if (!S.screen) { S.screen = true; say('Screen awake for 10 seconds: tap a round button to switch a light or plug.'); apply(); if (S.locked) sleepSoon(10000); return; }
+  if (S.locked) sleepSoon(10000);
   const x = hit.uv.x * SCR.c.width, y = (1 - hit.uv.y) * SCR.c.height;
   const h = hits.find(o => o.r ? Math.hypot(x - o.x, y - o.y) <= o.r : Math.abs(x - o.x) <= o.w / 2 && Math.abs(y - o.y) <= o.h / 2);
   if (h) h.fn();
