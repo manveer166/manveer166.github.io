@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buds + Ring Case in 3D</title>
+<meta name="description" content="A 3D concept model of one charging case for Galaxy Buds 4 Pro and the Galaxy Ring, with a speaker built in. Drag to turn it, open either lid, flip it over or explode it.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F1F0EC;--ink:#1B1C1E;--dim:#5E6166;--line:#CFCDC6;--teal:#0E7C70}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+a{color:var(--teal)}
+.stage{position:relative;flex:1;min-height:300px;perspective:1600px;perspective-origin:50% 46%;touch-action:none;cursor:grab;overflow:hidden;user-select:none;outline:none}
+.stage:focus-visible{box-shadow:inset 0 0 0 2px var(--teal)}
+.head{position:absolute;left:0;top:0;padding:16px clamp(16px,3vw,32px);pointer-events:none;z-index:2}
+.head h1{font:600 clamp(24px,3.4vw,34px)/1.1 "Space Grotesk",sans-serif;margin:0}
+.head p{margin:4px 0 0;color:var(--dim)}
+.back{pointer-events:auto;font-size:14px;color:var(--dim);text-decoration:none}
+.back:hover{color:var(--ink)}
+.shadow{position:absolute;left:50%;top:76%;width:min(420px,60%);height:80px;transform:translate(-50%,-50%);background:radial-gradient(ellipse at center,rgba(0,0,0,.2),rgba(0,0,0,0) 70%)}
+.scene{position:absolute;left:50%;top:55%;width:0;height:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.scene.drag{transition:none}
+.g,.f,.pl{position:absolute;left:0;top:0;transform-style:preserve-3d}
+.g{transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.f>div,.pl>div,.d{position:absolute;box-sizing:border-box}
+.xb{display:none}
+.scene.x .xb{display:flex}
+.badge{left:-13px;top:-13px;width:26px;height:26px;border-radius:13px;background:var(--ink);color:#fff;font:600 13px Inter,sans-serif;align-items:center;justify-content:center}
+.legend{position:absolute;right:16px;top:16px;width:min(250px,42%);margin:0;padding:12px 16px;list-style:none;display:grid;gap:8px;background:rgba(255,255,255,.85);border-radius:12px;font-size:12.5px;line-height:1.4;z-index:2}
+.legend[hidden]{display:none}
+.legend li{display:flex;gap:8px;align-items:flex-start}
+.legend b{flex:none;width:18px;height:18px;border-radius:9px;background:var(--ink);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px 16px 8px}
+.bar button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.bar button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bar button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.specs{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;padding:0 16px 14px;margin:0;color:var(--dim);font-size:13px}
+@media (max-width:640px){.legend{left:12px;right:12px;top:auto;bottom:8px;width:auto;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.scene,.g{transition:none}}
+</style>
+</head>
+<body>
+<section class="stage" id="stage" tabindex="0" role="img" aria-label="3D concept model of the Buds + Ring Case. Drag, or use the arrow keys, to turn it.">
+  <div class="head"><a class="back" href="../../#budscase" target="_top">← M’s App Shelf</a><h1>Buds + Ring Case</h1><p>Concept model · drag to turn</p></div>
+  <div class="shadow" aria-hidden="true"></div>
+  <div class="scene" id="scene" aria-hidden="true">
+    <div class="g" id="topLid"><div class="f"></div></div>
+    <div class="g" id="topBody"><div class="f"></div>
+      <div class="pl" id="budPlane" style="left:-112px;top:-112px;width:224px;height:224px;transform:translate3d(0px,-92.6px,0px) rotateX(90deg)"></div>
+    </div>
+    <div class="g" id="band"><div class="f"></div>
+      <div class="d" style="left:-88px;top:-15px;width:176px;height:30px;border-radius:6px;transform:translate3d(0px,-3px,112.6px);background:radial-gradient(circle,rgba(20,21,24,.55) 1.4px,transparent 2px) 0 0/8px 8px"></div>
+      <div class="d" style="left:-24px;top:-3px;width:48px;height:6px;display:flex;gap:8px;transform:translate3d(-58px,17px,112.6px)"><i style="width:6px;height:6px;border-radius:3px;background:#19A28F"></i><i style="width:6px;height:6px;border-radius:3px;background:#19A28F"></i><i style="width:6px;height:6px;border-radius:3px;background:#19A28F"></i><i style="width:6px;height:6px;border-radius:3px;background:rgba(0,0,0,.18)"></i></div>
+      <div class="d" style="left:-18px;top:-6px;width:36px;height:12px;border-radius:6px;background:#1F2023;box-shadow:inset 0 0 0 3px #3A3C40;transform:translate3d(0px,6px,-112.6px) rotateY(180deg)"></div>
+      <div class="g" id="inner" style="transition:none"></div>
+    </div>
+    <div class="g" id="botBody"><div class="f"></div>
+      <div class="pl" id="ringPlane" style="left:-112px;top:-112px;width:224px;height:224px;transform:translate3d(0px,44.6px,0px) rotateX(-90deg)"></div>
+    </div>
+    <div class="g" id="botLid"><div class="f"></div></div>
+  </div>
+  <ol class="legend" id="legend" hidden>
+    <li><b>1</b><span>Buds tray, magnetic contacts</span></li>
+    <li><b>2</b><span>35 × 9 mm speaker, fires through the front grille</span></li>
+    <li><b>3</b><span>Sealed back chamber</span></li>
+    <li><b>4</b><span>About 1,000 mAh protected cell</span></li>
+    <li><b>5</b><span>Board: LE Audio, amp, fuel gauge, charger</span></li>
+    <li><b>6</b><span>Ring tray, spring-contact post for any size</span></li>
+    <li><b>7</b><span>Single USB-C port on the back</span></li>
+  </ol>
+</section>
+<div class="bar" role="group" aria-label="Model controls">
+  <button type="button" id="bTop" aria-pressed="false">Open buds lid</button>
+  <button type="button" id="bBot" aria-pressed="false">Open ring lid</button>
+  <button type="button" id="bFlip" aria-pressed="false">Flip over</button>
+  <button type="button" id="bX" aria-pressed="false">Exploded view</button>
+  <button type="button" id="bReset">Reset view</button>
+</div>
+<p class="specs"><span>About 56 × 56 × 47 mm</span><span>Charges buds, then ring, then case</span><span>Speaker plays above 50% battery</span></p>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+// Inside the shelf's own viewer, the way back is its close button.
+if (window.top !== window) $('.back').hidden = true;
+const COL = '#E9E8E4';
+const shade = (hex, amt) => {
+  const n = parseInt(hex.slice(1), 16), t = amt < 0 ? 0 : 255, p = Math.abs(amt);
+  const m = v => Math.round((t - v) * p + v);
+  return 'rgb(' + m((n >> 16) & 255) + ',' + m((n >> 8) & 255) + ',' + m(n & 255) + ')';
+};
+const sh = a => shade(COL, a);
+// A box as up to ten faces: six sides plus four chamfered corners when c > 0.
+function box(w, h, d, cx, cy, cz, p, c){
+  c = c || 0;
+  const out = [], ex = p.extra || '';
+  const add = (fw, fh, tf, bg, clip) => {
+    if (!bg || bg === 'none') return;
+    out.push('left:' + (-fw / 2) + 'px;top:' + (-fh / 2) + 'px;width:' + fw + 'px;height:' + fh + 'px;transform:' + tf + ';background:' + bg + ';' + (clip ? 'clip-path:' + clip + ';' : '') + ex);
+  };
+  const at = 'translate3d(' + cx + 'px,' + cy + 'px,' + cz + 'px) ';
+  const oct = c ? 'polygon(' + c + 'px 0px,' + (w - c) + 'px 0px,' + w + 'px ' + c + 'px,' + w + 'px ' + (d - c) + 'px,' + (w - c) + 'px ' + d + 'px,' + c + 'px ' + d + 'px,0px ' + (d - c) + 'px,0px ' + c + 'px)' : '';
+  add(w - 2 * c, h, at + 'translateZ(' + d / 2 + 'px)', p.front);
+  add(w - 2 * c, h, at + 'rotateY(180deg) translateZ(' + d / 2 + 'px)', p.back);
+  add(d - 2 * c, h, at + 'rotateY(90deg) translateZ(' + w / 2 + 'px)', p.right);
+  add(d - 2 * c, h, at + 'rotateY(-90deg) translateZ(' + w / 2 + 'px)', p.left);
+  add(w, d, at + 'rotateX(90deg) translateZ(' + h / 2 + 'px)', p.top, oct);
+  add(w, d, at + 'rotateX(-90deg) translateZ(' + h / 2 + 'px)', p.bottom, oct);
+  if (c){
+    const cw = Math.round(c * 14.142) / 10;
+    [[1, 1, 45], [1, -1, 135], [-1, -1, -135], [-1, 1, -45]].forEach((q, i) => {
+      add(cw, h, 'translate3d(' + (cx + q[0] * (w / 2 - c / 2)) + 'px,' + cy + 'px,' + (cz + q[1] * (d / 2 - c / 2)) + 'px) rotateY(' + q[2] + 'deg)', p.corners[i]);
+    });
+  }
+  return out;
+}
+const html = list => list.map(css => '<div style="' + css + '"></div>').join('');
+
+const smoke = 'rgba(52,56,62,.28)';
+const gloss = 'linear-gradient(135deg,rgba(255,255,255,.45),rgba(255,255,255,0) 46%),rgba(52,56,62,.24)';
+const lid = (t, b) => ({ top: t, bottom: b, front: smoke, back: smoke, left: smoke, right: smoke, corners: [smoke, smoke, smoke, smoke], extra: 'border:1px solid rgba(255,255,255,.3);' });
+const side = { front: sh(-.01), back: sh(-.16), left: sh(-.11), right: sh(-.05), corners: [sh(-.03), sh(-.13), sh(-.19), sh(-.09)] };
+
+// Built once: the two lids, the buds in their wells and the ring on its post.
+$('#topLid .f').innerHTML = html(box(224, 28, 224, 0, -14, 112, lid(gloss, 'none'), 18));
+$('#botLid .f').innerHTML = html(box(224, 24, 224, 0, 12, 112, lid('none', gloss), 18));
+let bud = '';
+[[60, -1], [164, 1]].forEach(([x, m]) => {
+  bud += '<div style="left:' + (x - 42) + 'px;top:52px;width:84px;height:132px;border-radius:42px;background:' + sh(-.17) + ';box-shadow:inset 0 6px 14px rgba(0,0,0,.25)"></div>';
+  bud += '<div style="left:' + (x - 12) + 'px;top:170px;width:7px;height:7px;border-radius:4px;background:#C9A44C"></div><div style="left:' + (x + 5) + 'px;top:170px;width:7px;height:7px;border-radius:4px;background:#C9A44C"></div>';
+  [2, 4, 6].forEach((z, i) => { bud += '<div style="left:' + (x + m * 5 - 8) + 'px;top:118px;width:16px;height:58px;border-radius:8px;background:' + (i === 2 ? '#D6D9DD' : '#B4B8BE') + ';transform:translateZ(' + z + 'px) rotate(' + m * 10 + 'deg)"></div>'; });
+  [2, 5, 8, 11].forEach((z, i) => {
+    const bw = 64 - i * 3, bh = 50 - i * 3;
+    bud += '<div style="left:' + (x - bw / 2) + 'px;top:' + (96 - bh / 2) + 'px;width:' + bw + 'px;height:' + bh + 'px;border-radius:50%;background:' + (i === 3 ? 'radial-gradient(circle at 40% 35%,#FFFFFF,#E6E6E3 72%)' : '#DCDCD8') + ';transform:translateZ(' + z + 'px)' + (i ? '' : ';box-shadow:0 2px 6px rgba(0,0,0,.18)') + '"></div>';
+  });
+});
+bud += '<div class="badge xb" style="left:8px;top:186px;transform:translateZ(3px)">1</div>';
+$('#budPlane').innerHTML = bud;
+let ring = '<div style="left:50px;top:50px;width:124px;height:124px;border-radius:62px;background:' + sh(-.16) + ';box-shadow:inset 0 4px 12px rgba(0,0,0,.22)"></div>';
+for (let i = 0; i < 5; i++) ring += '<div style="left:76px;top:76px;width:72px;height:72px;border-radius:50%;background:' + (i === 4 ? 'repeating-conic-gradient(#E6E8EB 0deg 108deg,#7E838A 108deg 120deg)' : '#C7CACE') + ';transform:translateZ(' + i * 3 + 'px)"></div>';
+for (let i = 0; i < 5; i++) ring += '<div style="left:62px;top:62px;width:100px;height:100px;border-radius:50%;border:11px solid ' + (i === 4 ? '#C9CDD2' : '#9AA0A7') + ';transform:translateZ(' + (1 + i * 2) + 'px)"></div>';
+ring += '<div class="badge xb" style="left:8px;top:8px;transform:translateZ(3px)">6</div>';
+$('#ringPlane').innerHTML = ring;
+
+const st = { rx: -22, ry: -36, flip: false, top: false, bot: false, x: false };
+let k = 1, drag = null, lastX = null;
+const stage = $('#stage'), scene = $('#scene');
+
+function build(){
+  // Only the exploded view changes these faces: the middle turns to glass and the parts inside appear.
+  const X = st.x, glass = 'rgba(255,255,255,.12)';
+  const band = X
+    ? { top: glass, bottom: glass, front: glass, back: glass, left: glass, right: glass, corners: [glass, glass, glass, glass], extra: 'border:1px solid rgba(27,28,30,.3);' }
+    : { top: 'none', bottom: 'none', front: sh(-.04), back: sh(-.19), left: sh(-.14), right: sh(-.08), corners: [sh(-.06), sh(-.16), sh(-.22), sh(-.12)] };
+  $('#topBody .f').innerHTML = html(box(224, 68, 224, 0, -58, 0, Object.assign({ top: sh(.12), bottom: X ? sh(-.24) : 'none' }, side), 18));
+  $('#band .f').innerHTML = html(box(224, 48, 224, 0, 0, 0, band, 18));
+  $('#botBody .f').innerHTML = html(box(224, 20, 224, 0, 34, 0, Object.assign({ top: X ? sh(.12) : 'none', bottom: sh(.04) }, side), 18));
+  if (!X){ $('#inner').innerHTML = ''; return; }
+  const dark = (t, s) => ({ top: t, bottom: s, front: s, back: s, left: s, right: s });
+  const ch = 'rgba(14,124,112,.16)';
+  const parts = [].concat(
+    box(204, 5, 183, 0, 12.5, -13.5, dark('#1F4A43', '#163830')),
+    box(184, 22, 112, 0, -3, -50, dark('#464A52', '#35383E')),
+    box(176, 30, 64, 10, -5, 46, { top: ch, bottom: ch, front: ch, back: ch, left: ch, right: ch, extra: 'border:1px solid rgba(14,124,112,.55);' }),
+    box(140, 34, 24, 20, -3, 92, { top: '#34373C', bottom: '#232528', front: 'radial-gradient(46% 34% at 50% 50%,#5A5E66 0 30%,#26282C 32% 72%,#3A3D42 74%)', back: '#2B2D31', left: '#2B2D31', right: '#2B2D31' })
+  );
+  const onTop = (x, y, z) => 'translate3d(' + x + 'px,' + y + 'px,' + z + 'px) rotateX(90deg)';
+  const badges = [['2', onTop(20, -20.8, 92)], ['3', onTop(-50, -20.8, 46)], ['4', onTop(0, -14.8, -50)], ['5', onTop(-90, 9.2, 46)], ['7', 'translate3d(-40px,6px,-113.4px) rotateY(180deg)']];
+  $('#inner').innerHTML = '<div class="f">' + html(parts) + '</div>' + badges.map(([n, t]) => '<div class="d badge" style="display:flex;transform:' + t + '">' + n + '</div>').join('');
+}
+function update(){
+  const ex = st.x ? { tl: -80, tb: -44, bb: 44, bl: 80 } : { tl: 0, tb: 0, bb: 0, bl: 0 };
+  const kk = st.x ? k * .8 : k;
+  scene.style.transform = 'scale3d(' + kk + ',' + kk + ',' + kk + ') rotateX(' + (st.rx + (st.flip ? 180 : 0)) + 'deg) rotateY(' + st.ry + 'deg) translate3d(0px,26px,0px)';
+  $('#topLid').style.transform = 'translate3d(0px,' + (-92 + ex.tl) + 'px,-112px) rotateX(' + (st.top ? 110 : 0) + 'deg)';
+  $('#topBody').style.transform = 'translate3d(0px,' + ex.tb + 'px,0px)';
+  $('#botBody').style.transform = 'translate3d(0px,' + ex.bb + 'px,0px)';
+  $('#botLid').style.transform = 'translate3d(0px,' + (44 + ex.bl) + 'px,-112px) rotateX(' + (st.bot ? -110 : 0) + 'deg)';
+  if (lastX !== st.x){ lastX = st.x; build(); }
+  scene.classList.toggle('x', st.x);
+  $('#legend').hidden = !st.x;
+  $('#bTop').setAttribute('aria-pressed', String(st.top));
+  $('#bBot').setAttribute('aria-pressed', String(st.bot));
+  $('#bFlip').setAttribute('aria-pressed', String(st.flip));
+  $('#bX').setAttribute('aria-pressed', String(st.x));
+}
+function fit(){
+  k = Math.max(.5, Math.min(1.3, stage.clientWidth / 600, stage.clientHeight / 560));
+  update();
+}
+$('#bTop').onclick = () => { st.top = !st.top; update(); };
+$('#bBot').onclick = () => { st.bot = !st.bot; update(); };
+$('#bFlip').onclick = () => { st.flip = !st.flip; update(); };
+$('#bX').onclick = () => { st.x = !st.x; update(); };
+$('#bReset').onclick = () => { Object.assign(st, { rx: -22, ry: -36, flip: false, top: false, bot: false, x: false }); update(); };
+stage.addEventListener('pointerdown', e => {
+  if (e.target.closest('a')) return;
+  drag = { x: e.clientX, y: e.clientY, rx: st.rx, ry: st.ry };
+  try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+  scene.classList.add('drag');
+});
+stage.addEventListener('pointermove', e => {
+  if (!drag) return;
+  st.ry = drag.ry + (e.clientX - drag.x) * .45;
+  st.rx = Math.max(-85, Math.min(85, drag.rx - (e.clientY - drag.y) * .45));
+  update();
+});
+const end = () => { if (!drag) return; drag = null; scene.classList.remove('drag'); };
+stage.addEventListener('pointerup', end);
+stage.addEventListener('pointercancel', end);
+stage.addEventListener('keydown', e => {
+  const d = { ArrowLeft: [0, -12], ArrowRight: [0, 12], ArrowUp: [12, 0], ArrowDown: [-12, 0] }[e.key];
+  if (!d) return;
+  e.preventDefault(); st.rx = Math.max(-85, Math.min(85, st.rx + d[0])); st.ry += d[1]; update();
+});
+addEventListener('resize', fit);
+fit();
+})();
+</script>
+</body>
+</html>

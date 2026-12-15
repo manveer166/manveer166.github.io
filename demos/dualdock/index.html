@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dual Dock in 3D</title>
+<meta name="description" content="A 3D concept model of Dual Dock: the Pixel Watch charging dock and the Fitbit Air charging puck back to back on a slim door-style hinge, opening flat to charge both from one USB-C socket.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#16181B;--ink:#F1F0EC;--dim:#A9ADB3;--line:#3A3D42;--alu:#C3C7CC}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+a{color:var(--alu)}
+.stage{position:relative;flex:1;min-height:300px;perspective:1700px;perspective-origin:50% 46%;touch-action:none;cursor:grab;overflow:hidden;user-select:none;outline:none}
+.stage:focus-visible{box-shadow:inset 0 0 0 2px var(--alu)}
+.head{position:absolute;left:0;top:0;padding:16px clamp(16px,3vw,32px);pointer-events:none;z-index:2}
+.head h1{font:600 clamp(24px,3.4vw,34px)/1.1 "Space Grotesk",sans-serif;margin:0}
+.head p{margin:4px 0 0;color:var(--dim)}
+.back{pointer-events:auto;font-size:14px;color:var(--dim);text-decoration:none}
+.back:hover{color:var(--ink)}
+.shadow{position:absolute;left:50%;top:66%;width:min(460px,64%);height:96px;transform:translate(-50%,-50%);background:radial-gradient(ellipse at center,rgba(0,0,0,.5),rgba(0,0,0,0) 70%)}
+.scene{position:absolute;left:50%;top:48%;width:0;height:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.scene.drag{transition:none}
+.g,.f,.pl{position:absolute;left:0;top:0;transform-style:preserve-3d}
+.g{transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.f>div,.pl>div,.d{position:absolute;box-sizing:border-box}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px 16px 8px}
+.bar button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:#22252A;color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.bar button[aria-pressed="true"]{background:var(--alu);color:#16181B;border-color:var(--alu)}
+.bar button:focus-visible{outline:2px solid var(--alu);outline-offset:2px}
+.specs{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;padding:0 16px 14px;margin:0;color:var(--dim);font-size:13px}
+@media (prefers-reduced-motion:reduce){.scene,.g{transition:none}}
+</style>
+</head>
+<body>
+<section class="stage" id="stage" tabindex="0" role="img" aria-label="3D concept model of Dual Dock. Drag, or use the arrow keys, to turn it.">
+  <div class="head"><a class="back" href="../../#dualdock" target="_top">← M’s App Shelf</a><h1>Dual Dock</h1><p>Concept model · drag to turn</p></div>
+  <div class="shadow" aria-hidden="true"></div>
+  <div class="scene" id="scene" aria-hidden="true">
+    <div class="f" id="aFaces"></div>
+    <div class="pl" style="left:-81px;top:-123px;width:162px;height:246px;transform:translate3d(0px,-61.6px,0px) rotateX(90deg)">
+      <div style="left:21px;top:23px;width:120px;height:200px;border-radius:60px;background:linear-gradient(90deg,#EDEDEA 0%,#D2D2CE 50%,#EDEDEA 100%);box-shadow:inset 0 2px 6px rgba(0,0,0,.18);transform:translateZ(.4px)"></div>
+      <div style="left:74px;top:94px;width:14px;height:14px;border-radius:7px;background:radial-gradient(circle at 40% 35%,#F3DC94,#B98F35 75%);transform:translateZ(1px)"></div>
+      <div style="left:74px;top:138px;width:14px;height:14px;border-radius:7px;background:radial-gradient(circle at 40% 35%,#F3DC94,#B98F35 75%);transform:translateZ(1px)"></div>
+    </div>
+    <div class="d" style="left:-27px;top:-9px;width:54px;height:18px;border-radius:9px;background:#1B1C1E;box-shadow:inset 0 0 0 4px #3A3C40;transform:translate3d(0px,-32px,-123.8px) rotateY(180deg)"></div>
+    <div class="f" id="hingeA"></div>
+    <div class="g" id="bGroup">
+      <div class="f" id="bFaces"></div>
+      <div class="pl" style="left:-81px;top:-123px;width:162px;height:246px;transform:translate3d(-90px,61.6px,0px) rotateX(-90deg)">
+        <div style="left:75px;top:101px;width:12px;height:12px;border-radius:6px;background:radial-gradient(circle at 40% 35%,#F3DC94,#B98F35 75%);transform:translateZ(1px)"></div>
+        <div style="left:75px;top:133px;width:12px;height:12px;border-radius:6px;background:radial-gradient(circle at 40% 35%,#F3DC94,#B98F35 75%);transform:translateZ(1px)"></div>
+        <div style="left:76px;top:208px;width:10px;height:10px;border-radius:5px;background:#DADAD6;box-shadow:0 1px 2px rgba(0,0,0,.25);transform:translateZ(1px)"></div>
+      </div>
+      <div class="f" id="hingeB"></div>
+    </div>
+  </div>
+</section>
+<div class="bar" role="group" aria-label="Model controls">
+  <button type="button" data-pose="closed" aria-pressed="true">Closed</button>
+  <button type="button" data-pose="half" aria-pressed="false">Half open</button>
+  <button type="button" data-pose="open" aria-pressed="false">Open flat</button>
+  <button type="button" id="bReset">Reset view</button>
+</div>
+<p class="specs"><span>Closed about 41 × 30 × 20 mm</span><span>Open about 41 × 57 × 10 mm</span><span>One USB-C socket</span></p>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+// Inside the shelf's own viewer, the way back is its close button.
+if (window.top !== window) $('.back').hidden = true;
+const shade = (hex, amt) => {
+  const n = parseInt(hex.slice(1), 16), t = amt < 0 ? 0 : 255, p = Math.abs(amt);
+  const m = v => Math.round((t - v) * p + v);
+  return 'rgb(' + m((n >> 16) & 255) + ',' + m((n >> 8) & 255) + ',' + m(n & 255) + ')';
+};
+const f2 = v => (+v).toFixed(2);
+const html = list => list.map(css => '<div style="' + css + '"></div>').join('');
+function box(w, h, d, cx, cy, cz, p){
+  const at = 'translate3d(' + cx + 'px,' + cy + 'px,' + cz + 'px) ';
+  const face = (fw, fh, tf, bg) => 'left:' + (-fw / 2) + 'px;top:' + (-fh / 2) + 'px;width:' + fw + 'px;height:' + fh + 'px;transform:' + at + tf + ';background:' + bg + ';';
+  return [face(w, h, 'translateZ(' + d / 2 + 'px)', p.front), face(w, h, 'rotateY(180deg) translateZ(' + d / 2 + 'px)', p.back),
+    face(d, h, 'rotateY(90deg) translateZ(' + w / 2 + 'px)', p.right), face(d, h, 'rotateY(-90deg) translateZ(' + w / 2 + 'px)', p.left),
+    face(w, d, 'rotateX(90deg) translateZ(' + h / 2 + 'px)', p.top), face(w, d, 'rotateX(-90deg) translateZ(' + h / 2 + 'px)', p.bottom)];
+}
+// A charging puck: a pill-shaped slab, its round ends built from eight facets each.
+function pill(L, W, H, cx, cy, cz, topBg, botBg){
+  const out = [], base = '#F3F3F1', r = W / 2, s = L - W;
+  const at = (x, y, z) => 'translate3d(' + f2(x) + 'px,' + f2(y) + 'px,' + f2(z) + 'px) ';
+  const push = (w, h, tf, bg, extra) => out.push('left:' + f2(-w / 2) + 'px;top:' + f2(-h / 2) + 'px;width:' + f2(w) + 'px;height:' + f2(h) + 'px;transform:' + tf + ';background:' + bg + ';' + (extra || ''));
+  const side = th => { const t = th * Math.PI / 180, dot = -.5 * Math.sin(t) + .866 * Math.cos(t); return shade(base, -.03 - .16 * (1 - dot) / 2); };
+  push(W, L, at(cx, cy, cz) + 'rotateX(90deg) translateZ(' + H / 2 + 'px)', topBg, 'border-radius:' + r + 'px;');
+  push(W, L, at(cx, cy, cz) + 'rotateX(-90deg) translateZ(' + H / 2 + 'px)', botBg, 'border-radius:' + r + 'px;');
+  push(s + 2, H, at(cx, cy, cz) + 'rotateY(90deg) translateZ(' + r + 'px)', side(90));
+  push(s + 2, H, at(cx, cy, cz) + 'rotateY(-90deg) translateZ(' + r + 'px)', side(-90));
+  const n = 8, step = 180 / n, fw = 2 * r * Math.sin(Math.PI / (2 * n)) + 1.5, R = r * Math.cos(Math.PI / (2 * n));
+  [1, -1].forEach(e => {
+    for (let i = 0; i < n; i++){
+      const th = (e === 1 ? 90 : 270) - step / 2 - step * i, t = th * Math.PI / 180;
+      push(fw, H, at(cx + R * Math.sin(t), cy, cz + e * s / 2 + R * Math.cos(t)) + 'rotateY(' + th + 'deg)', side(th));
+    }
+  });
+  return out;
+}
+// One hinge knuckle: an eight-sided rod along the hinge line.
+function rod(R, L, cx, cy, cz, col){
+  const out = [], fw = 2 * R * Math.tan(Math.PI / 8) + .8;
+  for (let i = 0; i < 8; i++){
+    const a = 22.5 + 45 * i, t = a * Math.PI / 180;
+    out.push('left:' + (-L / 2) + 'px;top:' + f2(-fw / 2) + 'px;width:' + L + 'px;height:' + f2(fw) + 'px;transform:translate3d(' + f2(cx + R * Math.cos(t)) + 'px,' + f2(cy + R * Math.sin(t)) + 'px,' + cz + 'px) rotateZ(' + a + 'deg) rotateY(90deg);background:' + shade(col, -.04 - .3 * (1 + Math.sin(t)) / 2) + ';');
+  }
+  const Rc = R / Math.cos(Math.PI / 8), pts = [];
+  for (let i = 0; i < 8; i++){ const t = i * Math.PI / 4; pts.push(f2(Rc + Rc * Math.cos(t)) + 'px ' + f2(Rc + Rc * Math.sin(t)) + 'px'); }
+  [1, -1].forEach(e => out.push('left:' + f2(-Rc) + 'px;top:' + f2(-Rc) + 'px;width:' + f2(2 * Rc) + 'px;height:' + f2(2 * Rc) + 'px;transform:translate3d(' + cx + 'px,' + cy + 'px,' + (cz + e * L / 2) + 'px)' + (e < 0 ? ' rotateY(180deg)' : '') + ';background:' + shade(col, -.08) + ';clip-path:polygon(' + pts.join(',') + ');'));
+  return out;
+}
+const HC = '#C3C7CC';
+const metal = { top: shade(HC, .12), bottom: shade(HC, -.3), front: shade(HC, -.06), back: shade(HC, -.2), left: shade(HC, -.14), right: shade(HC, -.1) };
+const face = '#F7F7F5', back = shade('#F3F3F1', -.1);
+$('#aFaces').innerHTML = html(pill(246, 162, 58, 0, -32, 0, face, back));
+$('#bFaces').innerHTML = html(pill(246, 162, 58, -90, 32, 0, back, face));
+$('#hingeA').innerHTML = html([].concat(box(36, 3, 84, 72, -1.5, 0, metal), rod(9, 26, 90, 0, -29, HC), rod(9, 26, 90, 0, 29, HC)));
+$('#hingeB').innerHTML = html([].concat(box(36, 3, 84, -18, 1.5, 0, metal), rod(9, 26, 0, 0, 0, HC)));
+
+const st = { rx: -24, ry: -32, pose: 'closed' };
+const POSE = { closed: [0, -9, 0], half: [-90, -35, -55], open: [-180, -90, 32] };
+let k = 1, drag = null;
+const stage = $('#stage'), scene = $('#scene');
+function update(){
+  const [phi, sx, sy] = POSE[st.pose];
+  scene.style.transform = 'scale3d(' + k + ',' + k + ',' + k + ') rotateX(' + st.rx + 'deg) rotateY(' + st.ry + 'deg) translate3d(' + sx + 'px,' + sy + 'px,0px)';
+  $('#bGroup').style.transform = 'translate3d(90px,0px,0px) rotateZ(' + phi + 'deg)';
+  for (const b of document.querySelectorAll('[data-pose]')) b.setAttribute('aria-pressed', String(b.dataset.pose === st.pose));
+}
+function fit(){
+  k = Math.max(.5, Math.min(1.4, stage.clientWidth / 620, stage.clientHeight / 460));
+  update();
+}
+for (const b of document.querySelectorAll('[data-pose]')) b.onclick = () => { st.pose = b.dataset.pose; update(); };
+$('#bReset').onclick = () => { Object.assign(st, { rx: -24, ry: -32, pose: 'closed' }); update(); };
+stage.addEventListener('pointerdown', e => {
+  if (e.target.closest('a')) return;
+  drag = { x: e.clientX, y: e.clientY, rx: st.rx, ry: st.ry };
+  try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+  scene.classList.add('drag');
+});
+stage.addEventListener('pointermove', e => {
+  if (!drag) return;
+  st.ry = drag.ry + (e.clientX - drag.x) * .45;
+  st.rx = Math.max(-85, Math.min(85, drag.rx - (e.clientY - drag.y) * .45));
+  update();
+});
+const end = () => { if (!drag) return; drag = null; scene.classList.remove('drag'); };
+stage.addEventListener('pointerup', end);
+stage.addEventListener('pointercancel', end);
+stage.addEventListener('keydown', e => {
+  const d = { ArrowLeft: [0, -12], ArrowRight: [0, 12], ArrowUp: [12, 0], ArrowDown: [-12, 0] }[e.key];
+  if (!d) return;
+  e.preventDefault(); st.rx = Math.max(-85, Math.min(85, st.rx + d[0])); st.ry += d[1]; update();
+});
+addEventListener('resize', fit);
+fit();
+})();
+</script>
+</body>
+</html>
