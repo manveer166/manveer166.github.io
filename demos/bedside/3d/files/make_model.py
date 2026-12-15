@@ -1,8 +1,10 @@
 """
 Bedside: the oval. Seen from the front the body is a soft oval (a superellipse), with every edge rounded front and back.
-One smoked-glass oval window holds the red LED clock on top and the 7-inch screen below it. The top lifts as a lid over
-the phone; the snooze bar and Stop button sit on the top in front of it, curved to follow the surface. It stands on an
-oak plinth with a drawer for the buds, the ring charger, a sleep mask and the emergency key.
+One smoked-glass oval window holds the red LED clock on top and the 7-inch screen below it, and a ring of warm light
+round the window is the sunrise. The top lifts as a lid over the phone; the snooze bar and Stop button sit on the top in
+front of it, curved to follow the surface. A red gooseneck reading light lies in a groove along the top-back curve and
+lifts out from a pivot at the back right. It stands on an oak plinth with a drawer for the buds, the ring charger, a
+sleep mask and the emergency key.
 
 Units are millimetres; the GLB is written in metres for three.js.
 
@@ -86,11 +88,13 @@ def front_box(w, h, depth, x, z):
 
 
 # ---- Layout ----
-WIN = dict(a=108, c=72, x=0, z=ZC + 2)                       # the smoked-glass oval window
+WIN = dict(a=108, c=70, x=0, z=ZC + 1)                       # the smoked-glass oval window
+SUN = dict(a_in=111, c_in=73, a_out=116, c_out=78)            # the sunrise ring round it: a 5 mm diffuser in the fabric
 SCREEN = dict(w=154, h=86, x=0, z=ZC - 10)                   # 7-inch touch screen, 1024x600, the lower and larger display
-CLOCK = dict(w=80, h=30, x=0, z=ZC + 54)                     # red LED clock above it
-LID_Z, LID_Y = 212.0, (-25.0, 84.0)                          # the top lifts above this height, between these front and back lines
-BAY = dict(w=176, d=96, x=0, y=30)                           # phone bay under the lid (big phones, cases)
+CLOCK = dict(w=80, h=30, x=0, z=ZC + 52)                     # red LED clock above it
+LID_Z, LID_Y = 212.0, (-28.0, 62.0)                          # the top lifts above this height, between these front and back lines
+BAY = dict(w=176, d=84, x=0, y=17)                           # phone bay under the lid (big phones, cases)
+ARM = dict(y=72.0, x0=105.0, x1=-95.0, r=5.0, groove=6.2)    # gooseneck: lies in a groove at the top back, pivot at x0, head at x1
 SNOOZE = dict(w=150, d=14, x=-18, y=-45)                     # snooze bar on the top, in front of the lid
 STOP = dict(r=8.5, x=78, y=-45)                              # Stop button beside it
 BASE = dict(w=280, d=170, r=60)                              # soft-cornered oak plinth
@@ -107,6 +111,31 @@ def base_front_y(x):
     if abs(x) <= flat:
         return -BASE["d"] / 2
     return -BASE["d"] / 2 + BASE["r"] - math.sqrt(BASE["r"] ** 2 - (abs(x) - flat) ** 2)
+
+
+def top_z(x, y, k=2000):
+    """Height of the outer surface at (x, y), from the same spheres the hull is built from."""
+    dy = max(0.0, abs(y) - (D / 2 - R))
+    best = -1e9
+    for i in range(k):
+        xs, zs = se(2 * math.pi * i / k, A - R, C - R)
+        q = R * R - (x - xs) ** 2 - dy * dy
+        if q > 0:
+            best = max(best, ZC + zs + math.sqrt(q))
+    return best
+
+
+def arm_path(n=41, sink=4.0):
+    """The stowed gooseneck's centre line along the top-back curve, `sink` mm under the surface."""
+    return [(x, ARM["y"], top_z(x, ARM["y"]) - sink) for x in np.linspace(ARM["x0"], ARM["x1"], n)]
+
+
+def arm_groove():
+    pts = arm_path()
+    segs = [Manifold.batch_hull([Manifold.sphere(ARM["groove"], 32).translate(a), Manifold.sphere(ARM["groove"], 32).translate(b)]) for a, b in zip(pts, pts[1:])]
+    pocket = Manifold.sphere(9.0, 32).translate(pts[-1])        # the shade at the tip
+    pivot = Manifold.cylinder(12, 9.0, 9.0, 48).translate((pts[0][0], pts[0][1], pts[0][2] - 6))
+    return Manifold.batch_boolean(segs + [pocket, pivot], __import__('manifold3d').OpType.Add)
 
 
 def lid_region():
@@ -170,7 +199,8 @@ def body_shell():
     shell -= front_box(CLOCK["w"], CLOCK["h"], 12, CLOCK["x"], CLOCK["z"])                        # clock window
     shell -= lid_region()                                                                         # the lid lifts off here
     shell -= (snooze_foot(1.0) + stop_foot(0.5)) ^ Manifold.cube((W + 60, D + 60, 200), False).translate((-(W + 60) / 2, -(D + 60) / 2, 150))  # holes for the top buttons
-    shell -= Manifold.cube((150, 8, 10), True).translate((0, D / 2 - 1, 190))                     # light bar slot at the back
+    shell -= oval_prism(SUN["a_out"], SUN["c_out"], 6, WIN["x"], WIN["z"]) - oval_prism(SUN["a_in"], SUN["c_in"], 6, WIN["x"], WIN["z"])  # sunrise ring
+    shell -= arm_groove()                                                                         # groove for the reading light
     return shell
 
 
@@ -220,7 +250,8 @@ outer -= oval_prism(WIN["a"], WIN["c"], 2.2, WIN["x"], WIN["z"])
 outer -= lid_region()
 outer -= rrect_prism(BAY["w"], BAY["d"], 40, 12, BAY["x"], BAY["y"], LID_Z - 28)                  # the bay under the lid
 outer -= top_slots(body_hull())
-outer -= Manifold.cube((152, 3, 10), True).translate((0, D / 2 + 0.5, 190))                         # light bar groove
+outer -= oval_prism(SUN["a_out"], SUN["c_out"], 2.2, WIN["x"], WIN["z"]) - oval_prism(SUN["a_in"], SUN["c_in"], 2.2, WIN["x"], WIN["z"])
+outer -= arm_groove()
 well_floor = rrect_prism(BAY["w"] - 2, BAY["d"] - 2, 2, 12, BAY["x"], BAY["y"], LID_Z - 28)
 
 parts = {
@@ -236,7 +267,7 @@ parts = {
     "talk": (Manifold.cylinder(4, TALK["r"], TALK["r"], SEG).rotate((90, 0, 0)).translate((TALK["x"], base_front_y(TALK["x"]) + 3.2, TALK["z"])), (26, 23, 21, 255)),
     "snooze": (snooze_bar(), (174, 138, 105, 255)),
     "stop": (stop_button(), (196, 69, 47, 255)),
-    "lightbar": (Manifold.batch_hull([Manifold.sphere(4, SEG).translate((-70, D / 2 + 0.5, 190)), Manifold.sphere(4, SEG).translate((70, D / 2 + 0.5, 190))]), (242, 166, 90, 255)),
+    "sunring": ((oval_prism(SUN["a_out"], SUN["c_out"], 1.6, WIN["x"], WIN["z"]) - oval_prism(SUN["a_in"], SUN["c_in"], 1.6, WIN["x"], WIN["z"])).translate((0, 0.6, 0)), (236, 228, 218, 255)),
     # props: the phone in its bay; the buds case and ring charger in the drawer
     "phone": (rrect_prism(158, 74, 9, 10, BAY["x"], BAY["y"], LID_Z - 26), (24, 24, 26, 255)),
     "buds": (rrect_prism(65, 65, 26, 20, BUDS["x"], BUDS["y"], DRAWER["z"] - DRAWER["h"] / 2 + 2), (238, 234, 228, 255)),
@@ -245,4 +276,7 @@ parts = {
 for name, (m, c) in parts.items():
     scene.add_geometry(part(m, name, c), node_name=name, geom_name=name)
 scene.export(os.path.join(OUT, "bedside.glb"))
+# The stowed gooseneck path, for the viewer (metres, viewer axes: x right, y up, z towards the front)
+import json
+json.dump([[round(x / 1000, 4), round(z / 1000, 4), round(-y / 1000, 4)] for x, y, z in arm_path(n=21)], open(os.path.join(OUT, "arm_path.json"), "w"))
 print("bedside.glb written,", sum(len(g.faces) for g in scene.geometry.values()), "faces")
