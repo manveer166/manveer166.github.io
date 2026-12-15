@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bedside</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, low-light, nothing shouts at bedtime
+   IDEA: the box from the design canvas, working: a plain clock on its own, a smart screen when the phone is in
+   COLOUR and TYPE: charcoal shell, smoked glass, ember digits at night, amber at sunrise; Space Grotesk for time, Inter for words */
+:root{--ink:#2B1D16;--mute:#6B5447;--ember:#D9503D;--ember2:#E86A55;--amber:#F2A65A;--line:#E6D3BE;--card:#FFFBF6}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{min-height:100vh;background:#EDE6DE;color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px 16px 20px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ember2);outline-offset:2px}
+
+.stage{position:relative;width:min(800px,100%);padding-top:12px}
+.bar{position:absolute;top:2px;left:5.8%;right:5.8%;height:7px;border-radius:4px;background:#4A403B;transition:background .6s,box-shadow .6s}
+.bar.red{background:#E8503A;box-shadow:0 -4px 18px rgba(232,80,58,.55)}
+.bar.amber{background:var(--amber);box-shadow:0 -6px 28px rgba(242,166,90,.75)}
+.box{position:relative;aspect-ratio:860/380;border-radius:4.6%/10.5%;background:#262220;overflow:hidden;container-type:inline-size;box-shadow:0 26px 50px rgba(43,29,22,.25)}
+.seam{position:absolute;left:2.3%;right:2.3%;top:3.7%;height:1px;background:#3A3330}
+.clockwin{position:absolute;left:5.8%;top:13.2%;width:32.6%;height:44.7%;border-radius:2.3cqw;background:#0B0908;border:1px solid #3A3330;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8cqw}
+.digits{font:300 9.6cqw/1 'Space Grotesk',sans-serif;letter-spacing:-.3cqw;color:var(--ember);font-variant-numeric:tabular-nums;transition:color .4s}
+.digits.ring{color:var(--amber)}
+.cstat{display:flex;align-items:center;gap:1.6cqw;font-size:max(10px,1.45cqw);color:#A8958A}
+.cstat span{display:flex;align-items:center;gap:.5cqw}
+.cstat svg{width:max(10px,1.4cqw);height:max(10px,1.4cqw)}
+.dot{width:max(6px,.8cqw);height:max(6px,.8cqw);border-radius:50%;background:var(--ember2)}
+.offtxt{font-size:max(10px,1.45cqw);color:#8A7A70}
+.knob{position:absolute;top:64.2%;width:4.6cqw;height:4.6cqw;border-radius:50%;background:#1A1715;border:1px solid #3A3330;display:flex;align-items:center;justify-content:center;color:#8A7F76}
+.knob svg{width:55%;height:55%}
+.screen{position:absolute;left:44.2%;top:11%;width:49.4%;height:65.8%;border:.7cqw solid #141110;border-radius:1.6cqw;background:#0A0909;overflow:hidden}
+.drawer{position:absolute;left:0;right:0;bottom:0;height:18.4%;background:#B98A5E;display:flex;align-items:center;justify-content:center}
+.drawer i{width:16%;height:9%;border-radius:4px;background:#8F6743}
+
+/* The 7-inch screen. Sizes are in cqw of the box, so the screen scales with it. */
+.scr{position:absolute;inset:0;padding:1.8cqw 2cqw;display:flex;flex-direction:column;font-size:max(9px,1.5cqw);color:#A8958A}
+.scr h2{margin:.4cqw 0 0;font:500 max(12px,2.3cqw)/1.15 'Space Grotesk',sans-serif;color:#F3E6DC}
+.t{font:300 max(12px,2.9cqw)/1 'Space Grotesk',sans-serif;color:#D7C4B8;font-variant-numeric:tabular-nums}
+.rows{list-style:none;margin:1.2cqw 0 0;padding:0;display:flex;flex-direction:column;gap:.6cqw}
+.rows li{display:flex;justify-content:space-between;align-items:center;min-height:2.9cqw;padding:0 1.2cqw;border-radius:.8cqw;background:#1A1412;color:#E9DCD3}
+.rows em{font-style:normal;color:#A8958A}
+.btns{margin-top:auto;display:flex;gap:.8cqw}
+.primary{flex:1;min-height:3.8cqw;border:0;border-radius:1cqw;background:var(--amber);color:#1A1210;font-weight:600;font-size:max(9px,1.5cqw)}
+.ghost{min-height:3.8cqw;padding:0 1.4cqw;border:1px solid #3A2C26;border-radius:1cqw;background:transparent;color:#E9DCD3;font-size:max(9px,1.5cqw)}
+.ghost[aria-pressed=true]{border-color:#E8503A;color:#F3B3A6}
+.night{align-items:center;justify-content:center;text-align:center}
+.big{font:300 max(28px,7.4cqw)/1 'Space Grotesk',sans-serif;letter-spacing:-.25cqw;color:var(--ember);font-variant-numeric:tabular-nums}
+.night .btns{position:absolute;left:2cqw;right:2cqw;bottom:1.8cqw}
+.night .btns button{flex:1}
+.early{flex-direction:row;align-items:center;gap:2.4cqw}
+.ringwrap{position:relative;width:13cqw;height:13cqw;flex-shrink:0}
+.ringwrap svg{width:100%;height:100%}
+.ringwrap b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:300 max(14px,3.2cqw)/1 'Space Grotesk',sans-serif;color:#F3E6DC}
+.early p{margin:.6cqw 0 0}
+.cream{background:#F6EBDD;color:var(--ink)}
+.cream h2{color:var(--ink)}
+.sun{position:absolute;left:50%;bottom:0;width:26cqw;height:13cqw;margin-left:-13cqw;border-radius:13cqw 13cqw 0 0;background:var(--amber)}
+.halo{position:absolute;left:50%;bottom:0;width:32cqw;height:16cqw;margin-left:-16cqw;border-radius:16cqw 16cqw 0 0;background:#F7D2A6}
+.alarm{align-items:center;text-align:center}
+.alarm>*:not(.sun):not(.halo):not(.btns){position:relative}
+.alarm .big{color:var(--ink)}
+.spot{margin-top:.8cqw;padding:.4cqw 1.2cqw;border-radius:2cqw;background:#FFFBF6;border:1px solid var(--line)}
+.alarm .btns{position:absolute;left:2cqw;right:2cqw;bottom:1.8cqw;justify-content:space-between}
+.alarm .btns button{width:14cqw;min-height:3.8cqw;border-radius:1cqw;font-weight:600;font-size:max(9px,1.5cqw)}
+.snooze{border:2px solid var(--ink);background:transparent;color:var(--ink)}
+.stop{border:0;background:var(--ink);color:#F6EBDD}
+.lbl{font-size:max(8px,1.2cqw);font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.stages i,.legend i{display:block}
+.stages{flex-shrink:0;display:flex;height:1.8cqw;margin-top:1cqw;border-radius:.6cqw;overflow:hidden}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3cqw 1.6cqw;margin-top:.8cqw}
+.legend span{display:flex;align-items:center;gap:.6cqw}.legend i{width:1cqw;height:1cqw;border-radius:2px}
+.legend b{margin-left:auto;font-weight:600}
+.stats{display:flex;gap:.8cqw;margin-top:1cqw}
+.stats div{flex:1;padding:.6cqw .9cqw;border-radius:.8cqw;background:#FFFBF6;border:1px solid var(--line)}
+.stats small{display:block;color:var(--mute)}.stats b{font:400 max(11px,2cqw)/1.2 'Space Grotesk',sans-serif}
+.cream .primary{background:var(--ink);color:#F6EBDD}
+.offscr{align-items:center;justify-content:center;text-align:center;color:#8A7A70}
+.wake{position:absolute;inset:0;border:0;background:#000;color:#8A7A70;font-size:max(9px,1.4cqw)}
+
+/* The controls under the box */
+.toast{width:min(800px,100%);min-height:22px;margin:0;font-size:14px;color:var(--mute);text-align:center}
+.panel{width:min(800px,100%);display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:12px}
+.card{padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:10px;background:#EFE2D3}
+.seg button{min-height:36px;border:0;border-radius:8px;background:transparent;font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#F6EBDD}
+.seg button:disabled{opacity:.5;cursor:not-allowed}
+.time{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.time label{font-size:14px;font-weight:500}
+.time input{width:108px;min-height:36px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:15px}
+.meta{margin:-4px 0 0;font-size:12px;color:var(--mute)}
+.sw{display:flex;align-items:center;justify-content:space-between;min-height:36px;padding:0;border:0;background:transparent;font-size:14px;font-weight:500;text-align:left}
+.sw i{position:relative;width:44px;height:26px;border-radius:13px;background:#D9C7B4;flex-shrink:0;transition:background .2s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.sw[aria-pressed=true] i{background:#C4452F}.sw[aria-pressed=true] i::after{left:21px}
+.jump{min-height:40px;border:0;border-radius:10px;background:var(--ink);color:#F6EBDD;font-weight:600;font-size:14px}
+.card p{margin:0;font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bar" id="bar" aria-hidden="true"></div>
+  <div class="box" role="group" aria-label="The Bedside box">
+    <div class="seam"></div>
+    <div class="clockwin" aria-label="Always-on clock display">
+      <div class="digits" id="digits">--:--</div>
+      <div class="cstat" id="cstat">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg><b id="cAlarm" style="font-weight:400">07:00</b></span>
+        <span id="cPhone"><i class="dot"></i>Phone</span>
+      </div>
+      <div class="offtxt" id="clockOff" hidden>Display off</div>
+    </div>
+    <span class="knob" style="left:8.1%" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 11v4M8.5 8.5A5 5 0 0 1 17 12v2M7 12a5 5 0 0 1 .3-1.7M7 15v-1M12 3a9 9 0 0 1 9 9M3 12a9 9 0 0 1 4-7.5M10 21a8 8 0 0 1-2-5M14 21a9 9 0 0 0 1.5-4"/></svg></span>
+    <span class="knob" style="left:14.6%" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+
+    <div class="screen" aria-label="7-inch screen">
+      <section class="scr offscr" data-s="out"><p>Dock your phone to wake this screen</p></section>
+      <section class="scr" data-s="sleep"><button class="wake" id="wake">Screen off. The clock keeps the time. Tap to wake.</button></section>
+
+      <section class="scr" data-s="ready">
+        <span class="t" data-now>--:--</span>
+        <span style="margin-top:.4cqw">Phone docked · charging</span>
+        <h2>Ready for bed?</h2>
+        <ul class="rows">
+          <li>Oura Ring 4 <em>ready</em></li>
+          <li>Soundcore Sleep A30 <em>connected</em></li>
+          <li><span>Alarm <span data-alarm>07:00</span></span> <em>synced</em></li>
+        </ul>
+        <div class="btns" style="margin-top:auto;padding-top:1cqw">
+          <button class="ghost" data-read aria-pressed="true">Red light</button>
+          <button class="primary" id="lock">Lock phone until <span data-alarm>07:00</span></button>
+        </div>
+      </section>
+
+      <section class="scr night" data-s="night">
+        <div class="big" data-now>--:--</div>
+        <p style="margin:.6cqw 0 0">Phone locked until <span data-alarm>07:00</span></p>
+        <div class="btns">
+          <button class="ghost" data-read aria-pressed="true">Red light</button>
+          <button class="ghost" id="screenOff">Screen off</button>
+          <button class="ghost" id="early">Open early</button>
+        </div>
+      </section>
+
+      <section class="scr early" data-s="early">
+        <div class="ringwrap">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="#2A201C" stroke-width="7"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="#E86A55" stroke-width="7" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0" transform="rotate(-90 60 60)"/></svg>
+          <b id="left" role="timer" aria-live="off">0:15</b>
+        </div>
+        <div>
+          <h2>Opening early</h2>
+          <p>The bay opens when the countdown ends. On the real box it waits two minutes, and the opening shows on tomorrow's summary.</p>
+          <button class="ghost" id="cancel" style="margin-top:1.2cqw">Cancel, back to sleep</button>
+        </div>
+      </section>
+
+      <section class="scr cream alarm" data-s="alarm">
+        <div class="halo" aria-hidden="true"></div><div class="sun" aria-hidden="true"></div>
+        <div class="big" data-alarm style="margin-top:.6cqw">07:00</div>
+        <h2 style="margin-top:.4cqw">Good morning</h2>
+        <div class="spot">Waking to Spotify · <b>Morning Acoustic</b></div>
+        <div class="btns"><button class="snooze" id="snooze">Snooze 9 min</button><button class="stop" id="stop">Stop</button></div>
+      </section>
+
+      <section class="scr cream" data-s="summary">
+        <h2 style="font-size:max(16px,4cqw);font-weight:300;margin-top:0">7h 12m <small style="font:500 max(10px,1.5cqw) Inter,sans-serif">asleep last night</small></h2>
+        <div class="stages" role="img" aria-label="Deep 1h 29m, light 4h 05m, REM 1h 38m, awake 24m"><i style="width:19.5%;background:#2E3A6E"></i><i style="width:53.7%;background:#A9BEE8"></i><i style="width:21.5%;background:#5B78C7"></i><i style="width:5.3%;background:#F2A65A"></i></div>
+        <div class="legend"><span><i style="background:#2E3A6E"></i>Deep<b>1h 29m</b></span><span><i style="background:#A9BEE8"></i>Light<b>4h 05m</b></span><span><i style="background:#5B78C7"></i>REM<b>1h 38m</b></span><span><i style="background:#F2A65A"></i>Awake<b>24m</b></span></div>
+        <div class="stats"><div><small>Resting HR</small><b>52</b></div><div><small>HRV</small><b>61 ms</b></div><div><small>Early opens</small><b id="opens">0</b></div></div>
+        <div class="btns" style="padding-top:1cqw"><button class="primary" id="done">Done</button></div>
+      </section>
+    </div>
+    <div class="drawer" aria-hidden="true"><i></i></div>
+  </div>
+</div>
+
+<p class="toast" id="toast" role="status" aria-live="polite">Your phone is docked. Lock it to start the night, or take it out to see the box on its own.</p>
+
+<div class="panel">
+  <div class="card">
+    <h3>Phone</h3>
+    <div class="seg" role="group" aria-label="Phone">
+      <button id="in" aria-pressed="true">Docked</button>
+      <button id="out" aria-pressed="false">Out</button>
+    </div>
+    <p id="outNote">Take it out to see the box as a plain clock.</p>
+  </div>
+  <div class="card">
+    <h3>Alarms</h3>
+    <div class="time"><label for="boxT">Box</label><input type="time" id="boxT" value="07:00"></div>
+    <p class="meta" id="boxM">Changed yesterday</p>
+    <div class="time"><label for="appT">App</label><input type="time" id="appT" value="07:00"></div>
+    <p class="meta" id="appM">Changed yesterday</p>
+  </div>
+  <div class="card">
+    <h3>Displays</h3>
+    <button class="sw" id="swClock" aria-pressed="true">Clock display <i></i></button>
+    <button class="sw" id="swScreen" aria-pressed="true">7-inch screen <i></i></button>
+  </div>
+  <div class="card">
+    <h3>Skip ahead</h3>
+    <button class="jump" id="jump">Jump to the alarm</button>
+    <p>Sleep figures are made up.</p>
+  </div>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s), all = s => document.querySelectorAll(s);
+const DAY = 864e5;
+const st = { docked: true, view: 'ready', screenOn: true, clockOn: true, reading: true, ringing: false, opens: 0,
+  box: { t: '07:00', at: Date.now() - DAY }, app: { t: '07:00', at: Date.now() - DAY } };
+let timer = 0, left = 15;
+const hm = d => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const say = m => { $('#toast').textContent = m; };
+const ago = at => { const m = Math.round((Date.now() - at) / 6e4); return m < 1 ? 'Changed just now' : m < 60 ? 'Changed ' + m + ' min ago' : m < 1440 ? 'Changed at ' + hm(new Date(at)) : 'Changed yesterday'; };
+const locked = () => st.view === 'night' || st.view === 'early';
+
+function tick(){
+  const now = hm(new Date());
+  $('#digits').textContent = st.ringing ? st.box.t : now;
+  for (const e of all('[data-now]')) e.textContent = now;
+  $('#boxM').textContent = ago(st.box.at);
+  $('#appM').textContent = ago(st.app.at) + (!st.docked && st.app.t !== st.box.t && st.app.at > st.box.at ? ' · waits for the dock' : '');
+}
+function render(){
+  const v = !st.docked ? 'out' : !st.screenOn ? 'sleep' : st.view;
+  for (const s of all('[data-s]')) s.hidden = s.dataset.s !== v;
+  for (const e of all('[data-alarm]')) e.textContent = st.box.t;
+  $('#cAlarm').textContent = st.box.t;
+  $('#digits').classList.toggle('ring', st.ringing);
+  $('#digits').hidden = $('#cstat').hidden = !st.clockOn;
+  $('#clockOff').hidden = st.clockOn;
+  $('#cPhone').hidden = !st.docked;
+  $('#bar').className = 'bar' + (st.ringing ? ' amber' : st.reading ? ' red' : '');
+  for (const b of all('[data-read]')) b.setAttribute('aria-pressed', String(st.reading));
+  $('#in').setAttribute('aria-pressed', String(st.docked));
+  $('#out').setAttribute('aria-pressed', String(!st.docked));
+  $('#out').disabled = locked();
+  $('#outNote').textContent = locked() ? 'The bay is locked until the alarm.' : st.docked ? 'Take it out to see the box as a plain clock.' : 'The box keeps time, light and alarm on its own.';
+  $('#swClock').setAttribute('aria-pressed', String(st.clockOn));
+  $('#swScreen').setAttribute('aria-pressed', String(st.screenOn));
+  $('#jump').textContent = st.ringing ? 'Stop the alarm' : 'Jump to the alarm';
+  $('#opens').textContent = st.opens;
+  tick();
+}
+
+// Docking syncs the two alarms: whichever was changed last wins.
+function dock(){
+  if (st.docked) return;
+  st.docked = true;
+  if (st.box.t === st.app.t) say('Docked. The alarms already match: ' + st.box.t + '.');
+  else {
+    const boxWins = st.box.at >= st.app.at, w = boxWins ? st.box : st.app;
+    st.box.t = st.app.t = w.t;
+    $('#boxT').value = $('#appT').value = w.t;
+    say('Docked. Alarms synced: ' + (boxWins ? 'the box' : 'the app') + ' was changed last, so ' + w.t + ' wins.');
+  }
+  st.view = st.ringing ? 'alarm' : 'ready';
+  render();
+}
+function undock(){
+  if (!st.docked || locked()) return;
+  st.docked = false;
+  say('Phone out. The box is a plain alarm clock now: time, light and the ' + st.box.t + ' alarm still work.');
+  render();
+}
+$('#in').addEventListener('click', dock);
+$('#out').addEventListener('click', undock);
+
+$('#boxT').addEventListener('change', e => {
+  st.box = { t: e.target.value, at: Date.now() };
+  if (st.docked){ st.app = { t: e.target.value, at: Date.now() }; $('#appT').value = e.target.value; say('Alarm set on the box. The app now uses ' + e.target.value + ' too.'); }
+  else say('Alarm set on the box. It wins when you dock, unless the app changes after this.');
+  render();
+});
+$('#appT').addEventListener('change', e => {
+  st.app = { t: e.target.value, at: Date.now() };
+  if (st.docked){ st.box = { t: e.target.value, at: Date.now() }; $('#boxT').value = e.target.value; say('Alarm set in the app and sent to the box: ' + e.target.value + '.'); }
+  else say('Alarm set in the app. The box gets it when you dock, unless the box changes after this.');
+  render();
+});
+
+$('#lock').addEventListener('click', () => { st.view = 'night'; say('Phone locked until ' + st.box.t + '. The fingerprint opens it early, after a wait.'); render(); });
+for (const b of all('[data-read]')) b.addEventListener('click', () => { st.reading = !st.reading; render(); });
+$('#screenOff').addEventListener('click', () => { st.screenOn = false; render(); });
+$('#wake').addEventListener('click', () => { st.screenOn = true; render(); });
+$('#swScreen').addEventListener('click', () => { st.screenOn = !st.screenOn; render(); });
+$('#swClock').addEventListener('click', () => { st.clockOn = !st.clockOn; say(st.clockOn ? 'Clock display on.' : 'Clock display off. The alarm still goes off.'); render(); });
+
+function setLeft(){
+  $('#left').textContent = '0:' + String(left).padStart(2, '0');
+  $('#arc').setAttribute('stroke-dashoffset', (326.7 * (1 - left / 15)).toFixed(1));
+}
+$('#early').addEventListener('click', () => {
+  st.view = 'early'; left = 15; setLeft(); render();
+  say('Fingerprint accepted. Counting down.');
+  clearInterval(timer);
+  timer = setInterval(() => {
+    left--; setLeft();
+    if (left <= 0){ clearInterval(timer); st.opens++; st.view = 'ready'; say('Bay open. Logged as an early opening.'); render(); }
+  }, 1000);
+});
+$('#cancel').addEventListener('click', () => { clearInterval(timer); st.view = 'night'; say('Back to sleep. The bay stays locked.'); render(); });
+
+function ring(){
+  clearInterval(timer);
+  st.ringing = true;
+  if (st.docked){ st.view = 'alarm'; st.screenOn = true; say('Sunrise light up, Spotify playing. The bay is unlocked.'); }
+  else say('Phone out, so the box wakes you on its own: sunrise light and its own tone.');
+  render();
+}
+function stop(to){ st.ringing = false; st.view = to; render(); }
+$('#jump').addEventListener('click', () => { if (st.ringing){ stop('ready'); say('Alarm off.'); } else ring(); });
+$('#snooze').addEventListener('click', () => { stop('night'); say('Snoozed for 9 minutes.'); });
+$('#stop').addEventListener('click', () => { stop('summary'); say('Good morning. Here is last night, from your ring.'); });
+$('#done').addEventListener('click', () => { st.view = 'ready'; say('See you tonight.'); render(); });
+
+addEventListener('keydown', e => { if (e.key === 'Escape' && parent !== window) parent.postMessage('shelf:close', '*'); });
+render();
+setInterval(tick, 1000);
+}
+</script>
+</body>
+</html>
