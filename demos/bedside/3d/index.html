@@ -201,37 +201,69 @@ function segClock(g, txt, cx, cy, maxW, maxH) {
   }
 }
 
-// Home Assistant toggles on the screen (sample devices). Tap one on the 3D screen to switch it.
-const DEV = [
-  {n: 'Bedroom lamp', k: 'bulb', on: true}, {n: 'Bedside', k: 'bulb', on: false}, {n: 'Heater', k: 'plug', on: false},
-  {n: 'Fan', k: 'fan', on: false}, {n: 'Hall light', k: 'bulb', on: false}, {n: 'Kettle', k: 'plug', on: false}, {n: 'Sonos', k: 'power', on: false},
-];
+// Home Assistant devices as Android quick-settings style tiles (sample devices): icons, no words.
+// First six along the bottom, next three down the edge. Tap one on the 3D screen to switch it.
 const ICON = {
-  bulb: 'M17.5 10a5.5 5.5 0 1 1-11 0a5.5 5.5 0 1 1 11 0M9.5 18.5h5M10.5 21.5h3',
-  plug: 'M9 2.5v4.5M15 2.5v4.5M8.5 7h7a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2zM12 14v7.5',
-  power: 'M7.5 6.5a7 7 0 1 0 9 0M12 2.5v8',
+  bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z',
+  ceiling: 'M12 3v5M5 15a7 7 0 0 1 14 0zM10 18a2 2 0 0 0 4 0',
+  lamp: 'M8 3h8l3 8H5zM12 11v8M8 21h8',
+  heater: 'M5 7h14v11H5zM9 7v11M12 7v11M15 7v11M7 21v-3M17 21v-3',
+  fan: 'M12 12c0-4 .8-8 3.3-8 2.2 0 2 3.6-3.3 8zM12 12c4 0 8 .8 8 3.3 0 2.2-3.6 2-8-3.3zM12 12c0 4-.8 8-3.3 8-2.2 0-2-3.6 3.3-8zM12 12c-4 0-8-.8-8-3.3 0-2.2 3.6-2 8 3.3z',
+  plug: 'M9 3v4M15 3v4M7 7h10v4a5 5 0 0 1-10 0zM12 16v5',
+  speaker: 'M7 3h10v18H7zM12 7h.01M12 17.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  blinds: 'M4 4h16M6 4v11h12V4M6 8h12M6 11.5h12M12 15v5',
+  blanket: 'M3 8h18v10H3zM3 12c3 2 6-2 9 0s6-2 9 0M8 8V5M16 8V5',
+  moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+  key: 'M15 4a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM11.5 12.5L3 21M5.5 18.5l2 2M8 16l2 2',
+  gear: 'M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1',
+  lock: 'M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',
+  buds: 'M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H4zM17 14h3v6h-3z',
+  watch: 'M8 7h8v10H8zM9 7l1-4h4l1 4M9 17l1 4h4l1-4',
+  voice: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11',
+  snooze: 'M4 8h6l-6 8h6M14 4h6l-6 7h6',
+  stop: 'M7 7h10v10H7z',
+  alarm: 'M12 8v4.5l2.5 1.5M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM5 3L2.5 5.5M19 3l2.5 2.5',
 };
+const DEV = [
+  {n: 'Bedside lamp', k: 'lamp', on: true}, {n: 'Ceiling light', k: 'ceiling', on: false}, {n: 'Heater', k: 'heater', on: false},
+  {n: 'Fan', k: 'fan', on: false}, {n: 'Sonos', k: 'speaker', on: false}, {n: 'Blinds', k: 'blinds', on: false},
+  {n: 'Hall light', k: 'bulb', on: false}, {n: 'Electric blanket', k: 'blanket', on: false},
+];
 let hits = [];
-function toggle(g, d, x, y, day) {
-  const r = 38;
-  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
-  g.fillStyle = d.on ? (day ? '#C4452F' : '#2A0805') : (day ? '#FFFBF6' : '#000'); g.fill();
-  g.lineWidth = 3; g.strokeStyle = d.on ? (day ? '#C4452F' : LED) : (day ? '#E0CDB8' : '#2E2522'); g.stroke();
-  const ink = d.on ? (day ? '#fff' : LED) : (day ? '#6B5447' : '#7A675E');
-  g.save(); g.translate(x - 21, y - 21); g.scale(1.75, 1.75);
-  g.strokeStyle = ink; g.lineWidth = 1.7; g.lineCap = 'round'; g.lineJoin = 'round';
-  if (d.k === 'fan') for (const a of [0, 120, 240]) { g.save(); g.translate(12, 12); g.rotate(a * Math.PI / 180); g.beginPath(); g.ellipse(0, -5.2, 2.4, 4.4, 0, 0, Math.PI * 2); g.stroke(); g.restore(); }
-  else g.stroke(new Path2D(ICON[d.k]));
-  g.restore();
-  g.fillStyle = day ? '#6B5447' : '#6E5D55'; g.font = `400 18px ${F}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  g.fillText(d.n.length > 11 ? d.n.slice(0, 10) + '…' : d.n, x, y + r + 26);
-  hits.push({x, y, r: r + 10, fn: () => { d.on = !d.on; say(`${d.n} ${d.on ? 'on' : 'off'}, through Home Assistant.`); drawScreen(); dirty = true; }});
+function icon(g, k, x, y, size, color, lw = 1.8) {
+  g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 24, size / 24);
+  g.strokeStyle = color; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.stroke(new Path2D(ICON[k])); g.restore();
 }
-function button(g, label, x, y, w, h, lit, fn) {
-  rr(g, x, y, w, h, 18); g.fillStyle = lit ? '#2A0805' : '#000'; g.fill();
+/** A quick-settings tile: rounded square, filled when on. Night tiles are dimmed so the room stays dark. */
+function tile(g, d, x, y, mode) {
+  const s = 78;
+  rr(g, x - s / 2, y - s / 2, s, s, 26);
+  const fill = {night: d.on ? '#4A160D' : '#100C0B', day: d.on ? '#F2A65A' : '#EADCCB'}[mode];
+  const ink = {night: d.on ? '#FF9A80' : '#7A675E', day: d.on ? '#2B1D16' : '#4A3A31'}[mode];
+  g.fillStyle = fill; g.fill();
+  icon(g, d.k, x, y, 38, ink);
+  hits.push({x, y, w: s + 8, h: s + 8, fn: () => { d.on = !d.on; say(`${d.n} ${d.on ? 'on' : 'off'}, through Home Assistant.`); drawScreen(); dirty = true; if (S.locked) sleepSoon(10000); }});
+}
+function tiles(g, mode, withEdge) {
+  const bottom = DEV.slice(0, 6), edge = DEV.slice(6, 9);
+  const cx = withEdge ? 450 : 512, first = cx - (bottom.length - 1) * 49;
+  bottom.forEach((d, i) => tile(g, d, first + i * 98, 508, mode));
+  if (withEdge) edge.forEach((d, i) => tile(g, d, 960, 175 + i * 100, mode));
+}
+function sysIcon(g, k, x, y, lit, fn) {
+  if (lit) { rr(g, x - 26, y - 26, 52, 52, 16); g.fillStyle = '#3A0B06'; g.fill(); }
+  icon(g, k, x, y, 30, lit ? '#FF6B5C' : '#7A675E');
+  hits.push({x, y, w: 60, h: 60, fn});
+}
+function iconButton(g, k, label, x, y, w, h, lit, fn) {
+  rr(g, x, y, w, h, 18); g.fillStyle = lit ? '#2A0805' : '#0A0706'; g.fill();
   g.lineWidth = 2; g.strokeStyle = lit ? LED : '#2E2522'; g.stroke();
-  g.fillStyle = lit ? '#FF6B5C' : '#9C877C'; g.font = `500 28px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(label, x + w / 2, y + h / 2 + 1);
+  const col = lit ? '#FF6B5C' : '#9C877C';
+  if (label) {
+    icon(g, k, x + w / 2 - 26, y + h / 2, 34, col);
+    g.fillStyle = col; g.font = `600 30px ${F}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(label, x + w / 2 + 2, y + h / 2 + 1); g.textBaseline = 'alphabetic';
+  } else icon(g, k, x + w / 2, y + h / 2, 34, col);
   hits.push({x: x + w / 2, y: y + h / 2, w, h, fn});
 }
 
@@ -246,7 +278,7 @@ function drawScreen() {
     const gw = g.measureText('Good morning').width;
     g.fillStyle = '#6B5447'; g.font = `400 26px ${F}`;
     g.fillText(new Date().toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'}), 44 + gw + 22, 76);
-    const panel = (x, label) => { rr(g, x, 104, 456, 270, 20); g.fillStyle = '#FFFBF6'; g.fill(); g.strokeStyle = '#E6D3BE'; g.lineWidth = 2; g.stroke();
+    const panel = (x, label) => { rr(g, x, 104, 456, 340, 20); g.fillStyle = '#FFFBF6'; g.fill(); g.strokeStyle = '#E6D3BE'; g.lineWidth = 2; g.stroke();
       g.fillStyle = '#6B5447'; g.font = `600 18px ${F}`; g.fillText(label, x + 24, 142); };
     panel(40, 'TODAY'); panel(528, 'LAST NIGHT');
     [['09:30', 'Standup'], ['13:00', 'Lunch with Sam'], ['18:30', 'Gym']].forEach(([t, n], i) => {
@@ -257,25 +289,29 @@ function drawScreen() {
     g.fillStyle = '#6B5447'; g.font = `400 22px ${F}`; g.fillText('asleep', 762, 212);
     let x = 552; [[0.195, '#2E3A6E'], [0.537, '#A9BEE8'], [0.215, '#5B78C7'], [0.053, '#F2A65A']].forEach(([f, col]) => { g.fillStyle = col; g.fillRect(x, 244, 408 * f, 30); x += 408 * f; });
     g.fillStyle = '#2B1D16'; g.font = `400 24px ${F}`; g.fillText('Resting HR 52 · HRV 61 ms', 552, 330);
-    DEV.slice(0, 5).forEach((d, i) => toggle(g, d, 212 + i * 150, 444, true));
-    g.fillStyle = '#A8958A'; g.font = `400 16px ${F}`; g.textAlign = 'right'; g.fillText('Sample calendar, sleep and devices', W - 24, H - 14);
+    tiles(g, 'day', false);
+    g.fillStyle = '#A8958A'; g.font = `400 16px ${F}`; g.textAlign = 'right'; g.fillText('Sample calendar, sleep and devices', W - 24, 96);
   } else if (S.alarm) {
-    // Gentle wake: buds and watch only, the screen stays dark so the room stays dark.
+    // Gentle wake: buds and watch only; icons, not sentences.
     g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-    segClock(g, '07:00', W / 2, 200, 820, 300);
-    g.fillStyle = '#9C877C'; g.font = `400 26px ${F}`; g.textAlign = 'center';
-    g.fillText('In your buds and on your watch only. The speaker joins at 07:05.', W / 2, 410);
-    button(g, 'Snooze 9 min', 120, 454, 360, 82, false, () => { S.alarm = false; S.light = 'off'; say('Snoozed for 9 minutes.'); apply(); });
-    button(g, 'Stop', 544, 454, 360, 82, true, stopAlarm);
+    segClock(g, '07:00', W / 2, 190, 820, 290);
+    icon(g, 'buds', W / 2 - 120, 400, 34, '#9C877C'); icon(g, 'watch', W / 2 - 50, 400, 34, '#9C877C');
+    icon(g, 'speaker', W / 2 + 30, 400, 34, '#9C877C');
+    g.fillStyle = '#9C877C'; g.font = `500 28px ${F}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('07:05', W / 2 + 56, 401); g.textBaseline = 'alphabetic';
+    iconButton(g, 'snooze', '9', 120, 450, 360, 86, false, () => { S.alarm = false; S.light = 'off'; say('Snoozed for 9 minutes.'); apply(); });
+    iconButton(g, 'stop', '', 544, 450, 360, 86, true, stopAlarm);
   } else {
-    // Night: an old-school red LED clock on true black, with round toggles along the bottom and the side.
+    // Night: the red LED clock on true black, quick-settings tiles along the bottom and the edge, icons in the corner.
     g.fillStyle = S.light === 'read' ? '#120201' : '#000'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#7A675E'; g.font = `400 26px ${F}`; g.textAlign = 'left';
-    g.fillText(S.locked ? 'Locked until 07:00' : 'Alarm 07:00 · smart wake from 06:30', 44, 54);
+    icon(g, S.locked ? 'lock' : 'alarm', 52, 48, 26, '#6E5D55');
+    g.fillStyle = '#6E5D55'; g.font = `500 24px ${F}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('07:00', 74, 49); g.textBaseline = 'alphabetic';
+    sysIcon(g, 'lamp', 760, 48, S.light === 'read', () => { S.light = S.light === 'read' ? 'off' : 'read'; say(S.light === 'read' ? 'Red reading light on.' : 'Red light off.'); apply(); });
+    sysIcon(g, 'moon', 830, 48, false, () => { S.screen = false; say('7-inch screen off: only the red LED clock glows.'); apply(); });
+    sysIcon(g, 'key', 900, 48, false, () => $('key').onclick());
+    sysIcon(g, 'gear', 970, 48, false, () => say('Settings: choose which Home Assistant tiles sit along the bottom and the edge. Try it in the browser demo on the App Shelf.'));
     const t = new Date(), txt = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
-    segClock(g, txt, 440, 222, 780, 270);
-    DEV.slice(5, 7).forEach((d, i) => toggle(g, d, 936, 160 + i * 140, false));
-    DEV.slice(0, 5).forEach((d, i) => toggle(g, d, 212 + i * 150, 450, false));
+    segClock(g, txt, 450, 260, 780, 250);
+    tiles(g, 'night', true);
   }
   SCR.t.needsUpdate = true;
 }

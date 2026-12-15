@@ -51,27 +51,54 @@ button{cursor:pointer}
 .primary{flex:1;min-height:3.8cqw;border:0;border-radius:1cqw;background:var(--amber);color:#1A1210;font-weight:600;font-size:max(9px,1.5cqw)}
 .ghost{min-height:3.8cqw;padding:0 1.4cqw;border:1px solid #3A2C26;border-radius:1cqw;background:transparent;color:#E9DCD3;font-size:max(9px,1.5cqw)}
 .ghost[aria-pressed=true]{border-color:#E8503A;color:#F3B3A6}
-/* Night: an old-school red LED clock on true black, with round Home Assistant toggles along the bottom and side. */
-.night{background:#000;gap:.8cqw}
-.ntop{display:flex;justify-content:space-between;align-items:center;gap:1cqw;color:#7A675E}
-.ntop p{margin:0}
-.ntop .btns{margin:0;gap:.6cqw}
-.ntop .ghost{min-height:3cqw;padding:0 1cqw;border-color:#2E2522;color:#9C877C;font-size:max(8px,1.2cqw)}
-.nmid{flex:1;min-height:0;display:flex;align-items:center;gap:1.4cqw}
+/* Touch screen: Android quick-settings style tiles for Home Assistant devices, icons rather than words. */
+.night{background:#000}
+.ntop{display:flex;align-items:center;gap:.7cqw;min-height:3.6cqw}
+.ntop .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:.35cqw;padding:0 .8cqw;min-height:2.8cqw;border-radius:1.4cqw;background:#16110F;color:#A8958A;font:500 max(8px,1.25cqw) 'Space Grotesk',sans-serif}
+.chip svg{width:1.7cqw;height:1.7cqw}
+.chip.ok{color:#9FCB8F}
+.night .chip{background:transparent;color:#6E5D55;padding:0 .4cqw}
+.nmid{flex:1;min-height:0;display:flex;align-items:center;gap:1.2cqw}
 .nmid>span{flex:1;height:100%;display:flex;align-items:center;justify-content:center}
-svg.ledseg{width:100%;height:100%;max-height:15cqw;filter:drop-shadow(0 0 .35cqw rgba(255,43,28,.55))}
-.toggles{display:flex;justify-content:center;gap:1.2cqw}
-.side{flex-direction:column;gap:.8cqw}
-.tg{display:flex;flex-direction:column;align-items:center;gap:.3cqw;width:6cqw;padding:0;border:0;background:none;color:#6E5D55;font-size:max(7px,1cqw);cursor:pointer}
-.tg i{display:grid;place-items:center;width:4.2cqw;height:4.2cqw;border-radius:50%;border:1.5px solid #2E2522;color:#7A675E}
-.tg svg{width:55%;height:55%}
-.tg[aria-pressed=true] i{background:#2A0805;border-color:#FF2B1C;color:#FF2B1C}
-.tg span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.day .tg{color:var(--mute)}.day .tg i{border-color:#E0CDB8;color:#6B5447}
-.day .tg[aria-pressed=true] i{background:#C4452F;border-color:#C4452F;color:#fff}
-.gnote{margin:0;text-align:center;color:#9C877C}
-.gentle .btns .ghost{flex:1;border-color:#2E2522;color:#9C877C}
-.gentle .btns .lit{border-color:#FF2B1C;color:#FF6B5C;background:#2A0805}
+.mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2cqw}
+svg.ledseg{width:100%;height:100%;max-height:14cqw;filter:drop-shadow(0 0 .35cqw rgba(255,43,28,.55))}
+.tiles{display:flex;justify-content:center;gap:.9cqw}
+.tiles.edge{flex-direction:column;gap:.8cqw}
+.tiles[hidden]{display:none}
+.qs{position:relative;display:grid;place-items:center;flex:none;width:4.4cqw;height:4.4cqw;padding:0;border:0;border-radius:1.45cqw;background:#1D1715;color:#C9B8AE;cursor:pointer;transition:background .15s,color .15s}
+.qs svg{width:50%;height:50%}
+.qs[aria-pressed=true]{background:#F2A65A;color:#1A1210}
+.night .qs{background:#100C0B;color:#7A675E}
+.night .qs[aria-pressed=true]{background:#4A160D;color:#FF9A80}
+.qs.sys{width:3.4cqw;height:3.4cqw;border-radius:1.1cqw;background:transparent;color:#7A675E}
+.qs.sys[aria-pressed=true]{background:#3A0B06;color:#FF6B5C}
+.day .qs{background:#EADCCB;color:#4A3A31}
+.day .qs[aria-pressed=true]{background:#F2A65A;color:#2B1D16}
+.lockbtn{display:inline-flex;align-items:center;gap:.8cqw;min-height:4.6cqw;padding:0 2cqw;border:0;border-radius:2.3cqw;background:#F2A65A;color:#1A1210;font:600 max(10px,1.7cqw) 'Space Grotesk',sans-serif;cursor:pointer}
+.lockbtn svg{width:2.4cqw;height:2.4cqw}
+.big{font:300 max(18px,6.2cqw)/1 'Space Grotesk',sans-serif;color:#E9DCD3;font-variant-numeric:tabular-nums}
+.ibtn{display:inline-flex;align-items:center;justify-content:center;gap:.6cqw;flex:1;min-height:4.4cqw;border-radius:1.2cqw;font:600 max(9px,1.45cqw) 'Space Grotesk',sans-serif;cursor:pointer}
+.ibtn svg{width:2.2cqw;height:2.2cqw}
+.gentle .ibtn{border:1px solid #2E2522;background:#0A0706;color:#9C877C}
+.gentle .ibtn.lit{border-color:#FF2B1C;color:#FF6B5C;background:#2A0805}
+.chips{display:flex;justify-content:center;gap:.6cqw;margin-bottom:1cqw}
+.gentle .chip svg{width:2.2cqw;height:2.2cqw}
+.gentle .ibtn svg{width:2.6cqw;height:2.6cqw}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8cqw;text-align:center}
+.center>svg{width:6cqw;height:6cqw;color:#F2A65A}
+.center h2{display:flex;align-items:center;gap:.6cqw;margin:0}.center h2 svg{width:2.2cqw;height:2.2cqw}
+.edit{background:#0C0908;overflow:auto;gap:.5cqw}
+.edit h2{margin:0}
+.ebox{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.5cqw .6cqw}
+.ebox i{align-self:stretch;width:1px;background:#3A2C26;margin:0 .4cqw}
+.ed{display:flex;flex-direction:column;align-items:center;gap:.25cqw;width:4.7cqw;padding:0;border:0;background:none;color:#8E7B71;font-size:max(7px,.95cqw);cursor:pointer}
+.ed .qs{pointer-events:none;width:3.8cqw;height:3.8cqw;border-radius:1.25cqw}
+.ed small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:inherit}
+.ed b{position:absolute;top:-.4cqw;right:-.4cqw;display:grid;place-items:center;width:1.5cqw;height:1.5cqw;border-radius:50%;background:#3A2C26;color:#F3E6DC;font-size:max(8px,1.1cqw);line-height:1}
+.ed.add b{background:#F2A65A;color:#1A1210}
+.lbl2{font-size:max(7px,1cqw);color:#6E5D55}
+.wake svg{width:2.4cqw;height:2.4cqw;opacity:.35}
 .mhead{display:flex;align-items:center;gap:.8cqw;min-width:0}
 .mhead h2{font-size:max(12px,2.3cqw);margin:0;white-space:nowrap}
 .mhead [data-date]{white-space:nowrap}
@@ -85,8 +112,9 @@ svg.ledseg{width:100%;height:100%;max-height:15cqw;filter:drop-shadow(0 0 .35cqw
 .asleep{font:300 max(13px,2.6cqw)/1.1 'Space Grotesk',sans-serif;color:var(--ink);margin-top:.3cqw}
 .asleep small{font:500 max(8px,1.1cqw) Inter,sans-serif;color:var(--mute)}
 .mcol .stats{margin-top:.7cqw}.mcol .stats div{padding:.4cqw .6cqw}
-.day .toggles{margin-top:.7cqw}
-.day .tg i{width:3.6cqw;height:3.6cqw}
+.day .tiles{margin-top:.7cqw}
+.day .qs{width:3.8cqw;height:3.8cqw;border-radius:1.25cqw}
+.mhead .ibtn{flex:none;min-height:3cqw;padding:0 .9cqw}
 .cream{background:#F6EBDD;color:var(--ink)}
 .cream h2{color:var(--ink)}
 .sun{position:absolute;left:50%;bottom:0;width:26cqw;height:13cqw;margin-left:-13cqw;border-radius:13cqw 13cqw 0 0;background:var(--amber)}
@@ -134,6 +162,34 @@ svg.ledseg{width:100%;height:100%;max-height:15cqw;filter:drop-shadow(0 0 .35cqw
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-ceiling" viewBox="0 0 24 24"><path d="M12 3v5M5 15a7 7 0 0 1 14 0zM10 18a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-lamp" viewBox="0 0 24 24"><path d="M8 3h8l3 8H5zM12 11v8M8 21h8"/></symbol>
+  <symbol id="i-heater" viewBox="0 0 24 24"><path d="M5 7h14v11H5zM9 7v11M12 7v11M15 7v11M7 21v-3M17 21v-3"/></symbol>
+  <symbol id="i-fan" viewBox="0 0 24 24"><path d="M12 12c0-4 .8-8 3.3-8 2.2 0 2 3.6-3.3 8zM12 12c4 0 8 .8 8 3.3 0 2.2-3.6 2-8-3.3zM12 12c0 4-.8 8-3.3 8-2.2 0-2-3.6 3.3-8zM12 12c-4 0-8-.8-8-3.3 0-2.2 3.6-2 8 3.3z"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v4M15 3v4M7 7h10v4a5 5 0 0 1-10 0zM12 16v5"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M7 3h10v18H7zM12 7h.01M12 17.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/></symbol>
+  <symbol id="i-blinds" viewBox="0 0 24 24"><path d="M4 4h16M6 4v11h12V4M6 8h12M6 11.5h12M12 15v5"/></symbol>
+  <symbol id="i-blanket" viewBox="0 0 24 24"><path d="M3 8h18v10H3zM3 12c3 2 6-2 9 0s6-2 9 0M8 8V5M16 8V5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path d="M15 4a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM11.5 12.5L3 21M5.5 18.5l2 2M8 16l2 2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"/></symbol>
+  <symbol id="i-fingerprint" viewBox="0 0 24 24"><path d="M4.5 9.5a8 8 0 0 1 15 0M7 12.5a5 5 0 0 1 10 0v2M9.5 12.5a2.5 2.5 0 0 1 5 0v3.5a4 4 0 0 1-1 2.6M12 12.5V17M7 15.5a5 5 0 0 0 1.6 3.4"/></symbol>
+  <symbol id="i-ring" viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM12 8.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z"/></symbol>
+  <symbol id="i-buds" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H4zM17 14h3v6h-3z"/></symbol>
+  <symbol id="i-watch" viewBox="0 0 24 24"><path d="M8 7h8v10H8zM9 7l1-4h4l1 4M9 17l1 4h4l1-4"/></symbol>
+  <symbol id="i-alarm" viewBox="0 0 24 24"><path d="M12 8v4.5l2.5 1.5M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM5 3L2.5 5.5M19 3l2.5 2.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-snooze" viewBox="0 0 24 24"><path d="M4 8h6l-6 8h6M14 4h6l-6 7h6"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></symbol>
+  <symbol id="i-voice" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M8 3h8v18H8zM11 18h2"/></symbol>
+</svg>
+
 <div class="stage">
   <div class="bar" id="bar" aria-hidden="true"></div>
   <div class="box" role="group" aria-label="The Bedside box">
@@ -150,53 +206,75 @@ svg.ledseg{width:100%;height:100%;max-height:15cqw;filter:drop-shadow(0 0 .35cqw
     <span class="knob" style="left:14.6%" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
 
     <div class="screen" aria-label="7-inch screen">
-      <section class="scr offscr" data-s="out"><p>Dock your phone to wake this screen</p></section>
-      <section class="scr" data-s="sleep"><button class="wake" id="wake">Screen off for the night: only the red LED clock is lit. Tap to wake it for 10 seconds.</button></section>
+      <section class="scr offscr" data-s="out"><p style="display:flex;align-items:center;gap:.6cqw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:2.4cqw;height:2.4cqw"><use href="#i-phone"/></svg>Dock to start</p></section>
+      <section class="scr" data-s="sleep"><button class="wake" id="wake" aria-label="Screen off for the night. Tap to wake it for 10 seconds."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-moon"/></svg></button></section>
 
       <section class="scr" data-s="ready">
-        <span class="t" data-now>--:--</span>
-        <span style="margin-top:.4cqw">Phone docked · charging</span>
-        <h2>Ready for bed?</h2>
-        <ul class="rows">
-          <li>Oura Ring 4 <em>ready</em></li>
-          <li>Soundcore Sleep A30 <em>connected</em></li>
-          <li><span>Alarm <span data-alarm>07:00</span></span> <em>synced</em></li>
-          <li>Smart wake <em>from <span data-early>06:30</span> · watch</em></li>
-        </ul>
-        <div class="btns" style="margin-top:auto;padding-top:1cqw">
-          <button class="ghost" data-read aria-pressed="true">Red light</button>
-          <button class="primary" id="lock">Lock with fingerprint until <span data-alarm>07:00</span></button>
+        <div class="ntop">
+          <span class="chip ok" title="Oura Ring 4 ready"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-ring"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></span>
+          <span class="chip ok" title="Sleep A30 buds connected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-buds"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></span>
+          <span class="chip" title="Alarm, synced"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-alarm"/></svg><span data-alarm>07:00</span></span>
+          <span class="chip" title="Smart wake from, with your watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-watch"/></svg><span data-early>06:30</span></span>
+          <span class="sp"></span>
+          <button class="qs sys" data-read aria-pressed="true" aria-label="Red light" title="Red light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lamp"/></svg></button>
+          <button class="qs sys" data-gear aria-label="Choose tiles" title="Choose tiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-gear"/></svg></button>
         </div>
+        <div class="nmid">
+          <div class="mid">
+            <span class="big" data-now>--:--</span>
+            <button class="lockbtn" id="lock" aria-label="Lock with fingerprint until the alarm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-fingerprint"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lock"/></svg><span data-alarm>07:00</span></button>
+          </div>
+          <div class="tiles edge" data-tg="edge"></div>
+        </div>
+        <div class="tiles" data-tg="bottom"></div>
       </section>
 
       <section class="scr night" data-s="night">
         <div class="ntop">
-          <p>Locked until <span data-alarm>07:00</span></p>
-          <div class="btns">
-            <button class="ghost" data-read aria-pressed="true">Red light</button>
-            <button class="ghost" id="screenOff">Screen off</button>
-            <button class="ghost" id="keyBtn">Emergency key</button>
-          </div>
+          <span class="chip" title="Locked until"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lock"/></svg><span data-alarm>07:00</span></span>
+          <span class="sp"></span>
+          <button class="qs sys" data-read aria-pressed="true" aria-label="Red light" title="Red light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lamp"/></svg></button>
+          <button class="qs sys" id="screenOff" aria-label="Screen off" title="Screen off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-moon"/></svg></button>
+          <button class="qs sys" id="keyBtn" aria-label="Emergency key" title="Emergency key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-key"/></svg></button>
+          <button class="qs sys" data-gear aria-label="Choose tiles" title="Choose tiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-gear"/></svg></button>
         </div>
-        <div class="nmid"><span data-seg></span><div class="toggles side" data-tg="side"></div></div>
-        <div class="toggles" data-tg="bottom"></div>
+        <div class="nmid"><span data-seg></span><div class="tiles edge" data-tg="edge"></div></div>
+        <div class="tiles" data-tg="bottom"></div>
       </section>
 
       <section class="scr" data-s="key">
-        <h2>Locked until <span data-alarm>07:00</span></h2>
-        <p style="margin:.8cqw 0 0">Your fingerprint locked the bay. It opens by itself when the alarm goes off, and your fingerprint can't open it before then.</p>
-        <p style="margin:.8cqw 0 0;color:#D7C4B8">In an emergency, turn the key in the drawer. It opens the bay at any time, even with no power, and shows on tomorrow's summary.</p>
-        <div class="btns"><button class="ghost" id="back" style="flex:1">Back to sleep</button><button class="primary" id="turnKey">Turn the key</button></div>
+        <div class="center">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-key"/></svg>
+          <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lock"/></svg><span data-alarm>07:00</span></h2>
+          <p style="margin:0">Opens the bay now. Shows on tomorrow’s summary.</p>
+        </div>
+        <div class="btns"><button class="ghost ibtn" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-moon"/></svg>Back</button><button class="primary ibtn" id="turnKey"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-key"/></svg>Turn key</button></div>
+      </section>
+
+      <section class="scr edit" data-s="edit">
+        <div class="ntop">
+          <button class="qs sys" id="editBack" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-back"/></svg></button>
+          <h2>Tiles</h2><span class="sp"></span>
+          <button class="primary ibtn" id="editDone" style="flex:none;padding:0 1.4cqw" aria-label="Done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></button>
+        </div>
+        <span class="lbl2">On screen: bottom · edge</span>
+        <div class="ebox" data-edit="on"></div>
+        <span class="lbl2">Add from Home Assistant</span>
+        <div class="ebox" data-edit="off"></div>
       </section>
 
       <section class="scr night gentle" data-s="alarm">
         <div class="nmid"><span data-seg-alarm></span></div>
-        <p class="gnote">In your buds and on your watch only, so the room stays quiet. The speaker joins at <span data-fall>07:05</span> if you sleep on.</p>
-        <div class="btns"><button class="ghost" id="snooze">Snooze 9 min</button><button class="ghost lit" id="stop">Stop</button></div>
+        <div class="chips">
+          <span class="chip" title="Playing in your buds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-buds"/></svg></span>
+          <span class="chip" title="Vibrating your watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-watch"/></svg></span>
+          <span class="chip" title="Speaker joins at"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-speaker"/></svg><span data-fall>07:05</span></span>
+        </div>
+        <div class="btns"><button class="ibtn" id="snooze" aria-label="Snooze 9 minutes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-snooze"/></svg>9</button><button class="ibtn lit" id="stop" aria-label="Stop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-stop"/></svg></button></div>
       </section>
 
       <section class="scr cream day" data-s="summary">
-        <div class="mhead"><h2>Good morning</h2><span data-date></span><span class="sp"></span><button class="ghost" id="readOut" style="color:var(--ink);border-color:var(--line)">Read it to me</button><button class="primary" id="done">Done</button></div>
+        <div class="mhead"><h2>Good morning</h2><span data-date></span><span class="sp"></span><button class="ghost ibtn" id="readOut" style="color:var(--ink);border-color:var(--line)" aria-label="Read it to me" title="Read it to me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-voice"/></svg></button><button class="primary ibtn" id="done" aria-label="Done" title="Done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></button></div>
         <div class="mcols">
           <div class="mcol">
             <span class="lbl">Today</span>
@@ -209,7 +287,7 @@ svg.ledseg{width:100%;height:100%;max-height:15cqw;filter:drop-shadow(0 0 .35cqw
             <p class="hr">Resting HR 52 · HRV 61 ms · key used <b id="opens">0</b></p>
           </div>
         </div>
-        <div class="toggles" data-tg="day"></div>
+        <div class="tiles" data-tg="day"></div>
       </section>
     </div>
     <div class="drawer" aria-hidden="true"><i></i></div>
@@ -255,7 +333,7 @@ const st = { docked: true, view: 'ready', screenOn: true, clockOn: true, reading
 const hm = d => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const say = m => { $('#toast').textContent = m; };
 const ago = at => { const m = Math.round((Date.now() - at) / 6e4); return m < 1 ? 'Changed just now' : m < 60 ? 'Changed ' + m + ' min ago' : m < 1440 ? 'Changed at ' + hm(new Date(at)) : 'Changed yesterday'; };
-const locked = () => st.view === 'night' || st.view === 'key';
+const locked = () => st.view === 'night' || st.view === 'key' || (st.view === 'edit' && st.back === 'night');
 
 // Seven-segment digits, drawn as SVG: unlit segments faintly there, as on an old LED clock.
 const SEG = { 0:'abcdef', 1:'bc', 2:'abdeg', 3:'abcdg', 4:'bcfg', 5:'acdfg', 6:'acdefg', 7:'abc', 8:'abcdefg', 9:'abcdfg' };
@@ -281,28 +359,50 @@ function segSvg(txt){
   return '<svg class="ledseg" viewBox="-6 -6 ' + (x - 12) + ' ' + (H + 12) + '" preserveAspectRatio="xMidYMid meet" aria-label="' + txt + '" role="img">' + out + '</svg>';
 }
 
-// Home Assistant toggles (sample devices): tap to switch, as on the box.
-const ICON = {
-  bulb: '<circle cx="12" cy="10" r="5.5"/><path d="M9.5 18.5h5M10.5 21.5h3"/>',
-  plug: '<path d="M9 2.5v4.5M15 2.5v4.5"/><rect x="6.5" y="7" width="11" height="7" rx="2"/><path d="M12 14v7.5"/>',
-  fan: '<ellipse cx="12" cy="6.8" rx="2.4" ry="4.4"/><ellipse cx="12" cy="6.8" rx="2.4" ry="4.4" transform="rotate(120 12 12)"/><ellipse cx="12" cy="6.8" rx="2.4" ry="4.4" transform="rotate(240 12 12)"/>',
-  power: '<path d="M7.5 6.5a7 7 0 1 0 9 0M12 2.5v8"/>',
+// Home Assistant devices as quick-settings tiles (sample devices). First six along the bottom, next three down the edge.
+const DEV = {
+  lamp: { n: 'Bedside lamp', k: 'lamp', on: true }, ceiling: { n: 'Ceiling light', k: 'ceiling', on: false },
+  heater: { n: 'Heater', k: 'heater', on: false }, fan: { n: 'Fan', k: 'fan', on: false },
+  sonos: { n: 'Sonos', k: 'speaker', on: false }, blinds: { n: 'Blinds', k: 'blinds', on: false },
+  hall: { n: 'Hall light', k: 'bulb', on: false }, blanket: { n: 'Electric blanket', k: 'blanket', on: false },
+  projector: { n: 'Projector', k: 'tv', on: false }, kettle: { n: 'Kettle', k: 'plug', on: false },
+  desk: { n: 'Desk lamp', k: 'bulb', on: false },
 };
-const DEV = [
-  { n: 'Bedroom lamp', k: 'bulb', on: true }, { n: 'Bedside', k: 'bulb', on: false }, { n: 'Heater', k: 'plug', on: false },
-  { n: 'Fan', k: 'fan', on: false }, { n: 'Hall light', k: 'bulb', on: false }, { n: 'Kettle', k: 'plug', on: false }, { n: 'Sonos', k: 'power', on: false },
-];
-function toggles(){
-  const btn = (d, i) => '<button class="tg" data-dev="' + i + '" aria-pressed="' + d.on + '"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">' + ICON[d.k] + '</svg></i><span>' + d.n + '</span></button>';
+st.tiles = ['lamp', 'ceiling', 'heater', 'fan', 'sonos', 'blinds', 'hall', 'blanket'];
+const ic = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-' + k + '"/></svg>';
+const tile = id => '<button class="qs" data-dev="' + id + '" aria-pressed="' + DEV[id].on + '" aria-label="' + DEV[id].n + '" title="' + DEV[id].n + '">' + ic(DEV[id].k) + '</button>';
+function tiles(){
+  const bottom = st.tiles.slice(0, 6), edge = st.tiles.slice(6, 9);
   for (const el of all('[data-tg]')){
-    const part = el.dataset.tg, list = part === 'bottom' ? DEV.slice(0, 5) : part === 'side' ? DEV.slice(5, 7) : DEV.slice(0, 5);
-    el.innerHTML = list.map(d => btn(d, DEV.indexOf(d))).join('');
+    const list = el.dataset.tg === 'edge' ? edge : bottom;
+    el.innerHTML = list.map(tile).join(''); el.hidden = !list.length;
   }
+  const ed = (id, add) => '<button class="ed' + (add ? ' add' : '') + '" data-ed="' + id + '" aria-label="' + (add ? 'Add ' : 'Remove ') + DEV[id].n + '"><span class="qs" aria-pressed="' + DEV[id].on + '">' + ic(DEV[id].k) + '<b>' + (add ? '+' : '−') + '</b></span><small>' + DEV[id].n + '</small></button>';
+  $('[data-edit="on"]').innerHTML = bottom.map(id => ed(id, false)).join('') + (edge.length ? '<i></i>' : '') + edge.map(id => ed(id, false)).join('');
+  const rest = Object.keys(DEV).filter(id => !st.tiles.includes(id));
+  $('[data-edit="off"]').innerHTML = rest.length ? rest.map(id => ed(id, true)).join('') : '<span class="lbl2">Everything is on screen.</span>';
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-dev]'); if (!b) return;
-  const d = DEV[+b.dataset.dev]; d.on = !d.on;
-  say(d.n + (d.on ? ' on' : ' off') + ', through Home Assistant.'); toggles();
+  const t = e.target.closest('[data-dev]');
+  if (t){
+    const d = DEV[t.dataset.dev]; d.on = !d.on;
+    say(d.n + (d.on ? ' on' : ' off') + ', through Home Assistant.'); tiles();
+    if (st.view === 'night') sleepSoon(10000);
+    return;
+  }
+  const ed = e.target.closest('[data-ed]');
+  if (ed){
+    const id = ed.dataset.ed, i = st.tiles.indexOf(id);
+    if (i >= 0){ st.tiles.splice(i, 1); say(DEV[id].n + ' taken off the screen.'); }
+    else if (st.tiles.length >= 9){ say('Nine tiles fit: six along the bottom and three down the edge. Take one off first.'); return; }
+    else { st.tiles.push(id); say(DEV[id].n + ' added ' + (st.tiles.length > 6 ? 'down the edge.' : 'along the bottom.')); }
+    tiles(); return;
+  }
+  if (e.target.closest('[data-gear]')){
+    clearTimeout(sleepT); st.back = st.view; st.view = 'edit';
+    say('Tap a tile to take it off, or one from Home Assistant to add it. The first six sit along the bottom, the next three down the edge.');
+    render();
+  }
 });
 const minus = (t, m) => { const [h, mm] = t.split(':').map(Number), x = (h * 60 + mm - m + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
 
@@ -412,6 +512,9 @@ function stop(to){ st.ringing = false; st.view = to; render(); }
 $('#jump').addEventListener('click', () => { if (st.ringing){ stop('ready'); say('Alarm off.'); } else ring(); });
 $('#snooze').addEventListener('click', () => { stop('night'); say('Snoozed for 9 minutes.'); });
 $('#stop').addEventListener('click', () => { stop('summary'); say('Good morning: today\'s calendar and last night\'s sleep (sample figures).'); });
+function closeEdit(){ st.view = st.back || 'ready'; render(); if (st.view === 'night') sleepSoon(10000); }
+$('#editDone').addEventListener('click', () => { closeEdit(); say('Tiles saved.'); });
+$('#editBack').addEventListener('click', closeEdit);
 $('#readOut').addEventListener('click', () => {
   try {
     speechSynthesis.cancel();
@@ -422,7 +525,7 @@ $('#readOut').addEventListener('click', () => {
 $('#done').addEventListener('click', () => { st.view = 'ready'; say('See you tonight.'); render(); });
 
 addEventListener('keydown', e => { if (e.key === 'Escape' && parent !== window) parent.postMessage('shelf:close', '*'); });
-toggles();
+tiles();
 render();
 setInterval(tick, 1000);
 }
