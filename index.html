@@ -296,7 +296,7 @@ button,a{font:inherit;color:inherit}
 <script>
 {
 const PRIVACY = { spindle:'https://manveer166.github.io/spindle/', lastly:'https://manveer166.github.io/lastly/privacy.html', gratitudejar:'https://gratefuljar.netlify.app/privacy',
-  insync:'privacy/insync/', foldhome:'privacy/foldhome/', lifeboard:'privacy/lifeboard/', ramble:'privacy/ramble/', echocan:'privacy/echocan/', ringway:'privacy/ringway/', bedside:'privacy/bedside/' };
+  insync:'privacy/insync/', foldhome:'privacy/foldhome/', lifeboard:'privacy/lifeboard/', ramble:'privacy/ramble/', echocan:'privacy/echocan/', ringway:'privacy/ringway/', bedside:'privacy/bedside/', flowmind:'privacy/flowmind/' };
 const DRIVE = id => 'https://drive.google.com/file/d/' + id + '/view';
 const LASTLY_URL = 'https://script.google.com/macros/s/AKfycbx-hWLDnJhzmAhbBT8YlEzB5ik58GySgbYL6NokUuOJOsVOV5NNU9TOHXqxPNjkAKk/exec';
 const DEMOS = { spindle: 'demos/spindle/index.html', lifeboard: 'demos/lifeboard/index.html', insync: 'demos/insync/index.html', foldhome: 'demos/foldhome/index.html', lastly: 'demos/lastly/index.html', gratitudejar: 'demos/gratitudejar/index.html', flowmind: 'demos/flowmind/index.html', donutwars: 'demos/donutwars/index.html', dailyfloor: 'demos/dailyfloor/index.html', ringway: 'demos/ringway/index.html', decktracker: 'demos/decktracker/index.html', gameroom: 'demos/gameroom/index.html', ramble: 'demos/ramble/index.html', echocan: 'demos/echocan/index.html', chairtime: 'demos/chairtime/index.html', x4player: 'demos/x4player/index.html', bedside: 'demos/bedside/index.html' };
@@ -411,9 +411,9 @@ const APPS = [
   { key:'flowmind', on:['web'], tier:3, name:'FlowMind', ver:'Web · React', tag:'Planner', bg:'#0b0c10', fg:'#e8e9f0', btnBg:'#f0a500', btnInk:'#0b0c10', ring:'#f0a500',
     pitch:'Motion-style auto-scheduling and Taskade-style projects in one place, with an AI brain beside your day and TickTick, Notion and Google Calendar alongside.',
     news:['Your day laid out in time blocks from your tasks','Ask it to schedule the day, pick your top three or map a project','Tap the date for the month, with tasks and calendar events','The 🙏 button opens Gratitude Jar'],
-    state:'Prototype · not online yet',
-    acts:[['Try it in the browser','#web']],
-    note:'In the demo the AI is a scripted stand-in and the sync is pretend; the real FlowMind asks Claude.' },
+    state:'Live on the web',
+    acts:[['Try it in the browser','#web'],['Open FlowMind','https://manveer166.github.io/flowmind/']],
+    note:'The demo is the earlier prototype, with a scripted AI and pretend sync. The live app saves your own tasks; sync is not built yet.' },
   { key:'decktracker', on:['mac','web'], tier:3, name:'Cloud Deck Tracker', ver:'Mac, and the web', tag:'Hearthstone', bg:'#1d140f', fg:'#f3e6cf', btnBg:'#e8b04a', btnInk:'#1d140f', ring:'#e8b04a',
     pitch:'A Battlegrounds companion for Hearthstone over GeForce NOW: it reads the game window, logs your rounds and tells you what to buy and when to level.',
     news:['A coach you can ask: what do I buy, level now, which comp','A tier list of Battlegrounds minions to browse','Rounds and on-screen cards in the installed app','Floats over the game on the Mac'],
