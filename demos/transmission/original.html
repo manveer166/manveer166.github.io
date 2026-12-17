@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Transmission demo</title>
+<title>Instant Transmission demo</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0b0f24;--ink:#f3efe6;--mute:#a8aec8;--gold:#e0a63c;--panel:#161c3b}
@@ -32,7 +32,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
-<div class="bar"><span class="dot"></span>Transmission · on a call<small>The room stays live; only you change</small></div>
+<div class="bar"><span class="dot"></span>Instant Transmission · on a call<small>The room stays live; only you change</small></div>
 <div class="call"><canvas id="cv" aria-label="A video-call picture of a person at a desk"></canvas><div class="say" id="say"></div><div class="pip" id="pip">● Live</div></div>
 <div class="moves" id="moves">
   <button class="mv" data-m="vanish"><b>Vanish</b><span>Two fingers to the forehead</span><kbd>1</kbd></button>
@@ -42,7 +42,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <button class="mv" data-m="hair"><b>Hair colour</b><span>Tap the head</span><kbd>5</kbd></button>
   <button class="mv" data-m="title"><b>Title card</b><span>The m key</span><kbd>6</kbd></button>
 </div>
-<p class="note">A demo with a drawn stand-in for you: this page can't use your camera. The real Transmission runs on your Mac and sends this to Zoom, Meet or Teams through OBS Virtual Camera.</p>
+<p class="note">A demo with a drawn stand-in for you: this page can't use your camera. The real Instant Transmission runs on your Mac and sends this to Zoom, Meet or Teams through OBS Virtual Camera.</p>
 <script>
 {
 const cv = document.getElementById('cv'), cx = cv.getContext('2d');

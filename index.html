@@ -238,7 +238,7 @@ button,a{font:inherit;color:inherit}
 
 <footer class="foot">
   <span>Every app has a demo that runs right here; demos keep their changes in this browser only.</span>
-  <span>Lastly’s Android app and both Transmissions download for anyone. “Test build” buttons open M’s own builds in Google Drive and need his sign-in; those apps are on their way to Google Play.</span>
+  <span>Lastly’s Android app, Transmission and Instant Transmission download for anyone. “Test build” buttons open M’s own builds in Google Drive and need his sign-in; those apps are on their way to Google Play.</span>
   <span><a href="privacy/">Privacy policies</a> · Made by Manveer Sahota · <a href="https://github.com/manveer166/manveer166.github.io">Source on GitHub</a></span>
   <span><kbd>←</kbd> <kbd>→</kbd> to browse, <kbd>Enter</kbd> to try the app</span>
 </footer>
@@ -286,7 +286,7 @@ button,a{font:inherit;color:inherit}
 <div class="player" id="player" role="dialog" aria-modal="true" aria-label="Spindle Pod in the browser">
   <button class="close" id="close" aria-label="Close">×</button>
   <div class="phone"><iframe id="frame" title="Spindle Pod" allow="autoplay"></iframe></div>
-  <div class="laptop"><div class="vers" role="group" aria-label="Which version"><button data-v="original">Original</button><button data-v="v2">2.0</button></div><div class="lid"><iframe id="macframe" title="Transmission demo"></iframe></div><div class="base"></div></div>
+  <div class="laptop"><div class="vers" role="group" aria-label="Which version"><button data-v="v2">Transmission</button><button data-v="original">Instant Transmission</button></div><div class="lid"><iframe id="macframe" title="Transmission demo"></iframe></div><div class="base"></div></div>
   <div class="wrist"><div class="strap t"></div><div class="case"><iframe id="watchframe" title="Watch demo"></iframe></div><div class="strap b"></div></div>
   <div class="ereader"><div class="scr"><iframe id="x4frame" title="X4 demo"></iframe></div>
     <div class="row"><button data-x4="b1" aria-label="Button 1: previous"></button><button data-x4="b2" aria-label="Button 2: play or pause"></button><button data-x4="b3" aria-label="Button 3: next"></button><button data-x4="b4" aria-label="Button 4: shuffle"></button></div>
@@ -331,12 +331,12 @@ const APPS = [
     state:'Free · on the web and Android',
     acts:[['Try it in the browser','#demo'],['Get the Android app','https://manveer166.github.io/lastly/Lastly.apk'],['Open Lastly','@lastly'],['Home page','https://manveer166.github.io/lastly/']],
     note:'The demo runs Lastly’s real code with a made-up person, so nothing reaches anyone. Google shows “hasn’t verified this app” on sign-in until Lastly is verified: Advanced, then Go to Lastly.' },
-  { key:'transmission', on:['mac'], tier:1, hook:'Run your Mac hands-free', name:'Transmission', ver:'Original and 2.0 · macOS', tag:'Mac', bg:'#1d2353', fg:'#f3efe6', btnBg:'#e0a63c', btnInk:'#1a1205', ring:'#e0a63c',
-    pitch:'Your hands run the show. The original adds effects you trigger on video calls; 2.0 lives in the menu bar and drives your Mac.',
-    news:['Original: vanish in flickering lines while the room stays live, a power-up aura, flash to another spot, an energy ball','Original: hair colour on a tap, and a title card for calls, out through OBS Virtual Camera','2.0: point to move a circle, thumbs up to click, pinch to zoom, V to scroll, a left thumbs down to dictate','2.0: fists for the app switcher and moving windows; both palms or a clap pauses, ⌥9 stops it'],
+  { key:'transmission', on:['mac'], tier:1, hook:'Run your Mac hands-free', name:'Transmission', ver:'Transmission and Instant Transmission · macOS', tag:'Mac', bg:'#1d2353', fg:'#f3efe6', btnBg:'#e0a63c', btnInk:'#1a1205', ring:'#e0a63c',
+    pitch:'Your hands run the show. Instant Transmission adds effects you trigger on video calls; Transmission lives in the menu bar and drives your Mac.',
+    news:['Instant Transmission: vanish in flickering lines while the room stays live, a power-up aura, flash to another spot, an energy ball','Instant Transmission: hair colour on a tap, and a title card for calls, out through OBS Virtual Camera','Transmission: point to move a circle, thumbs up to click, pinch to zoom, V to scroll, a left thumbs down to dictate','Transmission: fists for the app switcher and moving windows; both palms or a clap pauses, ⌥9 stops it'],
     state:'Free download for Mac',
-    acts:[['Try 2.0','#tx:v2'],['Try the original','#tx:original'],['Download 2.0 for Mac','https://github.com/manveer166/manveer166.github.io/releases/download/transmission-2.0/Transmission-2.0-mac.zip'],['Download the original','https://github.com/manveer166/manveer166.github.io/releases/download/transmission-1.0/Transmission-1.0-mac.zip']],
-    note:'For Macs with Apple silicon and macOS 13 or later (downloads of about 430 MB for 2.0 and 490 MB for the original). It isn’t from the App Store, so the first time, open it, then go to System Settings › Privacy & Security and click Open Anyway. It asks for the camera, the microphone and Accessibility, so it can move the pointer. The demos here use a drawn stand-in and your mouse, because this page can’t use your camera.' },
+    acts:[['Try Transmission','#tx:v2'],['Try Instant Transmission','#tx:original'],['Download Transmission for Mac','https://github.com/manveer166/manveer166.github.io/releases/download/transmission-2.0/Transmission-2.0-mac.zip'],['Download Instant Transmission','https://github.com/manveer166/manveer166.github.io/releases/download/instant-transmission-1.0/Instant-Transmission-1.0-mac.zip']],
+    note:'For Macs with Apple silicon and macOS 13 or later (downloads of about 430 MB for Transmission and 490 MB for Instant Transmission). It isn’t from the App Store, so the first time, open it, then go to System Settings › Privacy & Security and click Open Anyway. It asks for the camera, the microphone and Accessibility, so it can move the pointer. The demos here use a drawn stand-in and your mouse, because this page can’t use your camera.' },
   { key:'spindle', on:['android'], tier:1, hook:'A dial for your music', name:'Spindle Pod', ver:'4.2 · Android', tag:'Music', bg:'#050505', fg:'#f2efe8', btnBg:'#f2efe8', btnInk:'#050505', ring:'#f2efe8',
     pitch:'A rotary-dial music player on a pure black screen, for the music you own, offline.',
     news:['Soft clicks that rise in pitch as you travel down a list','Lists bump at the ends, and OK gives a little pop','A startup chime and greeting once a day','Play-count milestones, and something if you spin the dial very fast'],
@@ -599,7 +599,7 @@ function openPlayer(a){
 function macVersion(v){
   const f = $('#macframe'), src = 'demos/transmission/' + v + '.html';
   if (!f.src.endsWith(src)) f.src = src;
-  f.title = v === 'v2' ? 'Transmission 2.0 demo' : 'Transmission demo';
+  f.title = v === 'v2' ? 'Transmission demo' : 'Instant Transmission demo';
   for (const b of document.querySelectorAll('.vers button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
   $('#player').setAttribute('aria-label', f.title);
 }

@@ -221,8 +221,8 @@
     ]
    },
    "transmission2": {
-    "name": "Transmission 2.0",
-    "product": "Transmission 2.0 for Mac",
+    "name": "Transmission",
+    "product": "Transmission for Mac",
     "trialDays": 14,
     "plans": [
      {
@@ -244,8 +244,8 @@
     ]
    },
    "transmission": {
-    "name": "Transmission",
-    "product": "Transmission for Mac",
+    "name": "Instant Transmission",
+    "product": "Instant Transmission for Mac",
     "trialDays": 14,
     "plans": [
      {
