@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Macro Manv Agents</title>
-<meta name="claude:search" content="A product site for AI analyst agents aimed at rates, macro and economics professionals: a rates analyst, research librarian, central bank watcher, risk, auctions, data-day, week-ahead and review agents. Visitors browse agent tiles, open each agent's banner and try a live in-browser demo on real data, read a sample note and book a demo. Navy, cream and red newspaper styling, like an app shelf or a research desk's product page.">
+<meta name="claude:search" content="A product site for AI analyst agents aimed at rates, macro and economics professionals: a rates analyst, research librarian, central bank watcher, book risk, auctions, data-day, weekly, idea-review, chart-reading and what-to-do-next agents, plus what every agent can do (talk to it while you read, fix a stale figure, a private research library, duplicate checks). Visitors browse agent tiles, open each agent's banner and try a live in-browser demo on real data, see ideas from a morning note, compare the agents with plain code, and book a demo. Navy, cream and red newspaper styling, like an app shelf or a research desk's product page.">
 <link rel="icon" href="singh.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
@@ -53,7 +53,7 @@ a{color:inherit}
 <header class="mast">
   <div class="wrap">
     <a class="logo" href="#agents"><img src="singh.png" alt=""><div><b>Macro Manv</b><span>AI analysts for rates and macro</span></div></a>
-    <nav aria-label="Sections"><a href="#agents">Agents</a><a href="#this-morning">This morning</a><a href="#how">How it works</a><a href="vs-code.html">Agents vs code</a><a href="#newsletter">Newsletter</a></nav>
+    <nav aria-label="Sections"><a href="#agents">Agents</a><a href="#every">What they all do</a><a href="#this-morning">A morning note</a><a href="#how">How it works</a><a href="vs-code.html">Agents vs code</a><a href="#newsletter">Newsletter</a></nav>
     <a class="btn" href="#contact">Book a demo</a>
   </div>
 </header>
@@ -63,7 +63,7 @@ a{color:inherit}
 .intro{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end;padding-top:clamp(28px,4vw,52px)}
 .intro h1{font-size:clamp(34px,4.6vw,52px);font-weight:600}
 .intro p{margin:0;font-size:18px;color:var(--mute)}
-.tiles{list-style:none;margin:26px 0 18px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.tiles{list-style:none;margin:26px 0 18px;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .tile{width:100%;display:flex;align-items:center;gap:14px;padding:12px 14px;min-height:76px;text-align:left;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;cursor:pointer;font:inherit;transition:border-color .2s,transform .15s}
 .tile:hover{border-color:var(--mute)}
 .tile{position:relative;transition:transform .2s ease,box-shadow .2s ease,border-color .2s}
@@ -121,13 +121,13 @@ a{color:inherit}
 .bigicon img{width:min(46%,220px);aspect-ratio:1;border-radius:22%;box-shadow:0 22px 50px rgba(0,0,0,.35)}
 .bigicon p{margin:0;font-size:15px;opacity:.85;text-align:center;max-width:30ch}
 @media(max-width:860px){.intro{grid-template-columns:1fr}.banner{grid-template-columns:1fr}.art{min-height:300px}}
-@media(max-width:1080px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1180px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:900px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{min-height:64px;padding:10px;gap:10px}.tile .ic{width:38px;height:38px}.tile b{font-size:16px}.tile small{font-size:13px}.sr{grid-template-columns:6.6em minmax(0,1fr) 3.4em;font-size:14px}.sr em{display:none}}
 </style>
 <main id="agents" class="wrap">
   <div class="intro">
     <h1>AI analysts for rates and macro desks</h1>
-    <p>Eight agents, each doing one part of a desk analyst's job end to end. Each shows its working and waits for your approval before anything goes out. Every one has a demo you can try here, on real data.</p>
+    <p>Ten agents, each doing one part of a research desk's job end to end. Each shows its working and waits for your approval before anything goes out. Most have a demo you can try here, on real data.</p>
   </div>
   <ul class="tiles" id="feat" aria-label="Agents"></ul>
   <section class="banner" id="banner" aria-live="polite">
@@ -158,6 +158,43 @@ a{color:inherit}
 
 
 <style>
+.every .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}
+.every .card{border-top:4px solid var(--navy)}
+.every .card .k{display:block;font:700 13px "Source Sans 3",sans-serif;color:var(--red);margin-bottom:6px}
+.every h3{font-size:21px}
+.desk{margin-top:34px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,2fr);gap:clamp(18px,3vw,40px);align-items:start}
+.desk h3{font-size:24px;font-weight:600}
+.desk>div>p{margin:8px 0 0;color:var(--mute);font-size:16px}
+.desk ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.desk li{padding:14px 16px;border-left:4px solid var(--red);background:var(--paper);border-radius:0 8px 8px 0}
+.desk li b{display:block;font:600 18px/1.2 Lora,serif;margin-bottom:4px}
+.desk li span{font-size:15.5px;color:var(--mute)}
+@media(max-width:980px){.every .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.desk{grid-template-columns:1fr}}
+@media(max-width:640px){.every .grid,.desk ul{grid-template-columns:1fr}}
+</style>
+<section class="wrap band every" id="every" aria-labelledby="ev-h">
+  <h2 class="h2" id="ev-h">What every agent can do</h2>
+  <p class="lede">New this month, and built into all of them. The agent drafts and you decide, with tools to change a note before it goes.</p>
+  <div class="grid">
+    <div class="card"><span class="k">Talk to it while you read</span><h3>Change a note in plain words</h3><p>Type what to change, or ask why it says something. The agent edits the saved note and keeps the version before, so one click undoes it. Any number it adds must already be in the note, its data or your message.</p></div>
+    <div class="card"><span class="k">Update data</span><h3>Fix a stale figure</h3><p>Highlight a level that has moved since the draft and it refreshes that figure from the closes on file, with everything that depends on it: spreads, tables, the standfirst and any conclusion the new level no longer supports. You see each sentence before and after.</p></div>
+    <div class="card"><span class="k">Never the same piece twice</span><h3>Checked against what you've published</h3><p>Every draft is compared with your earlier posts and marked up like tracked changes, so you can see what's new. A draft with the same title and subtitle as a published piece is stopped.</p></div>
+    <div class="card"><span class="k">Your library</span><h3>A private research library</h3><p>Share links, screenshots and PDFs from your phone or Mac into a folder in your Google Drive. Ask it a question and it answers from your files and names the ones it used. Macro M‑Singh reads it for background but never quotes it.</p></div>
+    <div class="card"><span class="k">The calendar</span><h3>Knows what kind of day it is</h3><p>Week-end, month-end, quarter-end and year-end, the IMM date and US bond holidays each change how a note is framed. Sent in the evening, the morning note becomes an end-of-day note.</p></div>
+    <div class="card"><span class="k">One app</span><h3>On your Mac and your phone</h3><p>Notes waiting for you, alerts and reminders in one place, with Substack, Notion, your mail and the dashboard inside. Run any agent from the menu and see the model cost before it starts.</p></div>
+  </div>
+  <div class="desk">
+    <div><h3>And for running the desk</h3><p>The same app looks after the people who read and use your work.</p></div>
+    <ul>
+      <li><b>Clients</b><span>A profile for every subscriber, built from the platform's own notifications. When a reader turns the emails off, a short follow-up asks why, from your team's address.</span></li>
+      <li><b>Users and access</b><span>Who holds a dashboard seat, whether their NDA has come back, how they found you and when they last signed in. Switch anyone's access off or on from the app.</span></li>
+      <li><b>Tracker</b><span>Where signed-in users click and move on the dashboard, page by page. Nothing anyone types is recorded.</span></li>
+      <li><b>Reader quotes</b><span>Readers' praise gathered from the comments and rotated through the emails, two different quotes each time.</span></li>
+    </ul>
+  </div>
+</section>
+
+<style>
 .morning{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .mhead{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap}
 .sample{font-size:14px;color:var(--mute);margin:10px 0 0}
@@ -174,17 +211,16 @@ td b{font-weight:700}
   <div class="wrap">
     <div class="mhead">
       <div>
-        <h2 class="h2" id="tm-h">What Macro M-Singh drafted this morning</h2>
-        <p class="lede">Three ideas for Tuesday 8 December 2026, on data to the 7 December close, each with the level that says it is wrong.</p>
+        <h2 class="h2" id="tm-h">What Macro M-Singh drafts</h2>
+        <p class="lede">From the note for Tuesday 8 December 2026, on data to the 7 December close. Each idea comes with the level that says it is wrong.</p>
       </div>
-      <a class="btn solid" href="sample.html">Read the full note</a>
+      <a class="btn solid" href="https://manveersahota.substack.com/archive" target="_blank" rel="noopener">Read the notes on Substack</a>
     </div>
     <div class="scroll">
       <table class="stack">
         <thead><tr><th>Trade</th><th>Driver</th><th class="n">Entry</th><th class="n">Target</th><th class="n">Stop</th><th class="n">Horizon</th><th class="n">Carry/risk</th><th class="n">z (1y)</th></tr></thead>
         <tbody>
-          <tr><td><b>US 2s5s steepener</b><div class="dr">DV01-neutral: long 2Y, short 5Y</div></td><td>Carry and valuation</td><td class="n">5.0bp</td><td class="n">17.0bp</td><td class="n">−7.0bp</td><td class="n">6 weeks</td><td class="n">+0.80</td><td class="n">−1.87</td></tr>
-          <tr><td><b>Receive US 10Y vs EUR 10Y</b><div class="dr">DV01-neutral, near-zero carry</div></td><td>Valuation</td><td class="n">170.1bp</td><td class="n">144.5bp</td><td class="n">195.7bp</td><td class="n">6 weeks</td><td class="n">−0.00</td><td class="n">+2.17</td></tr>
+                    <tr><td><b>Receive US 10Y vs EUR 10Y</b><div class="dr">DV01-neutral, near-zero carry</div></td><td>Valuation</td><td class="n">170.1bp</td><td class="n">144.5bp</td><td class="n">195.7bp</td><td class="n">6 weeks</td><td class="n">−0.00</td><td class="n">+2.17</td></tr>
           <tr><td><b>Receive UK 5Y</b><div class="dr">Outright receiver</div></td><td>Carry</td><td class="n">4.862%</td><td class="n">4.510%</td><td class="n">5.210%</td><td class="n">8 weeks</td><td class="n">+0.28</td><td class="n">+1.07</td></tr>
         </tbody>
       </table>
@@ -217,7 +253,7 @@ td b{font-weight:700}
     <li><b>Review</b><span>A second model tests each idea against its numbers and drops the ones that don't hold.</span></li>
     <li><b>Write</b><span>Drafts the note in the house voice, with the board, the charts and the method.</span></li>
     <li><b>Check</b><span>Matches every figure to the data and holds the prose to house style. A draft that fails is blocked.</span></li>
-    <li class="you"><b>Approve</b><span>A pop-up on your Mac or an email: open it, draft it to Substack, publish it, or kill it.</span></li>
+    <li class="you"><b>Approve</b><span>In the Macro Manv app on your Mac or phone: read it, tell the agent what to change, then draft it, publish it, or kill it.</span></li>
     <li><b>Track</b><span>Each idea goes into a ledger and Notion, marked daily against its target and stop.</span></li>
   </ol>
   <div class="guards">
@@ -417,8 +453,8 @@ const AGENTS=[
    ver:'Live · weekdays at 06:30 UK',
    pitch:'Reads the US, UK and euro curves before the open and drafts the morning note: where rates are, what the front end prices, and up to three trades with entry, target and stop.',
    state:'Live. Writes the Macro Manv morning note.',
-   news:['Pulls the Treasury par curve, the Bank of England gilt and SONIA OIS curves and the ECB AAA curve, on market compounding','Screens every outright, curve, fly and cross-market spread on carry, roll, convexity and z-score','A separate reviewer drops any idea whose story doesn\'t match its numbers','Checks every figure in the draft against the source data before you see it','Waits for your approval: a pop-up on your Mac or a reply to an email'],
-   acts:[['Read this morning\'s note','sample.html',0]],
+   news:['Pulls the Treasury par curve, the Bank of England gilt and SONIA OIS curves and the ECB AAA curve, on market compounding','Screens every outright, curve, fly and cross-market spread on carry, roll, convexity and z-score','A separate reviewer drops any idea whose story doesn\'t match its numbers','Checks every figure in the draft against the source data before you see it','Frames the note for the day: week-end, month-end, the IMM date, or an end-of-day note in the evening','Reads your private research library for background, and never quotes it','Waits in the app for your approval, where you can tell it what to change'],
+   acts:[['Read the notes on Substack','https://manveersahota.substack.com/archive',0]],
    note:'The demo is today\'s screen. Chart: closing yields on 7 December 2026, Treasury par, BoE fitted gilt and ECB AAA curves.'},
   {k:'librarian',line:"Search 22 Fed statements, speeches and releases.",name:'Macro M-Librarian',role:'Research library',bg:'#5B7D84',art:'icon',img:'icons/librarian.png',demo:1,
    ver:'In testing · collects on weekday mornings',
@@ -450,11 +486,11 @@ const AGENTS=[
    state:'In testing. Watching for the next US and UK prints.',
    news:['US data from FRED, UK data from the ONS','Month-on-month, year-on-year and three-month annualised rates worked out in Python','Front-end pricing for the next meeting from the morning data pull','A follow-up with the move on the day once the close is in'],
    acts:[], note:'The demo shows the last two years of each release.'},
-  {k:'weekahead',line:"Pick any week and a position of your own to see what it's exposed to.",name:'Macro M-Week Ahead',role:'Sunday preview',bg:'#6B665A',art:'icon',img:'icons/weekahead.png',demo:1,
-   ver:'In testing · Sundays at 17:00 UK',
-   pitch:'The Sunday preview: next week\'s central bank decisions and Treasury auctions, what each front end prices over its policy rate, and which open ideas carry the event risk.',
-   state:'In testing. Wrote the FOMC week preview on 8 December.',
-   news:['Central bank dates from the banks\' own published calendars','Auctions from TreasuryDirect\'s announced list','Front-end pricing against fed funds, Bank Rate and the ECB deposit rate','Event exposure for every open idea on the book'],
+  {k:'weekahead',line:"Pick any week and a position of your own to see what it's exposed to.",name:'Macro M-Weekly',role:'Week ahead and week behind',bg:'#6B665A',art:'icon',img:'icons/weekahead.png',demo:1,
+   ver:'In testing · Sundays at 11:00 and Fridays at 16:30 UK',
+   pitch:'Two pieces a week. On Sunday, the week ahead: central bank decisions, Treasury auctions, what each front end prices over its policy rate, and which open ideas carry the event risk. On Friday afternoon, the week behind: what moved and how the book did.',
+   state:'In testing. Can publish itself on its two days, to the website only or by email as well.',
+   news:['Central bank dates from the banks\' own published calendars','Auctions from TreasuryDirect\'s announced list','Front-end pricing against fed funds, Bank Rate and the ECB deposit rate','Event exposure for every open idea on the book','Your choice each week: wait for approval, or publish on its own'],
    acts:[], note:'In the demo, pick any week and a position of your own.'},
   {k:'postmortem',line:"Split any trade into direction, carry and costs.",name:'Macro M-Post Mortem',role:'Idea review',bg:'#4A4640',art:'icon',img:'icons/postmortem.png',demo:1,
    ver:'In testing · first of each month',
@@ -462,6 +498,18 @@ const AGENTS=[
    state:'In testing. The first ideas on the book close in January.',
    news:['Reads Macro M-Singh\'s ledger, marked daily against target and stop','Hit rate, average P&L and the split by trade type','A monthly review, fair to the losers and honest about the winners'],
    acts:[], note:'The demo splits any trade you enter.'},
+  {k:'chartist',line:"Reads the desk's charts and writes what they show.",name:'Macro M-Chartist',role:'Chart reader',bg:'#5A7C83',art:'icon',img:'icons/chartist.png',
+   ver:'In testing',
+   pitch:'Reads the charts the desk draws every day, from the carry-and-risk frontier to realised and implied vol, hedged structures, conditional curves and inflation, and writes what they show and what has changed, chart by chart.',
+   state:'In testing. Works from the same numbers as the dashboard and Macro M-Singh.',
+   news:['Every chart comes from the forward-curve code the dashboard runs on','US, UK and euro markets, with OIS curves where they matter','Says what changed since the last read, not only where things are','Each point sits next to the chart it comes from'],
+   acts:[['Ask for a run on today\'s charts',MAIL+'Macro%20M-Chartist',1]], note:'Chartist runs on the desk\'s own data, so there is no browser demo yet.'},
+  {k:'roi',line:"Tells you what to do next, ranked by what it's worth.",name:'Macro M-ROI',role:'What to do next',bg:'#2F5D50',art:'icon',img:'icons/roi.png',
+   ver:'In testing · Mondays at 07:15 UK',
+   pitch:'An adviser for the business rather than the market. It reads the whole operation, from opens and sign-ups and what readers read to the ideas on the book and the market, and suggests what to do next, ranked by the return for the work.',
+   state:'In testing. Writes for you only: it never publishes.',
+   news:['Each suggestion says what to do, the numbers behind it and roughly how much work it is','Reads the newsletter\'s own statistics, the book and the market data','Takes your feedback on each suggestion and carries it into the next run','Sits at the top of the app\'s Overview'],
+   acts:[['Book a walk-through',MAIL+'Macro%20M-ROI',1]], note:'ROI works on your own figures, so there is no browser demo.'},
   {k:'bespoke',line:"The same kit built around your desk's markets, data and house view.",name:'Your own agent',role:'Built to order',bg:'#7F1A10',art:'route',
    ver:'Bespoke build',
    pitch:'The same kit pointed at your desk: your markets, your data, your screens and your house view, delivered wherever your team already reads.',
@@ -506,7 +554,7 @@ function route(){
 }
 function icon(){
   const a=AGENTS.find(z=>z.k===cur);
-  art.innerHTML=`<div class="bigicon"><img src="icons/${a.k}_lg.png" alt=""><p>Press Try it to run ${a.name} in your browser on real data.</p></div>`;
+  art.innerHTML=`<div class="bigicon"><img src="icons/${a.k}_lg.png" alt=""><p>${a.demo?`Press Try it to run ${a.name} in your browser on real data.`:`${a.name} works on your own data. Ask the rates team to show you a run.`}</p></div>`;
 }
 const DRAW={curves,spreads,route,icon};
 const ro=new ResizeObserver(()=>drawArt());ro.observe(art);

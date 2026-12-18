@@ -274,7 +274,7 @@
   // ── Macro M-Post Mortem: split a trade ───────────────────────────────────────────
   async function postmortem(el) {
     const d = await load('demo.json');
-    const idea = d.ideas[0] || { structure: 'US 2Y/5Y', side: 'Pay', entry: 5, carry_roll_at_open: 30, tcost: 2, headline: 'US 2s5s steepener' };
+    const idea = d.ideas[0] || { structure: 'UK 5Y', side: 'Rcv', entry: 4.86, carry_roll_at_open: 24, tcost: 1, headline: 'Receive UK 5Y' };
     const unit = /\//.test(idea.structure) || /vs/.test(idea.structure) ? 'bp' : '%';
     el.innerHTML = `<div class="dsplit"><form class="dform" id="pf" onsubmit="return false">
       <label>Side <select id="ps"><option value="Rcv" ${idea.side === 'Rcv' ? 'selected' : ''}>Receive (gains if the level falls)</option><option value="Pay" ${idea.side === 'Pay' ? 'selected' : ''}>Pay (gains if the level rises)</option></select></label>
