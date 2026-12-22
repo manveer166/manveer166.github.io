@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Love Calculator</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:radial-gradient(120% 90% at 50% 0,#ffd1dc,#ff8fab 45%,#c9184a);color:#3a0a18;display:flex;align-items:center;justify-content:center}
+.box{width:min(420px,92vw);background:rgba(255,255,255,.85);border-radius:24px;padding:26px;text-align:center;box-shadow:0 20px 50px rgba(120,0,40,.3)}
+h1{margin:0 0 4px;font:800 26px/1.1 Georgia,serif;color:#c9184a}
+p{margin:0 0 16px;color:#7a3a4a}
+input{width:100%;border:2px solid #ffc2d1;border-radius:12px;padding:11px 13px;font:inherit;font-size:16px;margin:5px 0;outline:none;text-align:center}
+input:focus{border-color:#c9184a}
+.and{font-size:22px;color:#c9184a;margin:2px 0}
+button{margin-top:12px;border:0;border-radius:999px;padding:12px 26px;background:#c9184a;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.heart{font-size:72px;line-height:1;margin-top:16px;transition:transform .3s}
+.score{font:900 46px/1 Georgia,serif;color:#c9184a}
+.say{margin-top:6px;font-weight:600}
+small{display:block;margin-top:14px;color:#9a5a6a}
+@keyframes beat{30%{transform:scale(1.25)}60%{transform:scale(.95)}}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Love Calculator</h1><p>Type two names. Strictly for fun.</p>
+  <input id="a" value="Romeo" aria-label="First name"><div class="and">♥</div><input id="b" value="Juliet" aria-label="Second name">
+  <button type="button" id="go">Work it out</button>
+  <div id="out"></div><small>The same two names always get the same score. It means nothing at all.</small>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+function score(x, y){ const s = [x, y].map((n) => n.trim().toLowerCase()).sort().join('+'); let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 1000003; return 40 + (h % 61); }
+const SAY = [[90, 'Written in the stars.'], [75, 'A very good match.'], [60, 'There’s something there.'], [0, 'Opposites attract, sometimes.']];
+$('#go').onclick = () => {
+  const a = $('#a').value.trim(), b = $('#b').value.trim(); if (!a || !b){ $('#out').innerHTML = '<p class="say">Two names, please.</p>'; return; }
+  const s = score(a, b); let n = 0;
+  $('#out').innerHTML = '<div class="heart" id="h">❤️</div><div class="score" id="sc">0%</div><div class="say" id="say"></div>';
+  $('#h').style.animation = 'beat .6s 3';
+  const t = setInterval(() => { n += 2; if (n >= s){ n = s; clearInterval(t); $('#say').textContent = SAY.find(([m]) => s >= m)[1]; } $('#sc').textContent = n + '%'; }, 18);
+};
+for (const i of ['#a', '#b']) $(i).addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#go').click(); });
+</script>
+</body>
+</html>

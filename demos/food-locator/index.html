@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Food Locator</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#fff7ef;color:#3a2412}
+.wrap{max-width:760px;margin:0 auto;padding:24px 20px}
+h1{margin:0;font-size:26px;color:#c2410c}p.s{margin:4px 0 16px;color:#8a6a52}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.p{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.p b{display:block;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips button{border:1px solid #f1d3bb;background:#fff;border-radius:999px;padding:3px 9px;font:inherit;font-size:12.5px;cursor:pointer}
+.chips button.on{background:#c2410c;color:#fff;border-color:#c2410c}
+.opts{display:flex;gap:14px;flex-wrap:wrap;margin:16px 0;align-items:center;font-size:14px}
+.opts select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid #f1d3bb}
+.go{border:0;border-radius:999px;padding:13px 28px;background:#c2410c;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.pick{margin-top:18px;background:#fff;border-radius:18px;padding:18px;box-shadow:0 6px 20px rgba(194,65,12,.15);display:none}
+.pick.on{display:block}
+.pick h2{margin:0;font-size:24px}.pick .why{color:#8a6a52;margin-top:6px}
+.pick .tags span{display:inline-block;background:#fde7d6;border-radius:999px;padding:2px 9px;font-size:12.5px;margin:8px 5px 0 0}
+.spin{font-size:15px;color:#8a6a52}
+small{display:block;margin-top:18px;color:#a8896f;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🍽️ Food Locator</h1><p class="s">When the group can’t agree: everyone taps what they fancy, and it picks somewhere for all of you.</p>
+  <div class="people" id="people"></div>
+  <div class="opts"><label>Budget <select id="budget"><option value="1">£</option><option value="2" selected>££</option><option value="3">£££</option></select></label>
+    <label>Walk <select id="walk"><option value="10">10 min</option><option value="20" selected>20 min</option><option value="40">40 min</option></select></label>
+    <button type="button" class="go" id="go">Pick for us</button></div>
+  <div class="pick" id="pick"></div>
+  <small>Made-up restaurants in this demo. The real page searched nearby places.</small>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const KINDS = ['Pizza', 'Curry', 'Burgers', 'Sushi', 'Thai', 'Mexican', 'Veggie', 'Chinese'];
+const PEOPLE = [['You', ['Curry', 'Thai']], ['Sam', ['Pizza', 'Burgers']], ['Priya', ['Curry', 'Veggie']], ['Dan', ['Mexican', 'Burgers', 'Thai']]];
+const PLACES = [['Spice Lane', ['Curry', 'Veggie'], 2, 8], ['Bangkok Kitchen', ['Thai', 'Veggie'], 2, 12], ['Slice & Co', ['Pizza', 'Veggie'], 1, 6], ['Patty House', ['Burgers'], 2, 15], ['Tora Sushi', ['Sushi'], 3, 18],
+  ['Cantina Verde', ['Mexican', 'Veggie'], 2, 22], ['Golden Lantern', ['Chinese', 'Veggie'], 2, 9], ['The Grill Yard', ['Burgers', 'Mexican'], 2, 11], ['Tandoori Nights', ['Curry'], 1, 14]];
+function paint(){ $('#people').innerHTML = PEOPLE.map(([n, likes], i) => `<div class="p"><b>${n}</b><div class="chips">${KINDS.map((k) => `<button type="button" data-p="${i}" data-k="${k}" class="${likes.includes(k) ? 'on' : ''}">${k}</button>`).join('')}</div></div>`).join(''); }
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; const l = PEOPLE[+b.dataset.p][1], k = b.dataset.k; const i = l.indexOf(k); i >= 0 ? l.splice(i, 1) : l.push(k); paint(); });
+$('#go').onclick = () => {
+  const budget = +$('#budget').value, walk = +$('#walk').value;
+  const scored = PLACES.filter((p) => p[2] <= budget && p[3] <= walk).map((p) => { const happy = PEOPLE.filter(([, l]) => l.some((k) => p[1].includes(k))); return { p, happy, s: happy.length * 10 - p[3] / 5 + Math.random() }; }).sort((a, b) => b.s - a.s);
+  const box = $('#pick'); box.classList.add('on');
+  if (!scored.length){ box.innerHTML = '<h2>Nowhere fits</h2><p class="why">Try a bigger budget or a longer walk.</p>'; return; }
+  let n = 0; box.innerHTML = '<p class="spin">Thinking…</p>';
+  const t = setInterval(() => { box.innerHTML = `<p class="spin">${PLACES[n++ % PLACES.length][0]}…</p>`; if (n > 10){ clearInterval(t); const w = scored[0];
+    box.innerHTML = `<h2>${w.p[0]}</h2><div class="why">${w.happy.length} of ${PEOPLE.length} of you get something you fancy${w.happy.length < PEOPLE.length ? ' (sorry, ' + PEOPLE.filter((x) => !w.happy.includes(x)).map((x) => x[0]).join(' and ') + ')' : ''}.</div><div class="tags">${w.p[1].map((k) => `<span>${k}</span>`).join('')}<span>${'£'.repeat(w.p[2])}</span><span>${w.p[3]} min walk</span></div>`; } }, 90);
+};
+paint();
+</script>
+</body>
+</html>

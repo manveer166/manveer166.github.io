@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touchscreen shell demo</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:radial-gradient(90% 90% at 50% 30%,#2a3142,#0e1118);color:#eef1f7;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+.shell{position:relative;width:min(760px,90vw);aspect-ratio:16/9;border-radius:18px;background:#1a1d25;border:12px solid #2b2f3a;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden}
+.scr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5a6276;font-size:14px;transition:background .5s}
+.scr.on{background:linear-gradient(135deg,#3a5aa8,#5c3f8f 55%,#c26b6b);color:#fff}
+.apps{display:none;grid-template-columns:repeat(6,1fr);gap:18px;padding:30px;width:100%}
+.scr.on .apps{display:grid}.scr.on .off{display:none}
+.apps div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px}
+.apps i{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:24px;font-style:normal;background:rgba(255,255,255,.18)}
+.slot{position:absolute;left:50%;bottom:-12px;width:120px;height:10px;margin-left:-60px;border-radius:5px 5px 0 0;background:#0e1118}
+.phone{position:relative;width:70px;height:140px;border-radius:14px;background:#0b0d12;border:3px solid #444;transition:transform .7s cubic-bezier(.3,1.2,.45,1);cursor:pointer}
+.phone::after{content:"";position:absolute;inset:6px;border-radius:9px;background:linear-gradient(135deg,#3a5aa8,#c26b6b)}
+.phone.docked{transform:translateY(-118px) scale(.6);opacity:0;transition:transform .7s, opacity .3s .5s}
+button{border:0;border-radius:999px;padding:11px 22px;background:#ff7a3d;color:#2a0f00;font:inherit;font-weight:800;cursor:pointer}
+p{margin:0;font-size:13px;color:#9aa4b8;text-align:center;max-width:560px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="shell"><div class="scr" id="scr"><span class="off">No phone docked</span><div class="apps" id="apps"></div></div><div class="slot"></div></div>
+  <div class="phone" id="phone" title="Dock the phone"></div>
+  <button type="button" id="dock">Dock the phone</button>
+  <p>A 9-inch 16:9 touchscreen shell: drop your Android phone in, it connects over USB-C, and the shell becomes a big touchscreen for it. A concept drawing, not a product yet.</p>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+$('#apps').innerHTML = [['📞', 'Phone'], ['💬', 'Messages'], ['🎵', 'Music'], ['🗺️', 'Maps'], ['🎮', 'Games'], ['📷', 'Photos'], ['📺', 'Video'], ['📚', 'Books'], ['⚙️', 'Settings'], ['🌐', 'Browser'], ['📝', 'Notes'], ['☀️', 'Weather']].map(([i, n]) => `<div><i>${i}</i>${n}</div>`).join('');
+let docked = false;
+function toggle(){ docked = !docked; $('#phone').classList.toggle('docked', docked); setTimeout(() => $('#scr').classList.toggle('on', docked), docked ? 650 : 0); $('#dock').textContent = docked ? 'Take the phone out' : 'Dock the phone'; }
+$('#dock').onclick = toggle; $('#phone').onclick = toggle;
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energy-aware calendar demo</title>
+<link rel="stylesheet" href="../_kit/phone.css">
+<style>
+:root{--bg:#0f1720;--panel:#17222e;--panel2:#22303f;--ink:#e9f1f7;--mute:#93a7b8;--acc:#ffc24b;--on-acc:#2a1d00}
+.rec{display:flex;gap:8px;margin-top:8px}.rec div{flex:1;background:var(--panel);border-radius:12px;padding:8px 10px}.rec small{color:var(--mute);font-size:11px}.rec b{display:block;font-size:16px}
+.day{position:relative;margin-top:12px;background:var(--panel);border-radius:16px;padding:10px 10px 10px 46px;min-height:470px}
+.hour{position:absolute;left:8px;font-size:10.5px;color:var(--mute)}
+.curve{position:absolute;left:44px;top:10px;width:calc(100% - 52px);height:450px;pointer-events:none}
+.ev{position:absolute;left:52px;right:12px;border-radius:9px;padding:5px 8px;font-size:12.5px;font-weight:700;transition:top .5s,height .5s}
+.ev small{display:block;font-weight:500;opacity:.85;font-size:11px}
+.ev.hi{background:rgba(255,194,75,.9);color:#2a1d00}.ev.lo{background:rgba(110,170,230,.85);color:#06203a}.ev.fix{background:#3a4a5c}
+.todo{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.todo span{background:var(--panel2);border-radius:999px;padding:3px 9px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><b>Energy calendar</b><small>Tuesday</small></header>
+  <main>
+    <div class="rec"><div><small>Slept</small><b id="sl">7h 40m</b></div><div><small>Recovery</small><b id="rc">78%</b></div><div><small>Peak energy</small><b id="pk">10–12</b></div></div>
+    <div class="row" style="margin-top:10px"><button type="button" class="btn acc" id="plan" style="flex:1">Plan my day around my energy</button><button type="button" class="btn" id="bad">Bad night</button></div>
+    <div class="todo" id="todo"></div>
+    <div class="day" id="day"></div>
+    <p class="demo-note">Made-up sleep and tasks. Hard work goes where your energy is high; admin goes in the dips.</p>
+  </main>
+</div>
+<script src="../_kit/phone.js"></script>
+<script>
+const START = 8, HOURS = 11, PX = 450 / HOURS;
+let tired = false, planned = false;
+const FIXED = [['Team call', 13, 1]];
+const TASKS = [['Write the report', 'hi', 2], ['Gym', 'hi', 1], ['Emails', 'lo', 1], ['Expenses', 'lo', .5], ['Plan next week', 'hi', 1]];
+const energy = (h) => { const peak = tired ? 11.5 : 10.5, dip = 14.5; return Math.max(.15, Math.min(1, .55 + .45 * Math.exp(-((h - peak) ** 2) / 3) - .3 * Math.exp(-((h - dip) ** 2) / 1.2) + .2 * Math.exp(-((h - 17) ** 2) / 2) - (tired ? .2 : 0))); };
+function paint(){
+  let svg = `<svg class="curve" viewBox="0 0 100 450" preserveAspectRatio="none"><path d="M0 450 ${Array.from({ length: HOURS * 4 + 1 }, (_, i) => { const h = START + i / 4; return `L${energy(h) * 100} ${i * PX / 4}`; }).join(' ')} L0 450Z" fill="rgba(255,194,75,.12)" stroke="rgba(255,194,75,.5)" stroke-width=".6"/></svg>`;
+  let html = svg + Array.from({ length: HOURS + 1 }, (_, i) => `<span class="hour" style="top:${4 + i * PX}px">${START + i}:00</span>`).join('');
+  const place = (t, cls, h, len, sub) => `<div class="ev ${cls}" style="top:${10 + (h - START) * PX}px;height:${len * PX - 4}px${len < 1 ? ';padding:1px 8px;font-size:11.5px' : ''}">${t}${sub && len >= 1 ? `<small>${sub}</small>` : ''}</div>`;
+  for (const f of FIXED) html += place(f[0], 'fix', f[1], f[2], 'fixed');
+  if (planned){
+    const slots = []; for (let h = START; h < START + HOURS; h += .5) if (!FIXED.some((f) => h >= f[1] && h < f[1] + f[2])) slots.push(h);
+    const used = new Set();
+    for (const t of [...TASKS].sort((a, b) => (a[1] === 'hi' ? -1 : 1) - (b[1] === 'hi' ? -1 : 1) || b[2] - a[2])){
+      const need = t[2] * 2, fits = slots.filter((h, i) => Array.from({ length: need }, (_, k) => slots[i + k] === h + k * .5 && !used.has(h + k * .5)).every(Boolean));
+      fits.sort((a, b) => t[1] === 'hi' ? energy(b) - energy(a) : energy(a) - energy(b));
+      const h = fits[0]; if (h === undefined) continue; for (let k = 0; k < need; k++) used.add(h + k * .5);
+      html += place(t[0], t[1], h, t[2], t[1] === 'hi' ? 'high energy' : 'low energy');
+    }
+  }
+  $('#day').innerHTML = html;
+  $('#todo').innerHTML = planned ? '' : TASKS.map((t) => `<span>${t[0]} · ${t[2]}h · ${t[1] === 'hi' ? 'hard' : 'easy'}</span>`).join('');
+  $('#sl').textContent = tired ? '5h 10m' : '7h 40m'; $('#rc').textContent = tired ? '41%' : '78%'; $('#pk').textContent = tired ? '11–1' : '10–12';
+}
+$('#plan').onclick = () => { planned = true; paint(); toast('Planned: hard work in your peak, admin in the dip'); };
+$('#bad').onclick = () => { tired = !tired; $('#bad').textContent = tired ? 'Good night' : 'Bad night'; paint(); toast(tired ? 'Less sleep: the plan moves and lightens' : 'Back to a good night'); };
+paint();
+</script>
+</body>
+</html>

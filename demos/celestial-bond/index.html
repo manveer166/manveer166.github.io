@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Celestial Bond demo</title>
+<link rel="stylesheet" href="../_kit/phone.css">
+<style>
+:root{--bg:#0c0a1a;--panel:#171433;--panel2:#231f47;--ink:#efeaff;--mute:#a9a2cc;--acc:#b9a4ff;--on-acc:#140a33}
+.pair{display:flex;gap:12px;margin-top:10px}
+.br{flex:1;background:var(--panel);border-radius:18px;padding:14px 10px;text-align:center}
+.br b{display:block;font-size:14px}.br small{color:var(--mute);font-size:11.5px}
+.band{position:relative;width:120px;height:120px;margin:10px auto;border-radius:50%;border:10px solid #3a3360}
+.gem{position:absolute;left:50%;top:-22px;width:40px;height:40px;margin-left:-20px;transform:rotate(45deg);border-radius:6px;background:var(--g);box-shadow:0 0 0 rgba(0,0,0,0);transition:box-shadow .3s,filter .3s;cursor:pointer;border:0}
+.gem.glow{box-shadow:0 0 30px 10px var(--g);filter:brightness(1.5)}
+.meta{display:flex;justify-content:center;gap:10px;font-size:11px;color:var(--mute);margin-top:6px}
+.feed .list>div{font-size:13px;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><b>Celestial Bond</b><small>a bracelet each</small></header>
+  <main>
+    <p class="mute small" style="margin:6px 2px 0">Tap your gem to send a glow to your partner’s bracelet. Hold it to send three pulses: “call me”.</p>
+    <div class="pair">
+      <div class="br"><b>Yours</b><small>Moonstone</small><div class="band"><button type="button" class="gem" id="g1" style="--g:#8fd3ff" aria-label="Your gem"></button></div><div class="meta"><span>☀️ 82%</span><span>📶 LTE</span></div></div>
+      <div class="br"><b>Sam’s</b><small>Rose quartz · 140 miles away</small><div class="band"><button type="button" class="gem" id="g2" style="--g:#ff9fc4" aria-label="Sam’s gem"></button></div><div class="meta"><span>☀️ 64%</span><span>📶 LTE</span></div></div>
+    </div>
+    <div class="card feed"><h3>Today</h3><div class="list" id="feed"></div></div>
+    <p class="demo-note">A concept: solar-charged bracelets with their own mobile signal, so they work without a phone. Made-up people.</p>
+  </main>
+</div>
+<script src="../_kit/phone.js"></script>
+<script>
+const log = [['Sam sent a glow', '08:12'], ['You sent a glow', '12:40']];
+const paint = () => { $('#feed').innerHTML = log.slice(-5).reverse().map(([a, t]) => `<div><span>${a}</span><span class="mute">${t}</span></div>`).join(''); };
+const now = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+function glow(el, n){ let i = 0; const f = () => { el.classList.add('glow'); setTimeout(() => { el.classList.remove('glow'); if (++i < n) setTimeout(f, 250); }, 450); }; f(); }
+let hold = 0, held = false;
+$('#g1').addEventListener('pointerdown', () => { held = false; hold = setTimeout(() => { held = true; glow($('#g1'), 1); setTimeout(() => glow($('#g2'), 3), 600); log.push(['You sent “call me”', now()]); paint(); toast('Three pulses on Sam’s bracelet: call me'); }, 650); });
+$('#g1').addEventListener('pointerup', () => { clearTimeout(hold); if (held) return; glow($('#g1'), 1); setTimeout(() => glow($('#g2'), 1), 600); log.push(['You sent a glow', now()]); paint(); toast('Sam’s bracelet glows'); });
+$('#g2').addEventListener('click', () => { glow($('#g2'), 1); setTimeout(() => glow($('#g1'), 1), 600); log.push(['Sam sent a glow', now()]); paint(); toast('(As Sam) your bracelet glows'); });
+paint();
+</script>
+</body>
+</html>

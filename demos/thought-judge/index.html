@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thought Judge</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f4efe6;color:#2a2118}
+.wrap{max-width:760px;margin:0 auto;padding:24px 20px}
+h1{margin:0;font:700 28px/1.1 Georgia,serif}h1 span{color:#8a5a2b}p.s{margin:6px 0 16px;color:#6b5a48}
+.step{background:#fffdf8;border:1px solid #e6dccb;border-radius:14px;padding:16px;margin-top:12px;display:none}
+.step.on{display:block}
+.step h2{margin:0 0 4px;font:700 18px Georgia,serif}.step .hint{color:#6b5a48;font-size:13.5px;margin:0 0 10px}
+textarea{width:100%;min-height:76px;font:inherit;border:1px solid #d9ccb5;border-radius:10px;padding:10px;resize:vertical;outline:none;background:#fff}
+textarea:focus{border-color:#8a5a2b}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two label{font-size:12.5px;font-weight:700;color:#6b5a48}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+button{border:0;border-radius:10px;padding:10px 16px;background:#2a2118;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button.ghost{background:#e6dccb;color:#2a2118}
+input[type=range]{width:220px;accent-color:#8a5a2b}
+.verdict{font:700 20px Georgia,serif;margin:4px 0 8px}
+.bal{background:#eef6ee;border-left:4px solid #3d7a4f;padding:10px 12px;border-radius:8px}
+.bar{display:flex;gap:6px;margin-top:12px}.bar i{flex:1;height:5px;border-radius:5px;background:#e6dccb}.bar i.on{background:#8a5a2b}
+small{display:block;margin-top:18px;color:#8a7a68;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⚖️ Thought <span>Judge</span></h1><p class="s">Put an upsetting thought on trial: charge it, hear the evidence on both sides, and reach a fairer verdict. Based on a CBT thought record.</p>
+  <div class="bar" id="bar"><i></i><i></i><i></i><i></i></div>
+  <div class="step on" data-s="0"><h2>The charge</h2><p class="hint">What’s the thought, word for word?</p><textarea id="t">I messed up the presentation, so everyone thinks I’m useless.</textarea>
+    <div class="row">How strongly do you believe it? <input type="range" id="b1" min="0" max="100" value="80"><b id="b1v">80%</b></div><div class="row"><button type="button" data-n="1">Call the evidence</button></div></div>
+  <div class="step" data-s="1"><h2>The evidence</h2><p class="hint">Facts only, the kind a court would accept.</p>
+    <div class="two"><div><label for="f">For the charge</label><textarea id="f">I lost my place on slide four. Nobody asked questions.</textarea></div><div><label for="a">Against it</label><textarea id="a">My manager said the numbers were clear. Two people asked for the slides afterwards. Last month’s went well.</textarea></div></div>
+    <div class="row"><button type="button" class="ghost" data-n="0">Back</button><button type="button" data-n="2">The defence speaks</button></div></div>
+  <div class="step" data-s="2"><h2>The defence</h2><p class="hint">What would you say to a friend who had this thought?</p><textarea id="d">One shaky slide doesn’t make you useless. People forget a stumble; they remember whether the point landed, and it did.</textarea>
+    <div class="row"><button type="button" class="ghost" data-n="1">Back</button><button type="button" data-n="3">Reach a verdict</button></div></div>
+  <div class="step" data-s="3"><h2>The verdict</h2><div class="verdict" id="v"></div><div class="bal" id="bal"></div>
+    <div class="row">How strongly do you believe the charge now? <input type="range" id="b2" min="0" max="100" value="35"><b id="b2v">35%</b></div><div class="row"><button type="button" class="ghost" data-n="0">New case</button></div></div>
+  <small>A demo: nothing is saved or sent. Thought Judge isn’t therapy; if things feel heavy, talk to someone you trust or your GP.</small>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+function go(n){ document.querySelectorAll('.step').forEach((s) => s.classList.toggle('on', +s.dataset.s === n)); document.querySelectorAll('#bar i').forEach((b, i) => b.classList.toggle('on', i <= n));
+  if (n === 3){ const f = $('#f').value.split(/[.!?]+/).filter((x) => x.trim()).length, a = $('#a').value.split(/[.!?]+/).filter((x) => x.trim()).length;
+    $('#v').textContent = a >= f ? 'Not guilty as charged' : 'Some of it holds, most of it doesn’t';
+    $('#bal').innerHTML = '<b>A fairer thought:</b> ' + ($('#d').value.trim() || 'One moment doesn’t define me.'); } }
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) go(+b.dataset.n); });
+for (const k of ['b1', 'b2']) $('#' + k).addEventListener('input', () => $('#' + k + 'v').textContent = $('#' + k).value + '%');
+go(0);
+</script>
+</body>
+</html>

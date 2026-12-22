@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecretKey</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#12141c;color:#e8e9f2}
+.wrap{max-width:720px;margin:0 auto;padding:28px 20px}
+h1{margin:0;font-size:24px}h1 span{color:#ffb84d}p{color:#9da1b8;margin:4px 0 18px;font-size:13.5px}
+label{display:block;font-size:12.5px;color:#9da1b8;margin:10px 0 4px}
+input,textarea{width:100%;font:inherit;background:#1b1e2a;color:#e8e9f2;border:1px solid #2d3246;border-radius:10px;padding:10px 12px;outline:none}
+textarea{min-height:100px;resize:vertical}
+input:focus,textarea:focus{border-color:#ffb84d}
+.row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+button{border:0;border-radius:10px;padding:10px 16px;background:#ffb84d;color:#2a1a00;font:inherit;font-weight:800;cursor:pointer}
+button.ghost{background:#2d3246;color:#e8e9f2}
+#out{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.msg{margin-top:8px;font-size:13px;color:#9da1b8;min-height:18px}.msg.bad{color:#ff7a6a}.msg.ok{color:#6fe3a0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Secret<span>Key</span></h1><p>Lock a message with a passphrase. Only someone with the same passphrase can open it. It all happens in your browser.</p>
+  <label for="pw">Passphrase (any words you’ll both remember)</label><input id="pw" value="blue kettle seven" autocomplete="off">
+  <label for="in">Message</label><textarea id="in">The spare key is under the third plant pot.</textarea>
+  <div class="row"><button type="button" id="enc">Lock it</button><button type="button" class="ghost" id="dec">Open it</button><button type="button" class="ghost" id="swap">Put the result in the message box</button></div>
+  <label for="out">Result</label><textarea id="out" readonly></textarea><div class="msg" id="msg"></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = (u) => btoa(String.fromCharCode(...u)), unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function key(pw, salt){ const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+async function lock(){
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key($('#pw').value, salt), enc.encode($('#in').value)));
+  $('#out').value = 'SK1.' + b64(salt) + '.' + b64(iv) + '.' + b64(ct); say('Locked with AES-256. Send it any way you like.', 'ok');
+}
+async function open_(){
+  try { const [v, s, i, c] = $('#in').value.trim().split('.'); if (v !== 'SK1') throw 0;
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(i) }, await key($('#pw').value, unb64(s)), unb64(c));
+    $('#out').value = dec.decode(pt); say('Opened.', 'ok');
+  } catch (e){ $('#out').value = ''; say('That didn’t open: check the passphrase, and that the whole locked text is in the message box.', 'bad'); }
+}
+function say(t, k){ $('#msg').textContent = t; $('#msg').className = 'msg ' + (k || ''); }
+$('#enc').onclick = lock; $('#dec').onclick = open_;
+$('#swap').onclick = () => { $('#in').value = $('#out').value; $('#out').value = ''; say('Now press Open it.'); };
+</script>
+</body>
+</html>

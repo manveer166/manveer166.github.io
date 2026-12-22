@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media Library Hub demo</title>
+<link rel="stylesheet" href="../_kit/phone.css">
+<style>
+:root{--bg:#0c1220;--panel:#151e33;--panel2:#1f2b47;--ink:#e8eefc;--mute:#94a3c4;--acc:#7c9cff;--on-acc:#071233}
+.search{margin-top:4px}
+.chips{display:flex;gap:6px;margin:10px 0 2px;overflow-x:auto}
+.chips button{border:0;border-radius:999px;padding:5px 11px;background:var(--panel2);font-size:12.5px;font-weight:700;white-space:nowrap}
+.chips button.on{background:var(--acc);color:var(--on-acc)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
+.it{border:0;padding:0;background:none;text-align:left;font-size:11.5px}
+.it .po{aspect-ratio:2/3;border-radius:9px;display:flex;align-items:flex-end;padding:6px;font-weight:800;font-size:11px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);position:relative}
+.it .po i{position:absolute;right:5px;top:5px;font-style:normal;font-size:10px;background:rgba(0,0,0,.55);border-radius:5px;padding:1px 4px}
+.it small{color:var(--mute);display:block;margin-top:3px}
+.cal .list>div{justify-content:space-between}.cal b{display:block}.cal small{color:var(--mute)}
+.col{display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:14px;padding:10px;margin-top:10px}
+.col .st{display:flex}.col .st span{width:34px;height:50px;border-radius:5px;margin-right:-12px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.col b{display:block}.col small{color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><b>Media Library</b><small>made-up titles</small></header>
+  <main></main>
+  <nav class="tabs"><button type="button" data-tab="lib">Library</button><button type="button" data-tab="cols">Collections</button><button type="button" data-tab="cal">Coming up</button></nav>
+</div>
+<script src="../_kit/phone.js"></script>
+<script>
+$$('nav.tabs button').forEach((b, i) => b.insertAdjacentHTML('afterbegin', [ICON.home, ICON.list, ICON.star][i]));
+const ITEMS = [['Harbour Lights', 'Film', 2024, '#2f6f8b'], ['The Long Field', 'Show', 2023, '#6a3d7a'], ['Paper Comets', 'Book', 2021, '#b5562f'], ['Slow Orbit', 'Film', 2025, '#2f4a8b'], ['Signal Box', 'Show', 2024, '#8b2f4a'],
+  ['Quiet Coast', 'Book', 2019, '#3d7a4f'], ['Mountain Kitchen', 'Show', 2022, '#8b6a2f'], ['Night Drive', 'Film', 2020, '#4a3d8b'], ['The Linden Trees', 'Book', 2023, '#5a7a3d']];
+const COLS = [['Rainy Sunday', [0, 3, 7]], ['Read before the film', [2, 5]], ['Finish these shows', [1, 4, 6]]];
+let kind = 'All', q = '', seen = new Set([0, 2]);
+const po = (i) => { const x = ITEMS[i]; return `<div class="po" style="background:linear-gradient(160deg,${x[3]},#0a0f1a)">${esc(x[0])}${seen.has(i) ? '<i>✓ seen</i>' : ''}</div>`; };
+const pages = {
+  lib(){ const list = ITEMS.map((x, i) => [x, i]).filter(([x]) => (kind === 'All' || x[1] === kind) && x[0].toLowerCase().includes(q.toLowerCase()));
+    return `<input class="f search" id="q" placeholder="Search your library" value="${esc(q)}" aria-label="Search"><div class="chips">${['All', 'Film', 'Show', 'Book'].map((k) => `<button type="button" data-k="${k}" class="${k === kind ? 'on' : ''}">${k === 'All' ? 'Everything' : k + 's'}</button>`).join('')}</div>
+      <div class="grid">${list.map(([x, i]) => `<button type="button" class="it" data-i="${i}">${po(i)}<small>${x[1]} · ${x[2]}</small></button>`).join('') || '<p class="mute">Nothing matches.</p>'}</div><p class="demo-note">Tap a title to mark it seen.</p>`; },
+  cols(){ return COLS.map(([n, ids]) => `<div class="col"><div class="st">${ids.map((i) => `<span style="background:linear-gradient(160deg,${ITEMS[i][3]},#0a0f1a)"></span>`).join('')}</div><div style="margin-left:14px"><b>${n}</b><small>${ids.length} titles · ${ids.filter((i) => seen.has(i)).length} done</small></div></div>`).join(''); },
+  cal(){ return '<div class="card cal"><h3>Coming up</h3><div class="list">' + [['3 Jan', 'Signal Box', 'Series 2 starts'], ['17 Jan', 'Slow Orbit', 'Out to stream'], ['6 Feb', 'Paper Comets', 'Sequel published']].map(([d, t, s]) => `<div><span><b>${t}</b><small>${s}</small></span><span class="pill">${d}</span></div>`).join('') + '</div></div>'; },
+};
+const T = tabs(pages, 'lib');
+document.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (k){ kind = k.dataset.k; T.paint(); return; } const it = e.target.closest('[data-i]'); if (it){ const i = +it.dataset.i; seen.has(i) ? seen.delete(i) : seen.add(i); T.paint(); } });
+document.addEventListener('input', (e) => { if (e.target.id === 'q'){ q = e.target.value; T.paint(); const i = $('#q'); i.focus(); i.setSelectionRange(q.length, q.length); } });
+</script>
+</body>
+</html>

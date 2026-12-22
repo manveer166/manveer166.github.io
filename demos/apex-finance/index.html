@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apex Finance</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0d1320;color:#e6ebf5}
+.wrap{max-width:980px;margin:0 auto;padding:22px}
+.top{display:flex;align-items:center;gap:10px}h1{margin:0;font-size:22px}h1 span{color:#5b8cff}
+.top small{margin-left:auto;color:#8b96ad}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.t{background:#151d2e;border-radius:12px;padding:12px}.t small{color:#8b96ad}.t b{display:block;font-size:21px;margin-top:2px}.t i{font-style:normal;font-size:12px}
+.up{color:#4fd18b}.dn{color:#ff6b6b}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.card{background:#151d2e;border-radius:12px;padding:14px}.card h3{margin:0 0 8px;font-size:14px}
+svg{width:100%;display:block}
+.chips{display:flex;gap:6px;margin-bottom:8px}.chips button{border:0;border-radius:999px;padding:3px 10px;background:#1f2a40;color:#c7d0e3;font:inherit;font-size:12px;cursor:pointer}.chips button.on{background:#5b8cff;color:#fff}
+.alloc div{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid #1f2a40}
+.ai{margin-top:10px}.ai input{width:100%;border:0;border-radius:10px;background:#1f2a40;color:#e6ebf5;padding:10px 12px;font:inherit;outline:none}
+.ai .ans{margin-top:8px;font-size:13.5px;color:#c7d0e3;min-height:40px}
+.ai select{margin-top:6px;background:#1f2a40;color:#c7d0e3;border:0;border-radius:8px;padding:5px 8px;font:inherit;font-size:12px}
+small.n{display:block;margin-top:14px;color:#6b7690;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Apex <span>Finance</span></h1><small>Synced to Notion · made-up figures</small></div>
+  <div class="tiles"><div class="t"><small>Net worth</small><b>£84,260</b><i class="up">▲ 2.1% this month</i></div><div class="t"><small>Cash</small><b>£9,420</b><i class="dn">▼ £640</i></div><div class="t"><small>Investments</small><b>£61,300</b><i class="up">▲ £1,820</i></div><div class="t"><small>Saving rate</small><b>23%</b><i class="up">goal 20%</i></div></div>
+  <div class="grid"><div class="card"><h3>Net worth</h3><div class="chips" id="rng"><button type="button" data-r="6">6 months</button><button type="button" data-r="12" class="on">1 year</button><button type="button" data-r="24">2 years</button></div><div id="chart"></div></div>
+    <div class="card"><h3>Where it is</h3><div class="alloc"><div><span>Global shares</span><b>48%</b></div><div><span>Pension</span><b>21%</b></div><div><span>Cash</span><b>11%</b></div><div><span>Bonds</span><b>9%</b></div><div><span>Property fund</span><b>7%</b></div><div><span>Crypto</span><b>4%</b></div></div>
+      <div class="ai"><input id="q" value="Am I on track to save £10k by June?" aria-label="Ask the AI"><select id="prov" aria-label="AI provider"><option>Claude</option><option>Another provider</option></select><div class="ans" id="ans">Press Return to ask.</div></div></div></div>
+  <small class="n">A personal dashboard demo with made-up numbers. The real one reads several AI providers and syncs to Notion.</small>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const DATA = Array.from({ length: 24 }, (_, i) => 62000 + i * 950 + Math.round(Math.sin(i / 2.3) * 1800));
+function chart(n){
+  const v = DATA.slice(-n), mn = Math.min(...v) - 1000, mx = Math.max(...v) + 1000, W = 600, H = 200;
+  const pts = v.map((y, i) => [i * W / (n - 1), H - (y - mn) / (mx - mn) * H]);
+  $('#chart').innerHTML = `<svg viewBox="0 0 ${W} ${H + 18}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b8cff" stop-opacity=".45"/><stop offset="1" stop-color="#5b8cff" stop-opacity="0"/></linearGradient></defs><path d="M0 ${H} ${pts.map((p) => 'L' + p.join(' ')).join(' ')} L${W} ${H}Z" fill="url(#g)"/><polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#5b8cff" stroke-width="2.5"/><text x="0" y="${H + 15}" fill="#6b7690" font-size="11">${n} months ago</text><text x="${W}" y="${H + 15}" fill="#6b7690" font-size="11" text-anchor="end">now · £${v[v.length - 1].toLocaleString()}</text></svg>`;
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b){ document.querySelectorAll('[data-r]').forEach((x) => x.classList.toggle('on', x === b)); chart(+b.dataset.r); } });
+$('#q').addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; $('#ans').textContent = 'Thinking…'; setTimeout(() => { $('#ans').textContent = /track|save|june/i.test($('#q').value) ? 'On these figures you save about £1,700 a month, so £10k by June needs £1,650 a month from January. You’re just ahead; a big December would put it out of reach. (A written-in-advance answer for the demo.)' : 'In the real dashboard, ' + $('#prov').value + ' answers from your own numbers. This demo only knows one question.'; }, 800); });
+chart(12);
+</script>
+</body>
+</html>

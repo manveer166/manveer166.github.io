@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Red: Extraction</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#120808;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;touch-action:none}
+.app{display:flex;flex-direction:column;height:100%}
+header{padding:12px 14px 6px;display:flex;align-items:center;gap:8px}
+header b{font:900 17px/1 Impact,"Arial Black",sans-serif;letter-spacing:.05em;color:#ff3b3b}
+header small{margin-left:auto;font-size:12px;opacity:.8}
+canvas{flex:1;width:100%;min-height:0;display:block}
+.msg{padding:6px 14px;font-size:13px;min-height:34px;color:#ffd0d0}
+.ctrl{height:170px;display:flex;align-items:center;justify-content:space-between;padding:0 22px 14px}
+.joy{width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);display:grid;place-items:center;touch-action:none}
+.joy i{width:50px;height:50px;border-radius:50%;background:#ff3b3b;box-shadow:0 4px 12px rgba(255,59,59,.5)}
+.up{display:none;gap:8px;flex-direction:column}
+.up.on{display:flex}
+.up button{border:0;border-radius:12px;padding:10px 12px;background:#2a1515;color:#fff;font:inherit;font-weight:800;font-size:13px}
+.hint{font-size:11.5px;opacity:.6;max-width:120px;text-align:right}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><b>CODE RED: EXTRACTION</b><small id="lv"></small></header>
+  <canvas id="cv"></canvas>
+  <div class="msg" id="msg"></div>
+  <div class="ctrl"><div class="joy" id="joy"><i></i></div>
+    <div class="up" id="up"><button type="button" data-u="speed">Upgrade: faster feet</button><button type="button" data-u="quiet">Upgrade: quieter steps</button></div>
+    <div class="hint" id="hint">Use the joystick, or WASD. The radar shows sentries near you.</div></div>
+</div>
+<script src="../_kit/stealth.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const game = Stealth({ canvas: $('#cv'), joystick: $('#joy'), radar: true, intel: true,
+  theme: { bg: '#120808', floor: '#2a2420', wall: '#4a3a32', exit: '#1f6b3a', cone: 'rgba(255,220,120,.22)', alert: 'rgba(255,60,60,.4)', guard: '#ffb02e', player: '#ff3b3b', intel: '#5fd3ff' },
+  onWin(){ $('#up').classList.add('on'); $('#hint').style.display = 'none'; },
+  onMsg(m, st, lv, got, n){ $('#msg').textContent = m; $('#lv').textContent = `Run ${lv} · intel ${got}/${n}`; } });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-u]'); if (b){ game.upgrade(b.dataset.u); $('#up').classList.remove('on'); $('#hint').style.display = ''; } });
+</script>
+</body>
+</html>

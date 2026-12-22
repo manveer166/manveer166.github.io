@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFC music cards demo</title>
+<link rel="stylesheet" href="../_kit/phone.css">
+<style>
+:root{--bg:#160d0d;--panel:#241515;--panel2:#331d1d;--ink:#fbeee6;--mute:#c9a9a0;--acc:#ff6b4a;--on-acc:#2a0a00}
+.phone-top{margin:8px 14px 0;border-radius:18px;background:var(--panel);padding:14px;text-align:center;position:relative;min-height:150px}
+.phone-top .ring{width:84px;height:84px;margin:4px auto 8px;border-radius:50%;border:2px dashed #6a3d35;display:grid;place-items:center;color:var(--mute);font-size:11px;transition:all .3s}
+.phone-top.hot .ring{border-color:var(--acc);box-shadow:0 0 0 10px rgba(255,107,74,.15);color:var(--acc)}
+.now b{display:block;font-size:17px}.now small{color:var(--mute)}
+.eq{display:flex;gap:3px;justify-content:center;height:18px;align-items:flex-end;margin-top:6px}.eq i{width:4px;background:var(--acc);animation:e .8s infinite alternate}.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}.eq i:nth-child(4){animation-delay:.1s}
+@keyframes e{from{height:4px}to{height:18px}}
+.cards{display:flex;gap:10px;overflow-x:auto;padding:12px 14px 4px}
+.nfc{flex:none;width:108px;height:150px;border-radius:12px;padding:8px;display:flex;flex-direction:column;justify-content:flex-end;font-weight:800;font-size:12.5px;cursor:grab;touch-action:none;box-shadow:0 6px 16px rgba(0,0,0,.4);user-select:none}
+.nfc small{font-weight:500;opacity:.85;font-size:10.5px}
+.nfc.drag{position:fixed;z-index:9;cursor:grabbing;opacity:.92;transform:rotate(-4deg)}
+.cal{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.cal button{aspect-ratio:1;border:0;border-radius:8px;background:#2e1a1a;color:var(--ink);font-weight:800;font-size:13px;position:relative}
+.cal button.open{background:linear-gradient(135deg,#ff6b4a,#a8323e)}
+.cal button.locked{opacity:.35}
+h4{margin:14px 14px 0;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><b>NFC music cards</b><small>hold a card to the phone</small></header>
+  <main style="padding:0">
+    <div class="phone-top" id="top"><div class="ring">Hold a card here</div><div class="now" id="now"><small>Nothing playing</small></div></div>
+    <h4>Album cards · drag one onto the phone, or tap it</h4><div class="cards" id="cards"></div>
+    <h4 style="margin-top:12px">December advent calendar</h4><div style="padding:0 14px 16px"><div class="cal" id="cal"></div><p class="demo-note" style="text-align:left">Made-up albums and playlists. The real cards start Spotify on the phone.</p></div>
+  </main>
+</div>
+<script src="../_kit/phone.js"></script>
+<script>
+const CARDS = [['Night Drive', 'The Linden Trees', '#2f4a8b'], ['Harbour Lights', 'Mara Vale', '#a8323e'], ['Slow Orbit', 'Paper Comets', '#6a3d7a'], ['Low Tide', 'The Linden Trees', '#3d7a4f'], ['Car mix', 'Your road trip playlist', '#8b6a2f']];
+const today = 22;
+function play(t, a){ $('#now').innerHTML = `<b>${esc(t)}</b><small>${esc(a)}</small><div class="eq"><i></i><i></i><i></i><i></i></div>`; $('#top').classList.add('hot'); setTimeout(() => $('#top').classList.remove('hot'), 900); toast('Card read: playing ' + t); }
+$('#cards').innerHTML = CARDS.map((c, i) => `<div class="nfc" data-c="${i}" style="background:linear-gradient(160deg,${c[2]},#140808)">${esc(c[0])}<small>${esc(c[1])}</small></div>`).join('');
+$('#cal').innerHTML = Array.from({ length: 24 }, (_, i) => `<button type="button" data-day="${i + 1}" class="${i + 1 <= today ? 'open' : 'locked'}">${i + 1}</button>`).join('');
+document.addEventListener('click', (e) => { const d = e.target.closest('[data-day]'); if (d){ const n = +d.dataset.day; if (n > today) toast(n + ' December opens on the day'); else play('Advent day ' + n, 'A playlist picked for ' + n + ' December'); } });
+// Drag a card onto the phone's reader (a tap works too)
+let drag = null;
+document.addEventListener('pointerdown', (e) => { const c = e.target.closest('.nfc'); if (!c) return; drag = { c, i: +c.dataset.c, x: e.clientX, y: e.clientY, moved: false, ghost: null }; });
+document.addEventListener('pointermove', (e) => { if (!drag) return; if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+  if (!drag.ghost){ drag.moved = true; drag.ghost = drag.c.cloneNode(true); drag.ghost.classList.add('drag'); document.body.appendChild(drag.ghost); }
+  drag.ghost.style.left = e.clientX - 54 + 'px'; drag.ghost.style.top = e.clientY - 75 + 'px';
+  const r = $('#top').getBoundingClientRect(); $('#top').classList.toggle('hot', e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom); });
+document.addEventListener('pointerup', (e) => { if (!drag) return; const d = drag; drag = null; if (d.ghost) d.ghost.remove();
+  const r = $('#top').getBoundingClientRect(), over = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
+  if (!d.moved || over){ const c = CARDS[d.i]; play(c[0], c[1]); } else $('#top').classList.remove('hot'); });
+</script>
+</body>
+</html>

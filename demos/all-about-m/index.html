@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All about me: a life-log demo</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Georgia,"Times New Roman",serif;background:#faf7f2;color:#2a2520}
+.gate{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#2a2520;color:#faf7f2;text-align:center;padding:20px;z-index:2;transition:opacity .4s}
+.gate.off{opacity:0;pointer-events:none}
+.gate h1{margin:0;font-size:34px}.gate p{max-width:380px;opacity:.8;font-family:-apple-system,sans-serif;font-size:14px}
+.gate button{border:0;border-radius:999px;padding:12px 24px;background:#faf7f2;color:#2a2520;font:700 15px -apple-system,sans-serif;cursor:pointer}
+.wrap{max-width:900px;margin:0 auto;padding:26px 22px}
+header{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid #e2d9cb;padding-bottom:10px}
+header h1{margin:0;font-size:30px}header nav{margin-left:auto;display:flex;gap:14px;font:14px -apple-system,sans-serif}
+header nav a{color:#7a6a58;text-decoration:none;cursor:pointer}header nav a.on{color:#2a2520;font-weight:700}
+.live{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0;font-family:-apple-system,sans-serif}
+.live div{background:#fff;border:1px solid #ece4d6;border-radius:12px;padding:10px 12px}.live small{color:#7a6a58;font-size:11.5px}.live b{display:block;font-size:18px;margin-top:2px}
+.live .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3d9a5f;margin-right:5px;animation:p 1.6s infinite}@keyframes p{50%{opacity:.3}}
+.cols{display:grid;grid-template-columns:2fr 1fr;gap:18px}
+article{border-bottom:1px solid #ece4d6;padding:12px 0}article h3{margin:0 0 4px;font-size:19px}article small{font-family:-apple-system,sans-serif;color:#9a8a76}article p{margin:6px 0 0;line-height:1.55}
+aside h4{font:700 12px -apple-system,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#7a6a58;margin:14px 0 6px}
+.tags span{display:inline-block;font:13px -apple-system,sans-serif;border:1px solid #e2d9cb;border-radius:999px;padding:2px 9px;margin:0 5px 5px 0}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.photos i{aspect-ratio:1;border-radius:6px}
+small.n{display:block;margin-top:20px;font-family:-apple-system,sans-serif;color:#9a8a76;font-size:12px}
+</style>
+</head>
+<body>
+<div class="gate" id="gate"><h1>All about Alex</h1><p>A private life-log for friends and family, with live data, updates, writing and photos. In the real site you sign in. This demo shows a made-up person.</p><button type="button" id="in">Look around as a guest</button></div>
+<div class="wrap">
+  <header><h1>All about Alex</h1><nav id="nav"><a data-v="now" class="on">Now</a><a data-v="writing">Writing</a><a data-v="about">About</a></nav></header>
+  <div class="live"><div><small><span class="dot"></span>Where</small><b>Lisbon</b></div><div><small>Steps today</small><b id="steps">8,412</b></div><div><small>Slept</small><b>7h 20m</b></div><div><small>Listening to</small><b style="font-size:14.5px">Night Drive · The Linden Trees</b></div></div>
+  <div class="cols"><div id="main"></div><aside><h4>Into lately</h4><div class="tags"><span>Climbing</span><span>Baking</span><span>Film photography</span><span>Board games</span><span>Sci-fi</span></div>
+    <h4>Photos</h4><div class="photos"><i style="background:linear-gradient(135deg,#f6b36b,#8a4a2a)"></i><i style="background:linear-gradient(135deg,#9fd6c8,#1d5560)"></i><i style="background:linear-gradient(135deg,#bfe6ff,#2f6a4a)"></i><i style="background:linear-gradient(135deg,#ffd6e0,#6c5a9e)"></i><i style="background:linear-gradient(135deg,#0e1a3a,#4b3f7a)"></i><i style="background:linear-gradient(135deg,#fff1c9,#5d8f4e)"></i></div></aside></div>
+  <small class="n">A made-up person and made-up data. The real site is private.</small>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const V = {
+  now: [['Week 51: slowing down for Christmas', '20 Dec', 'Two climbs, one long walk, and the first week in months without a late night. The sourdough is finally behaving.'], ['A new camera, an old lens', '14 Dec', 'Shot a whole roll on the harbour wall. Six good frames out of thirty-six feels about right.']],
+  writing: [['On slow mornings', 'Essay · Nov', 'Why the first hour of the day decides more than it should, and what changed when I stopped rushing it.'], ['A year of climbing', 'Essay · Oct', 'Twelve months, one sprained finger, and the habits that stuck.']],
+  about: [['About Alex', '', 'Writes, climbs, bakes, and keeps this page so the people who care can see how things are going without having to ask.']],
+};
+function show(v){ document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.v === v)); $('#main').innerHTML = V[v].map(([t, d, p]) => `<article><h3>${t}</h3>${d ? `<small>${d}</small>` : ''}<p>${p}</p></article>`).join(''); }
+document.addEventListener('click', (e) => { const a = e.target.closest('[data-v]'); if (a) show(a.dataset.v); });
+$('#in').onclick = () => $('#gate').classList.add('off');
+let s = 8412; setInterval(() => { s += Math.floor(Math.random() * 9); $('#steps').textContent = s.toLocaleString(); }, 2500);
+show('now');
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#fff;color:#37352f}
+.wrap{max-width:860px;margin:0 auto;padding:26px 22px}
+h1{margin:0;font-size:30px}h1 span{font-size:26px}p.s{color:#787774;margin:6px 0 16px}
+.sync{display:flex;align-items:center;gap:8px;font-size:13px;color:#787774;margin-bottom:12px}
+.sync i{width:8px;height:8px;border-radius:50%;background:#4dab9a}
+.sync button{margin-left:auto}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.cat{border:1px solid #e9e9e7;border-radius:6px;padding:10px 12px}
+.cat small{color:#787774}.cat b{display:block;font-size:18px;margin:2px 0}
+.bar{height:5px;border-radius:5px;background:#f1f1ef;overflow:hidden}.bar i{display:block;height:100%}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:#787774;font-size:12.5px;padding:6px 8px;border-bottom:1px solid #e9e9e7}
+td{padding:7px 8px;border-bottom:1px solid #f1f1ef}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tag{border-radius:3px;padding:1px 6px;font-size:12.5px}
+.add{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.add input,.add select{font:inherit;font-size:13.5px;border:1px solid #e9e9e7;border-radius:5px;padding:6px 8px}
+button{font:inherit;font-size:13.5px;border:1px solid #e9e9e7;background:#fff;border-radius:5px;padding:6px 10px;cursor:pointer}
+button.p{background:#2383e2;color:#fff;border-color:#2383e2}
+.flash{animation:f 1.2s}@keyframes f{0%{background:#fff3c4}100%{background:transparent}}
+small.n{display:block;margin-top:16px;color:#9b9a97}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span>📒</span> Ledger</h1><p class="s">A budget that lives in Notion. Change it here or there and both stay the same.</p>
+  <div class="sync"><i></i><span id="st">Synced with Notion just now</span><button type="button" id="fromN">Simulate an edit in Notion</button></div>
+  <div class="cats" id="cats"></div>
+  <table><thead><tr><th>Date</th><th>What</th><th>Category</th><th class="r">Amount</th></tr></thead><tbody id="rows"></tbody></table>
+  <div class="add"><input id="w" placeholder="What" value="Train to London"><select id="c"></select><input id="a" type="number" step="0.01" value="38.50" style="width:100px" aria-label="Amount"><button type="button" class="p" id="addb">Add</button></div>
+  <small class="n">A demo with made-up spending. Nothing connects to Notion.</small>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const CATS = { Food: [300, '#e9a23b'], Transport: [150, '#2383e2'], Home: [900, '#4dab9a'], Fun: [200, '#d44c47'] };
+let ROWS = [['20 Dec', 'Groceries', 'Food', 64.2], ['19 Dec', 'Rent', 'Home', 850], ['18 Dec', 'Cinema', 'Fun', 24], ['17 Dec', 'Bus pass', 'Transport', 72], ['15 Dec', 'Takeaway', 'Food', 31.5], ['12 Dec', 'Gig tickets', 'Fun', 58]];
+const gbp = (n) => '£' + n.toFixed(2);
+function paint(flash){
+  $('#cats').innerHTML = Object.entries(CATS).map(([k, [b, c]]) => { const s = ROWS.filter((r) => r[2] === k).reduce((t, r) => t + r[3], 0); return `<div class="cat"><small>${k}</small><b>${gbp(s)}</b><small>of ${gbp(b)}</small><div class="bar"><i style="width:${Math.min(100, s / b * 100)}%;background:${s > b ? '#d44c47' : c}"></i></div></div>`; }).join('');
+  $('#rows').innerHTML = ROWS.map((r, i) => `<tr class="${flash === i ? 'flash' : ''}"><td>${r[0]}</td><td>${r[1]}</td><td><span class="tag" style="background:${CATS[r[2]][1]}22">${r[2]}</span></td><td class="r">${gbp(r[3])}</td></tr>`).join('');
+}
+$('#c').innerHTML = Object.keys(CATS).map((k) => `<option${k === 'Transport' ? ' selected' : ''}>${k}</option>`).join('');
+function synced(t){ $('#st').textContent = 'Syncing…'; setTimeout(() => $('#st').textContent = t, 700); }
+$('#addb').onclick = () => { const a = parseFloat($('#a').value); if (!$('#w').value || !a) return; ROWS.unshift(['22 Dec', $('#w').value, $('#c').value, a]); paint(0); synced('Added here, now in Notion too'); };
+$('#fromN').onclick = () => { ROWS.unshift(['22 Dec', 'Coffee beans (added in Notion)', 'Food', 12.5]); paint(0); synced('Pulled a new row from Notion'); };
+paint();
+</script>
+</body>
+</html>

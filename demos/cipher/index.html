@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cipher</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:#0b1410;color:#b8f5c9}
+.wrap{max-width:720px;margin:0 auto;padding:28px 20px}
+h1{margin:0;font-size:24px;color:#5fe39a}p{color:#7fbf95;margin:4px 0 18px;font-size:13.5px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+select,input,textarea{font:inherit;background:#0f1f18;color:#d8ffe5;border:1px solid #1f5a3a;border-radius:8px;padding:8px 10px;outline:none}
+textarea{width:100%;min-height:110px;resize:vertical;font-size:15px}
+textarea:focus,input:focus{border-color:#5fe39a}
+button{font:inherit;border:0;border-radius:8px;padding:9px 14px;background:#5fe39a;color:#06200f;font-weight:800;cursor:pointer}
+button.ghost{background:#163b29;color:#b8f5c9}
+label{font-size:12.5px;color:#7fbf95}
+.out{margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>&gt; Cipher_</h1><p>Turn a message into code, and back again, right here in the browser.</p>
+  <div class="row"><label for="m">Method</label><select id="m"><option value="caesar">Caesar shift</option><option value="vig">Vigenère, with a keyword</option><option value="atbash">Atbash (A↔Z)</option></select>
+    <label for="k">Key</label><input id="k" value="3" size="10"></div>
+  <textarea id="in" aria-label="Message">Meet me by the old oak at noon.</textarea>
+  <div class="row" style="margin-top:10px"><button type="button" id="enc">Encode</button><button type="button" class="ghost" id="dec">Decode</button><button type="button" class="ghost" id="swap">Use the result as the message</button></div>
+  <textarea id="out" class="out" aria-label="Result" readonly></textarea>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const shift = (ch, n) => { const c = ch.charCodeAt(0), base = c >= 97 ? 97 : 65; if (!/[a-z]/i.test(ch)) return ch; return String.fromCharCode(((c - base + n) % 26 + 26) % 26 + base); };
+function run(dir){
+  const t = $('#in').value, m = $('#m').value, k = $('#k').value;
+  let r = '';
+  if (m === 'caesar'){ const n = (parseInt(k, 10) || 0) * dir; r = [...t].map((c) => shift(c, n)).join(''); }
+  if (m === 'atbash') r = [...t].map((c) => { if (!/[a-z]/i.test(c)) return c; const base = c === c.toLowerCase() ? 97 : 65; return String.fromCharCode(base + 25 - (c.charCodeAt(0) - base)); }).join('');
+  if (m === 'vig'){ const key = k.toLowerCase().replace(/[^a-z]/g, '') || 'key'; let j = 0; r = [...t].map((c) => { if (!/[a-z]/i.test(c)) return c; const n = (key.charCodeAt(j++ % key.length) - 97) * dir; return shift(c, n); }).join(''); }
+  $('#out').value = r;
+}
+$('#m').onchange = () => { $('#k').value = $('#m').value === 'vig' ? 'OAK' : $('#m').value === 'caesar' ? '3' : '—'; $('#k').disabled = $('#m').value === 'atbash'; };
+$('#enc').onclick = () => run(1); $('#dec').onclick = () => run(-1);
+$('#swap').onclick = () => { $('#in').value = $('#out').value; $('#out').value = ''; };
+run(1);
+</script>
+</body>
+</html>

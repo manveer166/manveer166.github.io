@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garmin to Notion demo</title>
+<link rel="stylesheet" href="../_kit/mac.css">
+<style>
+#win{left:24px;top:38px;width:1012px;height:584px;background:#fff}
+.body{position:absolute;inset:30px 0 0;display:grid;grid-template-columns:330px 1fr}
+.left{background:#f5f6f8;border-right:1px solid #e3e5ea;padding:14px;overflow:auto}
+.left h3{margin:0 0 8px;font-size:13px;color:#555}
+.act{background:#fff;border-radius:10px;padding:9px 11px;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,0,0,.08);display:flex;gap:10px;align-items:center}
+.act .ic{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-size:16px;background:#e8f1fb}
+.act b{display:block;font-size:13px}.act small{color:#777;font-size:11.5px}
+.act.new{box-shadow:0 0 0 2px #007cc3}
+.opts{margin-top:12px;font-size:12.5px}.opts label{display:flex;gap:7px;align-items:center;margin:5px 0}
+.go{margin-top:10px;width:100%;border:0;border-radius:9px;padding:10px;background:#007cc3;color:#fff;font-weight:800}
+.right{padding:18px 22px;overflow:auto;color:#37352f}
+.right h1{margin:0;font-size:24px}.right .s{color:#787774;font-size:12.5px;margin:4px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:#787774;font-weight:500;font-size:12px;padding:6px;border-bottom:1px solid #e9e9e7}td{padding:7px 6px;border-bottom:1px solid #f1f1ef}
+tr.flash td{animation:f 1.4s}@keyframes f{0%{background:#fff3c4}100%{background:transparent}}
+.tag{border-radius:3px;padding:1px 6px;font-size:12px;background:#e7f3f8}
+#guide{display:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="menubar"><span class="app">Garmin to Notion</span><span>File</span><span class="sp"></span><span id="clock"></span></div>
+  <div class="win" id="win"><div class="tbar"><i></i><i></i><i></i><span class="t">Garmin to Notion</span></div>
+    <div class="body"><div class="left"><h3>From your Garmin (made up)</h3><div id="acts"></div>
+      <div class="opts"><b>Copy into Notion</b><label><input type="checkbox" checked>Activities</label><label><input type="checkbox" checked>Sleep</label><label><input type="checkbox" checked>Daily steps</label><label><input type="checkbox">Personal records</label></div>
+      <button type="button" class="go" id="sync">Sync now</button><p style="font-size:11.5px;color:#888">Runs every morning by itself in the real app.</p></div>
+      <div class="right"><h1>🏃 Training log</h1><div class="s">A Notion database, filled in by the app</div><table><thead><tr><th>Date</th><th>Activity</th><th>Distance</th><th>Time</th><th>Avg HR</th><th>Sleep</th></tr></thead><tbody id="rows"></tbody></table></div></div></div>
+  <div class="guide" id="guide"></div>
+</div>
+<script src="../_kit/mac.js"></script>
+<script>
+const { $, toast } = Kit;
+Kit.clock($('#clock'));
+const ACTS = [['22 Dec', '🏃', 'Morning run', '7.2 km', '38:10', 148, '7h 35m', true], ['21 Dec', '🚴', 'Turbo ride', '24.0 km', '52:00', 139, '6h 50m', true], ['20 Dec', '🏋️', 'Strength', '—', '45:00', 121, '8h 05m', false], ['19 Dec', '🏃', 'Easy run', '5.1 km', '29:40', 136, '7h 10m', false], ['18 Dec', '🚶', 'Walk', '4.3 km', '51:00', 102, '7h 45m', false]];
+let synced = ACTS.filter((a) => !a[7]);
+function paint(flash){
+  $('#acts').innerHTML = ACTS.map((a) => `<div class="act${a[7] && !synced.includes(a) ? ' new' : ''}"><span class="ic">${a[1]}</span><span><b>${a[2]}</b><small>${a[0]} · ${a[3]} · ${a[4]}</small></span></div>`).join('');
+  $('#rows').innerHTML = ACTS.filter((a) => synced.includes(a)).map((a) => `<tr class="${flash && flash.includes(a) ? 'flash' : ''}"><td>${a[0]}</td><td><span class="tag">${a[2]}</span></td><td>${a[3]}</td><td>${a[4]}</td><td>${a[5]}</td><td>${a[6]}</td></tr>`).join('');
+}
+$('#sync').onclick = () => { const fresh = ACTS.filter((a) => !synced.includes(a)); if (!fresh.length){ toast('Already up to date'); return; } $('#sync').textContent = 'Syncing…'; setTimeout(() => { synced = ACTS.slice(); paint(fresh); $('#sync').textContent = 'Sync now'; toast(fresh.length + ' new activities copied into Notion'); }, 900); };
+paint();
+</script>
+</body>
+</html>
