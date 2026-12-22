@@ -4,246 +4,204 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>M's App Shelf</title>
-<meta name="description" content="Lastly, Transmission and Spindle Pod, plus everything else Manveer Sahota has built, each with a demo you can play in the browser.">
+<meta name="description" content="Every app and game Manveer Sahota has made, ranked by what's closest to launch. Try the demos in the browser and heart the ones you'd use.">
 <meta property="og:title" content="M's App Shelf">
-<meta property="og:description" content="Lastly, Transmission and Spindle Pod, each with a demo you can play in the browser.">
+<meta property="og:description" content="Every app and game Manveer Sahota has made. Try the demos and heart the ones you'd use.">
 <meta property="og:url" content="https://manveer166.github.io/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
+<link rel="icon" href="icons/shelf.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
-/* VOICE  everyday, playful but tidy: a home screen for one person's own apps
-   IDEA   a games-console home menu: a row of chunky app tiles, the chosen one opens as a big channel banner
-   PICTURE the channel banner, drawn in each app's own colours with its icon large, plus the tile row
-   COLOUR white ground (night #0d0f14), ink #14161f; each app brings its own field colour; selection ring in that colour
-   TYPE   Nunito 900 for names, Nunito Sans for text
-   LAYOUT laptop: title bar, banner (picture + details side by side), tile row beneath; phone: title, banner stacked, tiles scroll sideways */
-:root{color-scheme:light dark;--base:light-dark(#ffffff,#0d0f14);--tint:#050505;--bg:color-mix(in srgb,var(--tint) 40%,var(--base));--ink:light-dark(#14161f,#eef0f6);--mute:light-dark(#5d6172,#a3a8bb);--line:light-dark(#e6e8ef,#262a36);--panel:light-dark(rgba(255,255,255,.6),rgba(0,0,0,.28));--app:#3d5afe;--app2:#fff;--appInk:#fff}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* The App Shelf in 00M's house style: cream paper, navy sidebar with a red edge, Lora headings, Source Sans 3 text.
+   Each app keeps its own colours on its card's edge and in its detail panel. */
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#F6F1E4,#0E1520);--panel:light-dark(#FBF8F0,#152132);--panel2:light-dark(#F1EBDB,#1A283C);
+  --side:light-dark(#1E3A6E,#132544);--side-ink:#F6F1E4;--ink:light-dark(#14202E,#EEE7D7);--mute:light-dark(#5B6170,#A9A496);
+  --line:light-dark(#DDD4BF,#2A3748);--line2:light-dark(#CBBF9F,#3A4A63);--navy:light-dark(#1E3A6E,#2A4C8C);
+  --ember:light-dark(#B32316,#E0503F);--ember-ink:light-dark(#B32316,#F2907F);--ember-soft:light-dark(#F6E2DA,#3A1E1E);
+  --good:light-dark(#2D6A4A,#7FD69A);--good-soft:light-dark(#E2EFE3,#173226);--heart:#e5484d;
+  --serif:"Lora",Georgia,"Times New Roman",serif;--sans:"Source Sans 3",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-body{background:var(--bg);transition:background-color .6s ease;color:var(--ink);min-height:100vh;font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Nunito,"Nunito Sans",system-ui,sans-serif;margin:0;line-height:1.05;letter-spacing:-.02em}
-button,a{font:inherit;color:inherit}
+html,body{margin:0;min-height:100%}
+body{display:grid;grid-template-columns:244px minmax(0,1fr);background:var(--bg);color:var(--ink);font:15.5px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-family:var(--serif);letter-spacing:-.01em;line-height:1.15;font-weight:600}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--navy)}
+:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
 
-<style>
-.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:18px max(5vw,16px) 6px;max-width:1240px;margin:0 auto}
-.top h1{font-size:clamp(30px,4vw,40px);font-weight:900}
-.top .clock{margin-left:auto;font:800 20px/1 Nunito,sans-serif;color:var(--ink);opacity:.7;font-variant-numeric:tabular-nums}
-.top .snd{width:44px;height:44px;border-radius:50%;border:0;background:var(--panel);cursor:pointer;display:grid;place-items:center;transition:transform .35s cubic-bezier(.3,1.7,.45,1)}
-.top .snd:active{transform:scale(.88)}
-.top .snd svg{width:20px;height:20px}
-.top .snd[aria-pressed=false] .on{display:none}.top .snd[aria-pressed=true] .off{display:none}
-</style>
-<header class="top">
-  <h1>M's App Shelf</h1>
-  <a class="nl-link" href="#newsletter">Newsletter</a>
-  <span class="clock" id="clock" aria-label="Time"></span>
-  <button class="snd" id="snd" aria-pressed="true" aria-label="Sounds">
-    <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
-    <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
-  </button>
-</header>
+/* Sidebar */
+#side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--side);color:var(--side-ink);padding:18px 10px 14px;border-right:5px solid var(--ember);overflow:auto}
+.brand{display:flex;gap:11px;align-items:center;padding:0 6px 16px 8px;color:inherit;text-decoration:none}
+.brand img{width:40px;height:40px;border-radius:10px}
+.brand b{display:block;font:600 19px/1.1 var(--serif)}
+.brand span{display:block;font-size:12.5px;opacity:.75}
+.nav{display:flex;flex-direction:column;gap:1px}
+.nav button,.nav a{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;font-size:15px;opacity:.86;color:var(--side-ink)}
+.nav button:hover,.nav a:hover{background:rgba(255,255,255,.08);opacity:1}
+.nav [aria-pressed=true],.nav [aria-current=page]{background:rgba(255,255,255,.13);box-shadow:inset 3px 0 0 var(--ember);font-weight:600;opacity:1}
+.nav svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.nav .n{margin-left:auto;font-size:12px;opacity:.75;font-variant-numeric:tabular-nums}
+.nav button:focus-visible,.nav a:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.side-h{font:700 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin:18px 10px 6px}
+.side-foot{margin-top:auto;padding:14px 10px 0;font-size:12.5px;opacity:.8;display:grid;gap:4px}
+.side-foot a{color:inherit}
 
-<style>
-.stage{max-width:1240px;margin:0 auto;padding:10px max(5vw,16px) 0}
-.banner{scroll-margin-top:12px;position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);border-radius:34px;overflow:hidden;background:var(--app);color:var(--appInk);min-height:420px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
-.banner.swap{animation:swap .5s cubic-bezier(.3,1.35,.45,1)}
-@keyframes swap{from{transform:translateY(14px) scale(.985);opacity:.4}}
-.art{position:relative;min-height:300px}
-.art>svg{position:absolute;inset:0;width:100%;height:100%}
-.art .big{position:absolute;left:50%;top:46%;width:min(46%,210px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:24%;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.14);animation:bob 4.5s ease-in-out infinite}
-.art .big svg,.art .big img{width:100%;height:100%;display:block}
-.art .shadow{position:absolute;left:50%;top:calc(46% + min(23%,105px) + 18px);width:min(34%,150px);height:12px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.34),rgba(0,0,0,0));animation:shade 4.5s ease-in-out infinite}
-@keyframes bob{50%{transform:translate(-50%,calc(-50% - 8px))}}
-@keyframes shade{50%{transform:translateX(-50%) scale(.84)}}
-.info{padding:clamp(24px,3.4vw,44px);display:flex;flex-direction:column;gap:14px;justify-content:center}
-.info .ver{font:700 14px/1 "Nunito Sans",sans-serif;opacity:.8}
-.info h2{font-size:clamp(36px,5vw,52px);font-weight:900}
-.info .pitch{font-size:18px;max-width:34ch;margin:0}
-.info ul{margin:0;padding-left:1.1em;max-width:46ch;font-size:16px}
-.info li{margin:3px 0}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
-.btn{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 22px;border-radius:999px;border:0;cursor:pointer;text-decoration:none;font:800 16px/1 Nunito,sans-serif;background:var(--app2);color:var(--app);transition:transform .35s cubic-bezier(.3,1.7,.45,1),filter .2s}
-.btn:hover{filter:brightness(1.06)}
-.btn:active{transform:scale(.94);transition-duration:.08s}
-.btn.ghost{background:transparent;color:var(--appInk);box-shadow:inset 0 0 0 2px currentColor}
-.btn svg{width:18px;height:18px}
-.note{font-size:14px;opacity:.85;max-width:52ch;margin:0}
-.state{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.18);align-self:flex-start}
-.state i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.8}
-@media(max-width:760px){.banner{grid-template-columns:1fr;min-height:0;border-radius:28px}.art{min-height:230px}.art .big{width:min(40%,170px)}}
-</style>
-<style>
-.plats{max-width:1240px;margin:0 auto;padding:6px max(5vw,16px) 4px}
-#plats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 2px}
-#plats::-webkit-scrollbar{display:none}
-#plats button{all:unset;cursor:pointer;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:999px;background:var(--panel);font:800 15px/1 Nunito,sans-serif;color:var(--ink);transition:background-color .2s,color .2s,transform .3s cubic-bezier(.3,1.7,.45,1)}
-#plats button span{font:700 12px/1 "Nunito Sans",sans-serif;opacity:.6}
-#plats button[aria-pressed=true]{background:var(--ink);color:var(--base)}
-#plats button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-#plats button:active{transform:scale(.94)}
-</style>
-<nav class="plats" aria-label="Platforms"><div id="plats" role="group" aria-label="Show apps for"></div></nav>
+/* Main */
+main{padding:30px clamp(18px,3vw,40px) 48px;max-width:1320px;width:100%}
+.head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.head h1{font-size:32px}
+.head p{margin:6px 0 0;color:var(--mute);max-width:74ch}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi span{display:block;font-size:13px;color:var(--mute)}
+.kpi b{display:block;font:600 26px/1.15 var(--serif);margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px}
+.tools input[type=search]{flex:1 1 220px;min-height:38px;padding:0 12px;border:1.5px solid var(--line2);border-radius:8px;background:var(--bg)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13.5px;cursor:pointer;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--navy);color:#F6F1E4;border-color:var(--navy)}
+.seg{display:inline-flex;border:1.5px solid var(--line2);border-radius:8px;overflow:hidden;margin-left:auto}
+.seg button{border:0;background:var(--panel);padding:6px 12px;font:600 13.5px var(--sans);cursor:pointer;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--navy);color:#F6F1E4}
+.sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:28px 0 12px}
+.sec-head h2{font-size:22px}
+.sec-head p{margin:0;color:var(--mute);font-size:14px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.shelf.small{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.app{position:relative;display:flex;flex-direction:column;gap:9px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--acc,var(--line));border-radius:10px;padding:14px 14px 10px 16px;transition:border-color .2s,transform .15s,box-shadow .2s}
+.app:hover{border-color:var(--mute);border-left-color:var(--acc);transform:translateY(-2px);box-shadow:0 14px 28px rgba(20,32,46,.12)}
+.app .open{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:9px}
+.app .open::after{content:"";position:absolute;inset:0;border-radius:10px}
+.app .open:focus-visible::after{outline:2px solid var(--ember);outline-offset:2px}
+.app .top{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;padding-right:26px}
+.ico{width:52px;height:52px;border-radius:24%;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.14);display:block}
+.ico svg,.ico img{width:100%;height:100%;display:block}
+.app b.name{display:block;font:600 19px/1.15 var(--serif)}
+.app small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.app .desc{margin:0;font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.app .rank{position:absolute;top:11px;right:12px;font:700 12px/1 var(--sans);color:var(--mute);font-variant-numeric:tabular-nums}
+.app .foot{position:relative;z-index:1;display:flex;align-items:center;gap:8px;margin-top:auto;border-top:1px solid var(--line);padding-top:8px}
+.app.small .desc{-webkit-line-clamp:2}
+.app.small .ico{width:40px;height:40px}
+.app.small .top{grid-template-columns:40px minmax(0,1fr)}
+.app.small b.name{font-size:16px}
+.btn{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 13px;border-radius:999px;border:1.5px solid var(--line2);background:var(--panel);cursor:pointer;font:600 14px var(--sans);text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--mute)}
+.btn.go{background:var(--navy);color:#F6F1E4;border-color:var(--navy)}
+.btn svg{width:15px;height:15px}
+.heart{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;border-radius:999px;font:700 14px var(--sans);color:var(--ink);margin-left:auto}
+.heart:hover{background:var(--panel2)}
+.heart svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;transition:transform .3s cubic-bezier(.3,1.8,.45,1)}
+.heart:active svg{transform:scale(.8)}
+.heart[aria-pressed=true] svg{fill:var(--heart);stroke:var(--heart)}
+.heart .n:empty{display:none}
+.heart:focus-visible{outline:2px solid var(--ember);outline-offset:1px}
+.empty{padding:22px;text-align:center;color:var(--mute);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.letter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(18px,3vw,36px);align-items:center;margin-top:36px;padding:clamp(22px,3vw,36px);border-radius:12px;background:var(--side);color:var(--side-ink);border-left:6px solid var(--ember);scroll-margin-top:16px}
+.letter .eyebrow{font:700 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.letter h2{font-size:clamp(28px,3.6vw,38px);margin:8px 0 10px}
+.letter p{margin:0 0 16px;opacity:.9;max-width:40ch}
+.letter .btn{background:#F6F1E4;color:#14202E;border-color:#F6F1E4;min-height:42px;padding:0 20px}
+.letter ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.letter li{padding:12px 14px;border-radius:10px;background:rgba(255,255,255,.08);font-size:14px}
+.letter li b{display:block;font:600 16px/1.2 var(--serif);margin-bottom:3px}
+.letter .small{font-size:12.5px;opacity:.7;margin:10px 0 0}
+.foot-note{margin-top:26px;color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;gap:6px 20px}
+.foot-note a{color:inherit;font-weight:600}
 
-<div class="layout">
-<nav class="shelf" aria-label="Featured apps">
-  <ul class="tiles feat" id="feat"></ul>
-</nav>
-<main class="stage">
-  <section class="banner" id="banner" aria-live="polite">
-    <div class="art" id="art"></div>
-    <div class="info">
-      <span class="ver" id="ver"></span>
-      <h2 id="name"></h2>
-      <p class="pitch" id="pitch"></p>
-      <span class="state" id="state"><i></i><span></span></span>
-      <ul id="news"></ul>
-      <div class="acts" id="acts"></div>
-      <p class="note" id="note"></p>
-    </div>
-  </section>
-</main>
-</div>
+/* Detail panel: the app in its own colours */
+.detail{position:fixed;inset:0;z-index:15;display:none}
+.detail.open{display:block}
+.detail .scrim{position:absolute;inset:0;background:rgba(6,7,10,.45);animation:fade .2s ease-out}
+.detail .sheet{position:absolute;top:0;right:0;bottom:0;width:min(560px,100vw);background:var(--bg);overflow:auto;box-shadow:-20px 0 60px rgba(0,0,0,.3);animation:slide .3s cubic-bezier(.2,.9,.3,1)}
+@keyframes slide{from{transform:translateX(40px);opacity:.4}}
+@keyframes fade{from{opacity:0}}
+.hero{position:relative;padding:22px 24px 24px;background:var(--abg);color:var(--afg)}
+.hero .x{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.22);color:inherit;font:700 22px/1 var(--sans);cursor:pointer}
+.hero .big{width:96px;height:96px;border-radius:24%;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.3);margin:6px 0 16px}
+.hero .big svg,.hero .big img{width:100%;height:100%;display:block}
+.hero .ver{font-size:13.5px;font-weight:600;opacity:.8}
+.hero h2{font-size:34px;margin:4px 0 10px}
+.hero p{margin:0;font-size:16.5px;max-width:46ch}
+.hero .heart{margin:16px 0 0;min-height:42px;padding:0 18px;color:inherit;box-shadow:inset 0 0 0 2px currentColor;font-size:15px}
+.hero .heart:hover{background:rgba(255,255,255,.12)}
+.hero .heart[aria-pressed=true]{background:var(--afg);color:var(--abg);box-shadow:none}
+.hero .heart[aria-pressed=true] svg{fill:currentColor;stroke:currentColor}
+.hero .wcount{display:inline-block;margin:16px 0 0 12px;font-size:14px;font-weight:600;opacity:.85}
+.body{padding:20px 24px 32px;display:grid;gap:16px}
+.state{display:inline-flex;align-items:center;gap:7px;align-self:start;justify-self:start;font-size:13.5px;font-weight:700;padding:4px 11px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+.state i{width:8px;height:8px;border-radius:50%;background:var(--ember)}
+.body h3{font-size:16px}
+.body ul{margin:6px 0 0;padding-left:1.1em}
+.body li{margin:3px 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts .btn{min-height:40px;padding:0 16px}
+.note{margin:0;font-size:13.5px;color:var(--mute)}
+.body [hidden]{display:none!important}
+.note a{color:inherit;font-weight:700}
+.pf{display:flex;flex-wrap:wrap;gap:5px}
+.pf i{font:600 12px/1 var(--sans);font-style:normal;padding:4px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--ink)}
 
-<section class="tier next" aria-labelledby="next-h">
-  <h2 class="tier-h" id="next-h">Next up</h2>
-  <div id="next"></div>
-</section>
-
-<style>
-.nl-link{margin-left:auto;display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;background:var(--ink);color:var(--base);text-decoration:none;font:800 15px/1 Nunito,sans-serif;transition:transform .3s cubic-bezier(.3,1.7,.45,1)}
-.nl-link:active{transform:scale(.94)}
-.nl-link:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.top .nl-link + .clock{margin-left:0}
-@media(max-width:640px){.top{gap:10px}.top h1{font-size:26px}.top .clock{display:none}.nl-link{min-height:38px;padding:0 13px;font-size:14px}}
-@media(max-width:380px){.top h1{font-size:22px}.top .snd{width:40px;height:40px}}
-.letter{scroll-margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,3vw,40px);align-items:center;margin-top:18px;padding:clamp(24px,3.4vw,44px);border-radius:34px;background:var(--ink);color:var(--base)}
-.letter .eyebrow{font:800 14px/1 Nunito,sans-serif;letter-spacing:.02em;opacity:.7}
-.letter h2{font-size:clamp(34px,4.6vw,48px);font-weight:900;margin:10px 0 12px}
-.letter .pitch{font-size:18px;margin:0 0 20px;max-width:36ch}
-.letter .go{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border-radius:999px;background:var(--base);color:var(--ink);text-decoration:none;font:900 17px/1 Nunito,sans-serif;transition:transform .35s cubic-bezier(.3,1.7,.45,1),filter .2s}
-.letter .go:hover{filter:brightness(.95)}
-.letter .go:active{transform:scale(.95)}
-.letter .go:focus-visible{outline:3px solid var(--base);outline-offset:3px}
-.letter .go svg{width:18px;height:18px}
-.letter .small{font-size:14px;opacity:.7;margin:12px 0 0}
-.letter ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.letter li{padding:16px 18px;border-radius:22px;background:color-mix(in srgb,var(--base) 9%,transparent)}
-.letter li b{display:block;font:900 18px/1.1 Nunito,sans-serif;margin-bottom:6px}
-.letter li.lead{grid-column:1/-1;background:color-mix(in srgb,var(--base) 16%,transparent)}
-.letter li.lead b{font-size:21px}
-.letter li span{font-size:15px;opacity:.85}
-@media(max-width:760px){.letter{grid-template-columns:1fr;border-radius:28px}.letter ol{grid-template-columns:1fr}}
-</style>
-<section class="tier" aria-labelledby="newsletter-h">
-  <div class="letter" id="newsletter">
-    <div>
-      <span class="eyebrow">The newsletter</span>
-      <h2 id="newsletter-h">Manv’s Musings</h2>
-      <p class="pitch">A weekly letter: one musing from my week, then quick hits you can pick from.</p>
-      <a class="go" id="nl-go" href="https://manveersahota.substack.com/s/manvs-musings" target="_blank" rel="noopener">Subscribe free<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <p class="small">Free, sent through Substack. Unsubscribe any time.</p>
-    </div>
-    <ol>
-      <li class="lead"><b>The musing</b><span>A story or lesson from my week, written like a letter to a friend.</span></li>
-      <li><b>Markets</b><span>One rates or macro idea, from six years trading at Barclays, Morgan Stanley and QRT.</span></li>
-      <li><b>Systems</b><span>How I run my days: sleep, energy, training and focus.</span></li>
-      <li><b>Building</b><span>What’s new in the apps on this page.</span></li>
-      <li><b>Worth your time</b><span>Three things I read, watched or used.</span></li>
-    </ol>
-  </div>
-</section>
-
-<details class="tier more" id="more">
-  <summary><span class="tier-h">More from the workshop</span><span class="count" id="more-count"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-  <p class="more-intro">Side projects and experiments, each with a demo you can try.</p>
-  <ul class="tiles mini" id="mini"></ul>
-</details>
-
-<style>
-.shelf{max-width:1240px;margin:0 auto;padding:22px max(5vw,16px) 12px}
-.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;list-style:none;margin:0;padding:6px 2px 10px}
-.tiles li{display:flex}
-.tile{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 8px 14px;border-radius:26px;background:var(--panel);transition:transform .4s cubic-bezier(.3,1.7,.45,1),box-shadow .25s;outline:none;text-align:center}
-.tile:hover{transform:translateY(-3px)}
-.tile:active{transform:scale(.93);transition-duration:.08s}
-.tile[aria-current=true]{box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--ring)}
-.tile:focus-visible{box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--ring)}
-.tile .ic{width:min(96px,18vw);aspect-ratio:1;border-radius:24%;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.14)}
-.tile .ic svg,.tile .ic img{width:100%;height:100%;display:block}
-.tile b{font:800 16px/1.1 Nunito,sans-serif}
-.tile small{font-size:13px;color:var(--ink);opacity:.65}
-.tile.bop{animation:bop .45s cubic-bezier(.3,1.8,.45,1)}
-@keyframes bop{0%{transform:scale(.86)}60%{transform:scale(1.06)}100%{transform:none}}
-@media(min-width:641px) and (max-width:900px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:640px){.shelf{padding-top:8px;padding-bottom:6px}.tiles{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding:12px 12px 14px;margin-inline:-12px}.tiles li{flex:none}.tile{width:96px;padding:12px 6px 10px;border-radius:22px;scroll-snap-align:start}.tile .ic{width:60px}.tile b{font-size:14px}.tile small{display:none}}
-.layout{display:flex;flex-direction:column}
-.layout>.shelf,.layout>.stage{width:100%}
-@media(min-width:641px){.shelf{order:2}}
-.tile .tx{display:flex;flex-direction:column;align-items:inherit;gap:4px}
-.pf{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:2px}
-.pf i{font:700 11px/1 "Nunito Sans",sans-serif;font-style:normal;letter-spacing:.01em;padding:4px 7px;border-radius:999px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
-.tiles.feat .tile .pf{justify-content:flex-start}
-.nextcard .nm{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}.nextcard .nm .pf{margin:0}
-/* Tier 1: the three featured apps, as wide cards under the banner */
-.tiles.feat{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.tiles.feat .tile{flex-direction:row;justify-content:flex-start;align-items:center;text-align:left;gap:16px;padding:18px 20px}
-.tiles.feat .tile .ic{width:84px;flex:none}
-.tiles.feat .tile .tx{align-items:flex-start}
-.tiles.feat .tile b{font-size:21px}
-.tiles.feat .tile small{font-size:14px}
-@media(max-width:900px){.tiles.feat .tile{flex-direction:column;align-items:center;text-align:center;padding:14px 8px 12px;gap:8px}.tiles.feat .tile .ic{width:64px}.tiles.feat .tile .tx{align-items:center}.tiles.feat .tile .pf{justify-content:center}}
-@media(max-width:640px){.tiles.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin-inline:0;padding:12px 0 8px;gap:10px}.tiles.feat .tile{width:100%}.tiles.feat .tile b{font-size:15px}}
-/* Tier 2: InSync, one card */
-.tier{max-width:1240px;margin:0 auto;padding:10px max(5vw,16px) 8px}
-.tier-h{font:900 22px/1.1 Nunito,sans-serif;letter-spacing:-.01em;margin:0 0 12px}
-.nextcard{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:18px;width:100%;padding:16px 20px;border-radius:26px;background:var(--panel);transition:transform .4s cubic-bezier(.3,1.7,.45,1),box-shadow .25s}
-.nextcard:hover{transform:translateY(-2px)}
-.nextcard:active{transform:scale(.98);transition-duration:.08s}
-.nextcard[aria-current=true],.nextcard:focus-visible{box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--ring)}
-.nextcard .ic{width:72px;flex:none;aspect-ratio:1;border-radius:24%;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.14)}
-.nextcard .ic svg{width:100%;height:100%;display:block}
-.nextcard b{display:block;font:900 22px/1.1 Nunito,sans-serif}
-.nextcard .desc{display:block;margin-top:4px;font-size:15px;opacity:.8;max-width:62ch}
-.nextcard .go{margin-left:auto;flex:none;font:800 15px/1 Nunito,sans-serif;padding:13px 18px;border-radius:999px}
-@media(max-width:640px){.nextcard{flex-wrap:wrap;gap:12px;padding:14px 16px}.nextcard .ic{width:56px}.nextcard .go{margin-left:0}}
-/* Tier 3: everything else, folded away */
-.more{padding-top:14px}
-.more summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 20px;border-radius:22px;background:var(--panel)}
-.more summary::-webkit-details-marker{display:none}
-.more summary .tier-h{margin:0;font-size:18px}
-.more summary .count{font-size:14px;font-weight:700;opacity:.65}
-.more summary svg{margin-left:auto;width:20px;height:20px;transition:transform .3s}
-.more[open] summary svg{transform:rotate(180deg)}
-.more summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.more-intro{margin:14px 4px 0;font-size:14px;opacity:.75}
-.tiles.mini{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding-top:12px}
-.tiles.mini .tile{padding:12px 6px 10px;gap:8px;border-radius:20px}
-.tiles.mini .tile .ic{width:56px}
-.tiles.mini .tile b{font-size:14px}
-.tiles.mini .tile small{font-size:12px}
-@media(max-width:900px){.tiles.mini{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:640px){.tiles.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin-inline:0;padding:12px 0 4px}.tiles.mini .tile{width:100%}}
-.foot{max-width:1240px;margin:0 auto;padding:10px max(5vw,16px) 40px;color:var(--ink);opacity:.75;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 22px}
-.note .plink{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
-.foot a{color:inherit;font-weight:700}
-.foot kbd{font:700 13px/1 "Nunito Sans",sans-serif;padding:3px 7px;border-radius:6px;border:1px solid var(--line);background:var(--panel)}
-</style>
-
-<footer class="foot">
-  <span>Every app has a demo that runs right here; demos keep their changes in this browser only.</span>
-  <span>Lastly’s Android app, Transmission and Instant Transmission download for anyone. “Test build” buttons open M’s own builds in Google Drive and need his sign-in; those apps are on their way to Google Play.</span>
-  <span><a href="privacy/">Privacy policies</a> · Made by Manveer Sahota · <a href="https://github.com/manveer166/manveer166.github.io">Source on GitHub</a></span>
-  <span><kbd>←</kbd> <kbd>→</kbd> to browse, <kbd>Enter</kbd> to try the app</span>
-</footer>
-
-<style>
+/* Phone: the sidebar becomes a bar along the top */
+@media (max-width:860px){
+  body{grid-template-columns:1fr}
+  #side{position:relative;height:auto;border-right:0;border-bottom:5px solid var(--ember);padding:14px 12px 10px}
+  .brand{padding-bottom:10px}
+  .nav{flex-direction:row;overflow-x:auto;scrollbar-width:none;gap:4px}
+  .nav::-webkit-scrollbar{display:none}
+  .nav button,.nav a{flex:none;padding:7px 11px;font-size:14px}
+  .nav [aria-pressed=true],.nav [aria-current=page]{box-shadow:inset 0 -3px 0 var(--ember)}
+  .side-h{display:none}
+  .side-foot{display:none}
+  main{padding:18px 14px 40px}
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .seg{margin-left:0}
+  .letter{grid-template-columns:1fr}
+  .letter ol{grid-template-columns:1fr}
+}
+/* The heart form */
+.wantbox{border:0;padding:0;border-radius:14px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.wantbox[open]{animation:fade .25s ease-out}
+.wantbox::backdrop{background:rgba(6,7,10,.6)}
+.wantbox form{position:relative;padding:24px 22px 20px;display:flex;flex-direction:column;gap:14px}
+.wantbox .x{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font:700 20px/1 var(--sans)}
+.wb-head{display:flex;gap:14px;align-items:center;padding-right:40px}
+.wb-ic{width:54px;flex:none;aspect-ratio:1;border-radius:24%;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.wb-ic svg,.wb-ic img{width:100%;height:100%;display:block}
+.wantbox h2{font-size:25px}
+.wb-sub{margin:4px 0 0;font-size:15px;color:var(--mute)}
+.wantbox .step{display:flex;flex-direction:column;gap:14px}
+.wantbox .step[hidden]{display:none}
+.wantbox label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.wantbox input:not([type=radio]){font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:8px;border:1.5px solid var(--line2);background:var(--panel);color:var(--ink)}
+.wantbox input:not([type=radio]):focus,.wantbox .pay:focus-within{outline:2px solid var(--ember);outline-offset:1px}
+.wantbox fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.wantbox legend{font-weight:600;font-size:14px;padding:0;margin-bottom:6px}
+.wantbox legend span{font-weight:400;color:var(--mute)}
+.wantbox .pay{display:flex;align-items:center;gap:4px;width:132px;min-height:44px;padding-left:12px;border:1.5px solid var(--line2);border-radius:8px;background:var(--panel);font-weight:600}
+.wantbox .pay input{border:0;min-height:40px;padding:0 10px 0 0;width:100%;outline:none!important;background:transparent}
+.wantbox .per{display:inline-flex;border:1.5px solid var(--line2);border-radius:8px;overflow:hidden}
+.wantbox .per label{flex-direction:row;cursor:pointer;padding:10px 14px;font:600 14px var(--sans);background:var(--panel)}
+.wantbox .per input{position:absolute;opacity:0;pointer-events:none}
+.wantbox .per label:has(input:checked){background:var(--navy);color:#F6F1E4}
+.wantbox .per label:has(input:focus-visible){outline:2px solid var(--ember);outline-offset:-2px}
+.wantbox .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.wantbox .hint{margin:-6px 0 0;font-size:14px}
+.wantbox .hint button{all:unset;cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.wantbox .err{margin:0;color:var(--ember-ink);font-weight:700;font-size:14px}
+.wantbox .send{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;border:0;border-radius:999px;cursor:pointer;font:700 16px var(--sans);background:var(--wb,var(--navy));color:var(--wbInk,#fff)}
+.wantbox .send svg{width:19px;height:19px;fill:currentColor}
+.wantbox .send[disabled]{opacity:.6;cursor:progress}
+.wantbox .send:focus-visible{outline:2px solid var(--ember);outline-offset:3px}
+.wantbox .small{margin:0;font-size:13px;color:var(--mute)}
+.wantbox .small a{color:inherit;font-weight:700}
+.wantbox .big{margin:2px 0 0;font:600 20px/1.3 var(--serif)}
 .player{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:rgba(6,7,10,.72);padding:16px}
 .player.open{display:grid;animation:fade .25s ease-out}
 .player>.close{position:fixed;top:16px;right:16px;z-index:2}
@@ -283,6 +241,79 @@ button,a{font:inherit;color:inherit}
 @media(max-width:640px){.laptop .lid{height:calc(86vh - 70px);padding:8px 8px 10px;border-radius:14px 14px 6px 6px}.laptop .base{width:100%}}
 .close{position:absolute;top:-14px;right:-14px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#000;cursor:pointer;font:900 22px/1 Nunito,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4)}
 </style>
+</head>
+<body>
+<aside id="side">
+  <a class="brand" href="#" data-home><img src="icons/shelf.svg" alt=""><div><b>M's App Shelf</b><span>Apps and games</span></div></a>
+  <nav class="nav" aria-label="Shelf">
+    <button type="button" data-sort="promise" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg>Shelf<span class="n" id="n-all"></span></button>
+    <a href="#newsletter" data-letter><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg>Newsletter</a>
+  </nav>
+  <div class="side-h">Platforms</div>
+  <nav class="nav" id="plats" aria-label="Platforms"></nav>
+  <div class="side-foot">
+    <a href="privacy/">Privacy policies</a>
+    <a href="https://github.com/manveer166/manveer166.github.io">Source on GitHub</a>
+    <span>Made by Manveer Sahota</span>
+  </div>
+</aside>
+
+<main class="shelfpage" id="main">
+  <div class="head"><div><h1 id="title">Shelf</h1><p id="lede">Every app and game I’ve made, with the twelve I’m putting first at the top. Try the demos right here, and tap the heart on any you’d use: hearts move apps up the list.</p></div></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Search apps and games" aria-label="Search apps and games">
+    <div class="chips" id="kinds" role="group" aria-label="Kind"></div>
+    <div class="seg" role="group" aria-label="Order">
+      <button type="button" data-sort="promise" aria-pressed="true">Ranked</button>
+      <button type="button" data-sort="az" aria-pressed="false">A to Z</button>
+    </div>
+  </div>
+  <div id="list"></div>
+
+  <section class="letter" id="newsletter" aria-labelledby="newsletter-h">
+    <div>
+      <span class="eyebrow">The newsletter</span>
+      <h2 id="newsletter-h">Manv’s Musings</h2>
+      <p>A weekly letter: one musing from my week, then quick hits you can pick from.</p>
+      <a class="btn" href="https://manveersahota.substack.com/s/manvs-musings" target="_blank" rel="noopener">Subscribe free</a>
+      <p class="small">Free, sent through Substack. Unsubscribe any time.</p>
+    </div>
+    <ol>
+      <li><b>The musing</b>A story or lesson from my week, written like a letter to a friend.</li>
+      <li><b>Markets</b>One rates or macro idea, from six years trading at Barclays, Morgan Stanley and QRT.</li>
+      <li><b>Systems</b>How I run my days: sleep, energy, training and focus.</li>
+      <li><b>Building</b>What’s new in the apps on this page.</li>
+    </ol>
+  </section>
+  <div class="foot-note">
+    <span>Demos run in your browser and keep their changes there only.</span>
+    <span>Lastly’s Android app, Transmission and Instant Transmission download for anyone; “Test build” buttons open my own builds and need my sign-in.</span>
+    <span><a href="privacy/">Privacy policies</a></span>
+  </div>
+</main>
+
+<div class="detail" id="detail" aria-hidden="true">
+  <div class="scrim" data-close-detail></div>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="d-name">
+    <div class="hero" id="d-hero">
+      <button class="x" type="button" data-close-detail aria-label="Close">×</button>
+      <div class="big" id="d-icon"></div>
+      <div class="ver" id="d-ver"></div>
+      <h2 id="d-name"></h2>
+      <p id="d-pitch"></p>
+      <div id="d-want"></div>
+    </div>
+    <div class="body">
+      <span class="state" id="d-state"><i></i><span></span></span>
+      <div class="pf" id="d-pf"></div>
+      <div id="d-news"></div>
+      <div class="acts" id="d-acts"></div>
+      <p class="note" id="d-note"></p>
+    </div>
+  </section>
+</div>
+
 <div class="player" id="player" role="dialog" aria-modal="true" aria-label="Spindle Pod in the browser">
   <button class="close" id="close" aria-label="Close">×</button>
   <div class="phone"><iframe id="frame" title="Spindle Pod" allow="autoplay"></iframe></div>
@@ -293,11 +324,39 @@ button,a{font:inherit;color:inherit}
     <button class="side pw" data-x4="power" aria-label="Power: press to refresh, hold to go back to the reader"></button><button class="side up" data-x4="up" aria-label="Volume up"></button><button class="side dn" data-x4="down" aria-label="Volume down"></button></div>
 </div>
 
+<dialog class="wantbox" id="wantbox" aria-labelledby="want-h">
+  <form id="want-form" novalidate>
+    <button class="x" type="button" data-close aria-label="Close">×</button>
+    <div class="wb-head"><span class="wb-ic" id="want-ic"></span><div><h2 id="want-h">Want this app?</h2><p class="wb-sub">Leave your name and an email or mobile number, and I’ll tell you when it’s ready.</p></div></div>
+    <div class="step" id="want-ask">
+      <label>Your name<input name="name" autocomplete="name" maxlength="80" required></label>
+      <label><span id="want-contact-l">Email or mobile</span><input name="contact" autocomplete="email" inputmode="email" maxlength="120" required></label>
+      <p class="hint" id="want-hint" hidden></p>
+      <fieldset><legend>What would you pay for it? <span>Optional</span></legend>
+        <span class="pay">£<input name="pay" inputmode="decimal" placeholder="0.00" maxlength="9" aria-label="Price in pounds"></span>
+        <span class="per"><label><input type="radio" name="per" value="once" checked>Once</label><label><input type="radio" name="per" value="a month">A month</label></span>
+      </fieldset>
+      <label class="trap" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
+      <p class="err" id="want-err" role="alert" hidden></p>
+      <button class="send" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.7-4.4-9.2-8.6C1 9.3 2.6 5 6.6 5c2.3 0 3.8 1.3 5.4 3.2C13.6 6.3 15.1 5 17.4 5c4 0 5.6 4.3 3.8 7.4C18.7 16.6 12 21 12 21z"/></svg>Count me in</button>
+      <p class="small">Only I see this, and I’ll only use it to tell you about this app. To come off the list, use the contact on the <a href="privacy/" target="_blank" rel="noopener">privacy page</a>.</p>
+    </div>
+    <div class="step" id="want-done" hidden>
+      <p class="big">You’re on the list for <span id="want-done-name"></span>.</p>
+      <p class="small">I’ll be in touch when it’s ready.</p>
+      <button class="send" type="button" data-close>Done</button>
+    </div>
+  </form>
+</dialog>
+
 <script>
 {
 const PRIVACY = { spindle:'https://manveer166.github.io/spindle/', lastly:'https://manveer166.github.io/lastly/privacy.html', gratitudejar:'https://gratefuljar.netlify.app/privacy',
   insync:'privacy/insync/', foldhome:'privacy/foldhome/', lifeboard:'privacy/lifeboard/', ramble:'privacy/ramble/', echocan:'privacy/echocan/', ringway:'privacy/ringway/', bedside:'privacy/bedside/', flowmind:'privacy/flowmind/', watch3ds:'privacy/watch3ds/' };
 const DRIVE = id => 'https://drive.google.com/file/d/' + id + '/view';
+// Hearts go to the Apps Script web app in front of M's "App Shelf interest" sheet. Empty means sign-ups are closed.
+const WANT_URL = 'https://script.google.com/macros/s/AKfycbzJp69_Kw8JfuO4VlRhPavQ_WpTrK939CAgNgw822q2NtssJFOiqPNE6KNmOcjIm9_eGw/exec';
+const WANT_PHONE = true;
 const LASTLY_URL = 'https://script.google.com/macros/s/AKfycbx-hWLDnJhzmAhbBT8YlEzB5ik58GySgbYL6NokUuOJOsVOV5NNU9TOHXqxPNjkAKk/exec';
 const DEMOS = { spindle: 'demos/spindle/index.html', lifeboard: 'demos/lifeboard/index.html', insync: 'demos/insync/index.html', foldhome: 'demos/foldhome/index.html', lastly: 'demos/lastly/index.html', gratitudejar: 'demos/gratitudejar/index.html', flowmind: 'demos/flowmind/index.html', donutwars: 'demos/donutwars/index.html', dailyfloor: 'demos/dailyfloor/index.html', ringway: 'demos/ringway/index.html', decktracker: 'demos/decktracker/index.html', gameroom: 'demos/gameroom/index.html', ramble: 'demos/ramble/index.html', echocan: 'demos/echocan/index.html', chairtime: 'demos/chairtime/index.html', x4player: 'demos/x4player/index.html', bedside: 'demos/bedside/index.html' , smarthome: 'demos/smarthome/index.html', watch3ds: 'demos/watch3ds/index.html' };
 const IDS = {  spindle: '1CtzFxKD_rSx11VoPImMhjb5JuqlVaCw_', lifeboard: '1Nnvgo8lIfF8TNxBpypzRiOACAMF9E8gJ', lbwatch: '1UIjCaC31I6KTb6J9GHhiAwB5Voz920v1', insync: '1btgyt0ucy200txK1DqxpV_zpW-zc40LD', foldhome: '1mivbuebxg4HQW5JzZnambCvhvvVkhxju' };
@@ -447,150 +506,261 @@ const APPS = [
     acts:[['Play in the browser','#demo']],
     note:'This is the build from midway through its chat. The newest one, with Chomp, Glaze and Crunch, the rest bonus and the weekly league, is only the download in that chat; save it to Downloads and it takes this one’s place.' },
 ];
+/* every-app:start (written by ~/msstudios/seed/site_every_app.py from 00M's list; change it there, not here) */
+Object.assign(ICONS, {
+"gta6":"<img src=\"icons/gta6.svg\" alt=\"\">",
+"accomplice":"<img src=\"icons/accomplice.svg\" alt=\"\">",
+"deskview":"<img src=\"icons/deskview.svg\" alt=\"\">",
+"transmission-tv":"<img src=\"icons/transmission-tv.svg\" alt=\"\">",
+"transmission-android":"<img src=\"icons/transmission-android.png\" alt=\"\">",
+"standin":"<img src=\"icons/standin.svg\" alt=\"\">",
+"errandboy":"<img src=\"icons/errandboy.svg\" alt=\"\">",
+"spindle-skin":"<img src=\"icons/spindle-skin.svg\" alt=\"\">",
+"remarkable":"<img src=\"icons/remarkable.svg\" alt=\"\">",
+"energy-calendar":"<img src=\"icons/energy-calendar.svg\" alt=\"\">",
+"thought-judge":"<img src=\"icons/thought-judge.svg\" alt=\"\">",
+"nfc-cards":"<img src=\"icons/nfc-cards.svg\" alt=\"\">",
+"ledger":"<img src=\"icons/ledger.svg\" alt=\"\">",
+"apex-finance":"<img src=\"icons/apex-finance.svg\" alt=\"\">",
+"stealth-rogue":"<img src=\"icons/stealth-rogue.svg\" alt=\"\">",
+"celestial-bond":"<img src=\"icons/celestial-bond.svg\" alt=\"\">",
+"phone-shell":"<img src=\"icons/phone-shell.svg\" alt=\"\">",
+"fold-case":"<img src=\"icons/fold-case.svg\" alt=\"\">",
+"all-about-m":"<img src=\"icons/all-about-m.svg\" alt=\"\">",
+"code-red":"<img src=\"icons/code-red.svg\" alt=\"\">",
+"media-hub":"<img src=\"icons/media-hub.svg\" alt=\"\">",
+"pokemon-fighter":"<img src=\"icons/pokemon-fighter.svg\" alt=\"\">",
+"food-locator":"<img src=\"icons/food-locator.svg\" alt=\"\">",
+"lovecalc":"<img src=\"icons/lovecalc.svg\" alt=\"\">",
+"cipher":"<img src=\"icons/cipher.svg\" alt=\"\">",
+"secretkey":"<img src=\"icons/secretkey.svg\" alt=\"\">",
+"garmin-notion":"<img src=\"icons/garmin-notion.svg\" alt=\"\">",
+"healthmanv":"<img src=\"icons/healthmanv.png\" alt=\"\">",
+"peanuts-watch":"<img src=\"icons/peanuts-watch.svg\" alt=\"\">",
+"unsigned":"<img src=\"icons/unsigned.svg\" alt=\"\">",
+"latch":"<img src=\"icons/latch.svg\" alt=\"\">",
+"wristswitch":"<img src=\"icons/wristswitch.svg\" alt=\"\">",
+"00m":"<img src=\"icons/00m.svg\" alt=\"\">",
+"torlink-remote":"<img src=\"icons/torlink-remote.svg\" alt=\"\">",
+"banski":"<img src=\"icons/banski.png\" alt=\"\">",
+"007":"<img src=\"icons/007.svg\" alt=\"\">",
+"firestick":"<img src=\"icons/firestick.png\" alt=\"\">",
+"00m-watch":"<img src=\"icons/00m.svg\" alt=\"\">"
+});
+APPS.push(
+{"key":"spindle-skin","on":["android"],"tier":3,"name":"Spindle Skin","ver":"2.0 · Android","tag":"Music","bg":"#0a0a0a","fg":"#f2efe8","btnBg":"#9be15d","btnInk":"#0a0a0a","ring":"#9be15d","pitch":"Your Spotify library on Spindle Pod's dial, laid over the Spotify app, with Spotify playing underneath.","news":[],"state":"In testing · not released yet","acts":[],"note":""},
+{"key":"007","on":["android"],"tier":3,"name":"007","ver":"1.2 · Android","tag":"People","bg":"#14202E","fg":"#F6F1E4","btnBg":"#C9A35B","btnInk":"#14202E","ring":"#C9A35B","pitch":"A negotiation agent for your messages. Paste one in for a reply that uses negotiation techniques, or give it a goal and it takes over the chat, in WhatsApp, Gmail, texts and most other messaging apps.","news":[],"state":"Built · just for me so far","acts":[],"note":""},
+{"key":"00m","on":["mac","android","tv"],"tier":3,"name":"00M","ver":"Mac 1.1, phone and TV 1.4 · Mac, Android, TV","tag":"Tool","bg":"#221600","fg":"#FFFFFF","btnBg":"#FFB230","btnInk":"#221600","ring":"#FFB230","pitch":"Not this website. 00M is the app I use to build and run everything on this shelf: on the Mac it’s where each app is made, priced, launched and looked after, with Claude working through the to-do list, and the phone and TV editions show which apps are installed where. Its watch app has its own card, 00M Watch.","news":[],"state":"Built · just for me so far","acts":[],"note":""},
+{"key":"all-about-m","on":["web"],"tier":4,"name":"All about M","ver":"Web","tag":"Tool","bg":"#F6F1E4","fg":"#14202E","btnBg":"#B32316","btnInk":"#F6F1E4","ring":"#B32316","pitch":"Your private life-log site with live data, writing, interests and photos, behind a sign-up.","news":[],"state":"Built · not released yet","acts":[],"note":""},
+{"key":"banski","on":["mac"],"tier":3,"name":"Banski","ver":"1.2.1 · Mac","tag":"Tool","bg":"#FBEFE6","fg":"#38456F","btnBg":"#38456F","btnInk":"#FBEFE6","ring":"#38456F","pitch":"Money for personal trainers, behind Latch's own lock screen of pictures. Shift-L and a fingerprint show takings, clients who've paid and who's gone quiet, costs sorted the way HMRC wants them, what to put aside for tax, and investments: ISAs, pensions and net worth. A Connect list finds your banks and platforms and brings each in the best way it allows: an API key, open banking, or signing in on its website inside Banski to download a statement or save a figure. Camera and mic stay blocked: a site gets them only while you hold the Camera & Mic button, and loses them the moment you let go.","news":[],"state":"Built · just for me so far","acts":[],"note":""},
+{"key":"deskview","on":["android"],"tier":3,"name":"Deskview","ver":"1.2 · Android","tag":"Gaming","bg":"#0d1b2a","fg":"#e6f0ff","btnBg":"#5ab0ff","btnInk":"#0d1b2a","ring":"#5ab0ff","pitch":"Desktop-mode-only Android browser, built to run GeForce NOW on a phone.","news":[],"state":"Built · not released yet","acts":[],"note":""},
+{"key":"errandboy","on":["android","web"],"tier":3,"name":"Errand Boy","ver":"Android, Web","tag":"Game","bg":"#1f2a1d","fg":"#fff6d8","btnBg":"#ffd84a","btnInk":"#1f2a1d","ring":"#ffd84a","pitch":"The store-safe version of Girl Theft Auto 6: the couples job board inside the game, without the trademark or adult rewards.","news":[],"state":"Built · not released yet","acts":[],"note":""},
+{"key":"firestick","on":["mac","android"],"tier":3,"name":"Fire Stick","ver":"Mac 2.1 + phone 1.2 · Android, Mac","tag":"Device","bg":"#14202E","fg":"#F6F1E4","btnBg":"#F6F1E4","btnInk":"#14202E","ring":"#F6F1E4","pitch":"Shows and controls the Fire Stick and the Sony TV from the Mac or the Fold: one TV or both side by side, with a remote, sound and picture in picture.","news":[],"state":"Built · just for me so far","acts":[],"note":""},
+{"key":"healthmanv","on":["mac","web"],"tier":3,"name":"Health Manv","ver":"1.0 · Mac, Web","tag":"Planning","bg":"#1E1B4B","fg":"#EDEBFF","btnBg":"#6D5DF6","btnInk":"#ffffff","ring":"#6D5DF6","pitch":"Your Google Health data on the Mac: a desktop widget, an offline copy for your own charts, and food and drink logged in plain English.","news":[],"state":"Built · just for me so far","acts":[],"note":""},
+{"key":"latch","on":["mac","android"],"tier":3,"name":"Latch","ver":"1.7.2 · Android, Mac","tag":"Tool","bg":"#E9F1F6","fg":"#215C85","btnBg":"#3385B3","btnInk":"#ffffff","ring":"#3385B3","pitch":"Locks folders on the Mac behind Touch ID, with a private viewer where you can crop and delete. Screenshots, screen recordings, and downloads and recordings from sites kept in its sidebar go straight into a locked folder. The Android app shows them on your phone, behind its own fingerprint, without saving anything there. Camera and mic stay blocked: a site gets them only while you hold the Camera & Mic button, and loses them the moment you let go.","news":[],"state":"Built · just for me so far","acts":[],"note":""},
+{"key":"peanuts-watch","on":["android","watch"],"tier":3,"name":"Peanuts Watch","ver":"phone 0.2.2.1 + watch 0.1 · Android, Watch","tag":"Gaming","bg":"#22160e","fg":"#ffe2b8","btnBg":"#ffb347","btnInk":"#22160e","ring":"#ffb347","pitch":"Your Peanuts Native Switch ports with the game's second screen on your Pixel Watch, over Wi-Fi, using the same game library as the phone.","news":[],"state":"Built · just for me so far","acts":[],"note":""},
+{"key":"standin","on":["android"],"tier":3,"name":"Stand-In 2.0","ver":"2.0.1 · Android","tag":"People","bg":"#1F3A34","fg":"#F4EFE6","btnBg":"#F4EFE6","btnInk":"#1F3A34","ring":"#F4EFE6","pitch":"WhatsApp bot that replies to the people you tick, in your own voice, with a preview before anything sends. Answer buttons for gaps, and Chris Voss mode to negotiate towards a goal.","news":[],"state":"Built · not released yet","acts":[],"note":""},
+{"key":"torlink-remote","on":["watch","android","mac"],"tier":3,"name":"Torlink Remote","ver":"watch 1.3 + phone 1.4 + Mac 1.0 · Android, Mac, Watch","tag":"Tool","bg":"#005F8F","fg":"#E1EAED","btnBg":"#6BC8EF","btnInk":"#14161f","ring":"#6BC8EF","pitch":"The films and shows on the Mac and the phone, played on the phone, the TV, the Mac or the Pixel Watch. The watch has its own viewer, and is a remote for VLC on whichever screen is playing.","news":[],"state":"Built · just for me so far","acts":[],"note":""},
+{"key":"transmission-android","on":["android"],"tier":3,"name":"Transmission for Android","ver":"1.0 · Android","tag":"Control","bg":"#1d2353","fg":"#f3efe6","btnBg":"#e0a63c","btnInk":"#1d2353","ring":"#e0a63c","pitch":"Hand gestures for the phone itself: swipe through reels, change the volume and play or pause, with each app's own gestures.","news":[],"state":"Built · not released yet","acts":[],"note":""},
+{"key":"transmission-tv","on":["tv","android"],"tier":3,"name":"Transmission TV","ver":"1.5 · Android, TV","tag":"Control","bg":"#1d2353","fg":"#f3efe6","btnBg":"#e0a63c","btnInk":"#1d2353","ring":"#e0a63c","pitch":"Hand gestures for the Android TV, with the phone as the camera.","news":[],"state":"Built · not released yet","acts":[],"note":""},
+{"key":"unsigned","on":["web","android"],"tier":3,"name":"Unsigned","ver":"site + host app 1.1 · Android, Web","tag":"People","bg":"#2a1a1f","fg":"#f6e7d8","btnBg":"#e07a8b","btnInk":"#2a1a1f","ring":"#e07a8b","pitch":"Anonymous letters for family and friends: a circle is paired up, letters open on a set day, replies come back unsigned, and even the host can't see who wrote what.","news":[],"state":"Built · not released yet","acts":[],"note":""},
+{"key":"wristswitch","on":["watch","android"],"tier":3,"name":"WristSwitch","ver":"watch 1.0 + phone 0.2.2.1 · Android, Watch","tag":"Gaming","bg":"#0b1d4f","fg":"#ffffff","btnBg":"#ffd95a","btnInk":"#0b1d4f","ring":"#ffd95a","pitch":"Your game's companion screen on your Wear OS watch, sent from the free WristSwitch Phone app. Paid watch app on Google Play.","news":[],"state":"Built · not released yet","acts":[["Source on GitHub","https://github.com/manveer166/peanuts-native"]],"note":""},
+{"key":"accomplice","on":["android","web"],"tier":3,"name":"Accomplice","ver":"Android, Web","tag":"People","bg":"#10202b","fg":"#e8fff6","btnBg":"#7ef0c5","btnInk":"#10202b","ring":"#7ef0c5","pitch":"Couples quest app skinned as a crime game: your partner sets jobs and rewards on the real Coventry map.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"apex-finance","on":["web"],"tier":4,"name":"Apex Finance","ver":"Web","tag":"Money","bg":"#1E3A6E","fg":"#F6F1E4","btnBg":"#F2907F","btnInk":"#1E3A6E","ring":"#F2907F","pitch":"A personal rates dashboard: Chart.js, several AI providers and Notion sync.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"cipher","on":["web"],"tier":4,"name":"Cipher","ver":"Web","tag":"People","bg":"#14202E","fg":"#8EC3CB","btnBg":"#8EC3CB","btnInk":"#14202E","ring":"#8EC3CB","pitch":"Turns a message into code and back again, in the browser.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"code-red","on":["android"],"tier":4,"name":"Code Red: Extraction","ver":"1.1.0 · Android","tag":"Game","bg":"#B32316","fg":"#F6F1E4","btnBg":"#F6F1E4","btnInk":"#B32316","ring":"#F6F1E4","pitch":"An extraction game with a joystick, mini map, sentry radar and upgrades, made with Rork.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"energy-calendar","on":["web","android"],"tier":4,"name":"Energy-aware calendar","ver":"Android, Web","tag":"Planning","bg":"#1E3A6E","fg":"#F6F1E4","btnBg":"#F6F1E4","btnInk":"#1E3A6E","ring":"#F6F1E4","pitch":"Schedules your week around recovery data from Health Connect: hard work when you're fresh, admin when you're not.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"food-locator","on":["web"],"tier":4,"name":"Food Locator","ver":"Web","tag":"Tool","bg":"#F6F1E4","fg":"#B32316","btnBg":"#B32316","btnInk":"#F6F1E4","ring":"#B32316","pitch":"A web page that picks a restaurant when a group can’t agree on one.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"fold-case","on":["hw"],"tier":4,"name":"Gaming case","ver":"3D print · Hardware","tag":"Device","bg":"#F2907F","fg":"#14202E","btnBg":"#14202E","btnInk":"#F2907F","ring":"#14202E","pitch":"A 3D-printed gaming case: Pixel 10a first, the Galaxy Z Fold 8 as the original concept.","news":[],"state":"Prototype · not made yet","acts":[],"note":""},
+{"key":"garmin-notion","on":["mac"],"tier":4,"name":"Garmin to Notion","ver":"Mac","tag":"Tool","bg":"#14202E","fg":"#F6F1E4","btnBg":"#F6F1E4","btnInk":"#14202E","ring":"#F6F1E4","pitch":"Copies your Garmin activities, sleep, steps and personal records into Notion.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"gta6","on":["web"],"tier":3,"name":"Girl Theft Auto 6","ver":"Web","tag":"Game","bg":"#2b0d2e","fg":"#ffe3f3","btnBg":"#ff4fa3","btnInk":"#2b0d2e","ring":"#ff4fa3","pitch":"A pixel-art driving game that began as a copy of Carjacking 6 Retro and will grow into its own game.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"ledger","on":["web"],"tier":4,"name":"Ledger","ver":"Web","tag":"Money","bg":"#F6F1E4","fg":"#1E3A6E","btnBg":"#1E3A6E","btnInk":"#F6F1E4","ring":"#1E3A6E","pitch":"Budgeting with two-way Notion transaction sync.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"lovecalc","on":["web"],"tier":4,"name":"Love Calculator","ver":"Web","tag":"People","bg":"#F2907F","fg":"#F6F1E4","btnBg":"#F6F1E4","btnInk":"#14161f","ring":"#F6F1E4","pitch":"Type two names and get a love score. A small web page, just for fun.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"media-hub","on":["android"],"tier":4,"name":"Media Library Hub","ver":"1.0.0 · Android","tag":"Tool","bg":"#1E3A6E","fg":"#8EC3CB","btnBg":"#8EC3CB","btnInk":"#1E3A6E","ring":"#8EC3CB","pitch":"A library for your media, with collections, lists, a calendar and search, made with Rork. It installs under the name CompletedIt.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"nfc-cards","on":["android"],"tier":4,"name":"NFC music cards","ver":"Android","tag":"Music","bg":"#B32316","fg":"#F6F1E4","btnBg":"#F6F1E4","btnInk":"#B32316","ring":"#F6F1E4","pitch":"Album cards, a December advent calendar of playlists and a car tag that play Spotify when you tap them.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"pokemon-fighter","on":["web"],"tier":4,"name":"Pocket fighter","ver":"Web","tag":"Game","bg":"#F2907F","fg":"#14202E","btnBg":"#14202E","btnInk":"#F2907F","ring":"#14202E","pitch":"A monster-battling game where every fight is randomised.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"secretkey","on":["web"],"tier":4,"name":"SecretKey","ver":"Web","tag":"People","bg":"#1E3A6E","fg":"#f2c14e","btnBg":"#f2c14e","btnInk":"#1E3A6E","ring":"#f2c14e","pitch":"A second version of Cipher: encrypts and decrypts messages in the browser.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"stealth-rogue","on":["mac"],"tier":4,"name":"Stealth Rogue","ver":"Mac","tag":"Game","bg":"#14202E","fg":"#F6F1E4","btnBg":"#F6F1E4","btnInk":"#14202E","ring":"#F6F1E4","pitch":"A Unity 2D stealth prototype with an extraction zone.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"thought-judge","on":["web"],"tier":4,"name":"Thought Judge","ver":"Web","tag":"Planning","bg":"#3b2a1a","fg":"#f0d9a6","btnBg":"#f0d9a6","btnInk":"#3b2a1a","ring":"#f0d9a6","pitch":"A CBT thought record run as a courtroom hearing: charge, evidence both ways, cross-examination, verdict.","news":[],"state":"Prototype · not released yet","acts":[],"note":""},
+{"key":"celestial-bond","on":["hw"],"tier":4,"name":"Celestial Bond","ver":"Hardware","tag":"People","bg":"#14202E","fg":"#8EC3CB","btnBg":"#8EC3CB","btnInk":"#14202E","ring":"#8EC3CB","pitch":"Couples' smart gemstone bracelets; the design settled on solar power and LTE-M.","news":[],"state":"Idea · not made yet","acts":[],"note":""},
+{"key":"remarkable","on":["eink"],"tier":4,"name":"reMarkable AI notebook","ver":"E-reader","tag":"Control","bg":"#F6F1E4","fg":"#14202E","btnBg":"#14202E","btnInk":"#F6F1E4","ring":"#14202E","pitch":"Handwrite a question on the reMarkable 2 and an AI writes the answer back on the page.","news":[],"state":"Idea · not released yet","acts":[],"note":""},
+{"key":"phone-shell","on":["hw"],"tier":4,"name":"Touchscreen shell","ver":"Hardware","tag":"Device","bg":"#8EC3CB","fg":"#14202E","btnBg":"#14202E","btnInk":"#8EC3CB","ring":"#14202E","pitch":"A 9-inch 16:9 touchscreen your Android phone docks into over USB-C, keeping its cameras, mics and speakers.","news":[],"state":"Idea · not made yet","acts":[],"note":""},
+{"key":"00m-watch","on":["watch","android","mac"],"tier":3,"name":"00M Watch","ver":"1.7 · Pixel Watch, with the Mac and the phone","tag":"Watch","bg":"#221600","fg":"#FFFFFF","btnBg":"#FFB230","btnInk":"#221600","ring":"#FFB230","pitch":"Your Mac and your phone, run from a Pixel Watch. Tilt your wrist and it’s an air mouse; press one of five buttons that change with whatever’s in front on the Mac; turn the crown for the Mac’s volume; talk into any text box; and control what’s playing on your phone.","news":["Air mouse: tilt your wrist to move the pointer on the Mac or the phone","Tilt mode: lean towards a button and it presses after a short pause","Five buttons that change with the app in front on the Mac, and a dial of your open apps","Hold a button to dictate into the last text box you used, through Wispr Flow","A remote for whatever’s playing on your phone; the crown always sets the Mac’s volume","Every app I’ve made, listed on the watch and opened from there"],"state":"Built · just for me so far","acts":[],"note":""}
+);
+const META = {"lastly":{"s":62,"c":"people"},"transmission":{"s":66,"c":"control"},"spindle":{"s":55,"c":"music"},"insync":{"s":56,"c":"people"},"chairtime":{"s":82,"c":"business"},"ringway":{"s":38,"c":"games"},"gta6":{"s":55,"c":"games"},"accomplice":{"s":40,"c":"people"},"donutwars":{"s":30,"c":"games"},"ramble":{"s":45,"c":"control"},"echocan":{"s":30,"c":"control"},"lifeboard":{"s":48,"c":"plan"},"foldhome":{"s":52,"c":"devices"},"gratitudejar":{"s":45,"c":"plan"},"dailyfloor":{"s":35,"c":"plan"},"flowmind":{"s":57,"c":"plan"},"decktracker":{"s":42,"c":"gaming-tools"},"deskview":{"s":22,"c":"gaming-tools"},"transmission-tv":{"s":40,"c":"control"},"transmission-android":{"s":45,"c":"control"},"x4player":{"s":12,"c":"music"},"bedside":{"s":35,"c":"devices"},"standin":{"s":35,"c":"people"},"errandboy":{"s":30,"c":"games"},"spindle-skin":{"s":20,"c":"music"},"remarkable":{"s":35,"c":"control"},"energy-calendar":{"s":40,"c":"plan"},"thought-judge":{"s":30,"c":"plan"},"nfc-cards":{"s":50,"c":"music"},"ledger":{"s":35,"c":"business"},"apex-finance":{"s":15,"c":"business"},"stealth-rogue":{"s":15,"c":"games"},"celestial-bond":{"s":20,"c":"people"},"phone-shell":{"s":25,"c":"devices"},"fold-case":{"s":35,"c":"devices"},"all-about-m":{"s":8,"c":"tools"},"code-red":{"s":18,"c":"games"},"media-hub":{"s":15,"c":"tools"},"pokemon-fighter":{"s":8,"c":"games"},"food-locator":{"s":15,"c":"tools"},"lovecalc":{"s":12,"c":"people"},"cipher":{"s":8,"c":"people"},"secretkey":{"s":6,"c":"people"},"garmin-notion":{"s":30,"c":"tools"},"healthmanv":{"s":35,"c":"plan"},"peanuts-watch":{"s":25,"c":"gaming-tools"},"watch3ds":{"s":50,"c":"gaming-tools"},"unsigned":{"s":30,"c":"people"},"latch":{"s":60,"c":"tools"},"wristswitch":{"s":40,"c":"gaming-tools"},"00m":{"s":25,"c":"tools"},"torlink-remote":{"s":55,"c":"tools"},"banski":{"s":72,"c":"tools"},"007":{"s":55,"c":"people"},"gameroom":{"s":30,"c":"gaming-tools"},"firestick":{"s":28,"c":"devices"},"smarthome":{"s":54,"c":"tools"},"00m-watch":{"s":55,"c":"tools"}};
+/* every-app:end */
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let sel = 0, ctx = null, muted = false, plat = 'all';
-const fits = a => plat === 'all' || a.on.includes(plat);
-try { muted = localStorage.getItem('shelf.muted') === '1'; } catch (e) {}
+// The demo player used to play sounds; the shelf is quiet now, so these do nothing.
+const chime = () => {}, pop = () => {};
 
-function tone(freqs, gap, len, vol){
-  if (muted) return;
-  try {
-    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === 'suspended') ctx.resume();
-    const t = ctx.currentTime;
-    freqs.forEach((f, i) => {
-      const o = ctx.createOscillator(), g = ctx.createGain(), at = t + i * gap;
-      o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.setValueAtTime(f * .78, at); o.frequency.exponentialRampToValueAtTime(f, at + .04);
-      g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + .008); g.gain.exponentialRampToValueAtTime(.0001, at + len);
-      o.connect(g).connect(ctx.destination); o.start(at); o.stop(at + len + .02);
-    });
-  } catch (e) {}
-}
-const NOTES = [523, 587, 659, 784, 880];
-const pop = i => tone([NOTES[i % NOTES.length]], 0, .12, .06);
-const chime = () => tone([784, 988, 1175], .07, .35, .035);
-
-// The banner's picture: the app's icon large on its own colour, with soft rings and floating shapes.
-function art(a){
-  const shapes = { spindle:'circle', lifeboard:'circle', insync:'heart', foldhome:'rect', lastly:'circle', transmission:'line', gratitudejar:'circle', flowmind:'line', donutwars:'circle', dailyfloor:'rect', ringway:'rect', decktracker:'rect', gameroom:'rect', ramble:'circle', echocan:'circle', chairtime:'rect', x4player:'rect', bedside:'rect', smarthome:'rect', watch3ds:'rect' }[a.key];
-  let s = 7 + a.key.length * 131, deco = '';
-  const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 14; i++){
-    const x = 6 + rnd() * 88, y = 6 + rnd() * 88, r = .5 + rnd() * 1.5, o = (.1 + rnd() * .2).toFixed(2);
-    deco += shapes === 'heart'
-      ? `<path transform="translate(${x} ${y}) scale(${r / 6})" d="M0 3C-6-2-3-8 0-4C3-8 6-2 0 3Z" fill="${a.fg}" opacity="${o}"/>`
-      : shapes === 'line' ? `<rect x="${x}" y="${y}" width="${r * .5}" height="${r * 5}" rx="${r * .25}" fill="${a.fg}" opacity="${o}"/>`
-      : shapes === 'rect' ? `<rect x="${x}" y="${y}" width="${r * 1.6}" height="${r * 2.4}" rx="${r * .4}" fill="${a.fg}" opacity="${o}"/>`
-      : `<circle cx="${x}" cy="${y}" r="${r}" fill="${a.fg}" opacity="${o}"/>`;
-  }
-  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs><radialGradient id="glow" cx="50%" cy="46%" r="60%"><stop offset="0" stop-color="${a.fg}" stop-opacity=".22"/><stop offset="1" stop-color="${a.fg}" stop-opacity="0"/></radialGradient>
-    </defs>
-    <rect width="100" height="100" fill="url(#glow)"/>
-    <circle cx="50" cy="46" r="34" fill="none" stroke="${a.fg}" stroke-opacity=".10" stroke-width=".6"/>
-    <circle cx="50" cy="46" r="42" fill="none" stroke="${a.fg}" stroke-opacity=".07" stroke-width=".6"/>
-    ${deco}
-  </svg><span class="shadow"></span><span class="big">${ICONS[a.key]}</span>`;
-}
-
-function show(i, how){
-  sel = (i + APPS.length) % APPS.length;
-  const a = APPS[sel], b = $('#banner');
-  document.documentElement.style.setProperty('--tint', a.bg);
-  b.style.setProperty('--app', a.bg); b.style.setProperty('--appInk', a.fg); b.style.setProperty('--app2', a.btnBg);
-  b.style.background = a.bg; b.style.color = a.fg;
-  $('#art').innerHTML = art(a);
-  $('#ver').textContent = a.ver;
-  $('#name').textContent = a.name;
-  $('#pitch').textContent = a.pitch;
-  $('#state span').textContent = a.state;
-  $('#news').innerHTML = a.news.map(n => '<li>' + esc(n) + '</li>').join('');
-  $('#note').innerHTML = esc(a.note) + (PRIVACY[a.key] ? ` <a class="plink" href="${PRIVACY[a.key]}" target="_blank" rel="noopener">Privacy policy</a>` : '');
-  $('#acts').innerHTML = a.acts.map(([label, k], j) => {
-    const cls = 'btn' + (j ? ' ghost' : ''), style = j ? '' : ` style="background:${a.btnBg};color:${a.btnInk}"`;
-    const play = j ? '' : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
-    if (k === '#demo') return `<button class="${cls}" data-demo${style}>${play}${esc(label)}</button>`;
-    if (k === '#watch') return `<button class="${cls}" data-watch${style}>${play}${esc(label)}</button>`;
-    if (k === '#reader') return `<button class="${cls}" data-reader${style}>${play}${esc(label)}</button>`;
-    if (k === '#web') return `<button class="${cls}" data-web${style}>${play}${esc(label)}</button>`;
-    if (k.startsWith('#tx:')) return `<button class="${cls}" data-tx="${k.slice(4)}"${style}>${play}${esc(label)}</button>`;
-    const href = k === '@lastly' ? LASTLY_URL : /^https:\/\//.test(k) ? k : IDS[k] && !IDS[k].startsWith('__') ? DRIVE(IDS[k]) : '#';
-    return `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener" data-go${style}>${j ? '' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>'}${esc(label)}</a>`;
-  }).join('');
-  if (how !== 'quiet'){ b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap'); }
-  if (!fits(a)){ plat = 'all'; render(); }
-  for (const t of document.querySelectorAll('[data-i]')) t.setAttribute('aria-current', String(+t.dataset.i === sel));
-  if (location.hash !== '#' + a.key) history.replaceState(null, '', '#' + a.key);
-}
-
-// Three tiers: the featured apps under the banner, InSync as "Next up", the rest folded under "More from the workshop".
-const PNAME = { android:'Android', iphone:'iPhone', mac:'Mac', watch:'Watch', web:'Web', eink:'E-reader', hw:'Hardware' };
+const PNAME = { android:'Android', iphone:'iPhone', mac:'Mac', watch:'Watch', tv:'TV', web:'Web', eink:'E-reader', hw:'Hardware' };
+const KINDS = [['people', 'People'], ['control', 'Voice and gestures'], ['music', 'Music'], ['business', 'Money'], ['plan', 'Plans and habits'],
+  ['games', 'Games'], ['gaming-tools', 'Gaming tools'], ['devices', 'Devices'], ['tools', 'Tools']];
+const kindOf = a => (META[a.key] || {}).c || 'tools';
 const pnames = a => Object.keys(PNAME).filter(p => a.on.includes(p)).map(p => PNAME[p]);
-const pf = a => `<span class="pf">${pnames(a).map(n => `<i>${n}</i>`).join('')}</span>`;
-const label = a => esc(a.name + ', ' + pnames(a).join(', '));
-const tile = (a, i) => `<li><button class="tile" data-i="${i}" style="--ring:${a.ring}" aria-label="${label(a)}"><span class="ic">${ICONS[a.key]}</span><span class="tx"><b>${esc(a.name)}</b><small>${esc(a.hook || a.tag)}</small>${pf(a)}</span></button></li>`;
-const card = (a, i) => `<button class="nextcard" data-i="${i}" style="--ring:${a.ring}" aria-label="${label(a)}"><span class="ic">${ICONS[a.key]}</span><span><span class="nm"><b>${esc(a.name)}</b>${pf(a)}</span><span class="desc">${esc(a.pitch)}</span></span><span class="go" style="background:${a.bg};color:${a.fg}">Take a look</span></button>`;
-// Platform tabs filter every tier. A tier with nothing on that platform hides. The workshop stays folded until it's opened.
-const PLATS = [['all', 'All'], ['android', 'Android'], ['mac', 'Mac'], ['watch', 'Watch'], ['web', 'Web']];
-$('#plats').innerHTML = PLATS.map(([p, label]) => `<button data-p="${p}" aria-pressed="false">${label}<span>${p === 'all' ? APPS.length : APPS.filter(a => a.on.includes(p)).length}</span></button>`).join('');
-function render(){
-  const of = t => APPS.map((a, i) => a.tier === t && fits(a) ? i : -1).filter(i => i >= 0);
-  const f = of(1), n = of(2), m = of(3);
-  $('#feat').innerHTML = f.map(i => tile(APPS[i], i)).join('');
-  $('#next').innerHTML = n.map(i => card(APPS[i], i)).join('');
-  $('#mini').innerHTML = m.map(i => tile(APPS[i], i)).join('');
-  $('.shelf').hidden = !f.length; $('.next').hidden = !n.length; $('#more').hidden = !m.length;
-  $('#more-count').textContent = m.length + (m.length === 1 ? ' app' : ' apps');
-  for (const b of document.querySelectorAll('#plats button')) b.setAttribute('aria-pressed', String(b.dataset.p === plat));
-}
-function setPlat(p){
-  if (p === plat) return;
-  plat = p; render();
-  show(fits(APPS[sel]) ? sel : APPS.findIndex(fits), fits(APPS[sel]) ? 'quiet' : undefined);
-}
-$('#plats').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  pop(PLATS.findIndex(x => x[0] === b.dataset.p)); setPlat(b.dataset.p);
-});
+const isIdea = a => a.tier >= 4;
+const DEMO_ACTS = ['#demo', '#web', '#watch', '#reader'];
+const demoAct = a => a.acts.find(x => DEMO_ACTS.includes(x[1]) || x[1].startsWith('#tx:'));
+const ui = { plat: 'all', kind: 'all', q: '', sort: 'promise' };
+let counts = {}, prices = {}, lifts = null, sel = -1;
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Apps picked from lower down open in the banner, so bring the banner back into view.
-function toBanner(){
-  const r = $('#banner').getBoundingClientRect();
-  if (r.top < 0 || r.top > innerHeight * .5) $('#banner').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
+// The order: how naturally each app could make money (0 to 100, set in 00M), then real hearts and the prices people
+// give push it up. Hearts count less the more there are, so a few early ones can't decide everything. The web app
+// sends that push as one number per app (lifts), so the page never knows or shows how many hearts there are.
+const lift = k => lifts ? (lifts[k] || 0) : Math.round(8 * Math.log2(1 + (counts[k] || 0)) + (prices[k] || 0));
+const score = a => ((META[a.key] || {}).s || 30) + lift(a.key);
+const byScore = (x, y) => score(y[0]) - score(x[0]) || x[0].name.localeCompare(y[0].name);
+// An app fixed to a spot in 00M stays at that number whatever the score; the rest fill the gaps by score.
+const spot = a => (META[a.key] || {}).n || 0;
+function shelfOrder(){
+  const main = APPS.map((a, i) => [a, i]).filter(([a]) => !isIdea(a) || spot(a));
+  const free = main.filter(([a]) => !spot(a)).sort(byScore), fixed = main.filter(([a]) => spot(a)).sort((x, y) => spot(x[0]) - spot(y[0]));
+  const out = new Array(main.length).fill(null);
+  for (const x of fixed){ let k = Math.min(spot(x[0]), out.length) - 1; while (out[k]) k = (k + 1) % out.length; out[k] = x; }
+  let j = 0;
+  for (let k = 0; k < out.length; k++) if (!out[k]) out[k] = free[j++];
+  return out.map(([a, i], k) => [a, i, k + 1]);
 }
-function pick(e){
-  const t = e.target.closest('[data-i]'); if (!t) return;
-  const i = +t.dataset.i;
-  t.classList.remove('bop'); void t.offsetWidth; t.classList.add('bop');
-  pop(i); if (i !== sel) show(i);
-  if (APPS[i].tier > 1) toBanner();
+const fits = a => (ui.plat === 'all' || a.on.includes(ui.plat)) && (ui.kind === 'all' || kindOf(a) === ui.kind)
+  && (!ui.q || (a.name + ' ' + a.pitch + ' ' + (a.tag || '') + ' ' + pnames(a).join(' ')).toLowerCase().includes(ui.q.toLowerCase()));
+
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.7-4.4-9.2-8.6C1 9.3 2.6 5 6.6 5c2.3 0 3.8 1.3 5.4 3.2C13.6 6.3 15.1 5 17.4 5c4 0 5.6 4.3 3.8 7.4C18.7 16.6 12 21 12 21z"/></svg>';
+const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
+let wanted = new Set();
+try { wanted = new Set(JSON.parse(localStorage.getItem('shelf.wanted') || '[]')); } catch (e) {}
+const saveWanted = () => { try { localStorage.setItem('shelf.wanted', JSON.stringify([...wanted])); } catch (e) {} };
+function heartBtn(a, i, big){
+  const on = wanted.has(a.key);
+  if (big) return `<button class="heart" type="button" data-want="${i}" aria-pressed="${on}">${HEART}<span>${on ? 'You’re on the list' : 'I’d want this'}</span></button>`;
+  return `<button class="heart" type="button" data-want="${i}" aria-pressed="${on}" aria-label="${esc((on ? 'On the list for ' : 'I’d want ') + a.name)}">${HEART}</button>`;
 }
-for (const id of ['#feat', '#next', '#mini']) $(id).addEventListener('click', pick);
-// The arrow keys step through the apps on show: the top four, plus the rest once "More" is open.
-const onShow = () => APPS.map((a, i) => i).filter(i => fits(APPS[i]) && (APPS[i].tier < 3 || $('#more').open));
-$('#acts').addEventListener('click', e => {
-  if (e.target.closest('[data-demo]')){ openPlayer(APPS[sel]); return; }
-  if (e.target.closest('[data-web]')){ openWeb(APPS[sel]); return; }
-  if (e.target.closest('[data-watch]')){ openWatch(APPS[sel]); return; }
-  if (e.target.closest('[data-reader]')){ openReader(APPS[sel]); return; }
-  const tx = e.target.closest('[data-tx]'); if (tx){ openMac(tx.dataset.tx); return; }
-  if (e.target.closest('[data-go]')) chime();
-});
-document.addEventListener('keydown', e => {
-  if ($('#player').classList.contains('open')){
-    if (e.key === 'Escape') closePlayer();
-    else if ($('#player').classList.contains('reader') && X4KEYS.includes(e.key)){ e.preventDefault(); $('#x4frame').contentWindow.postMessage({ type: 'x4key', key: e.key, down: true, repeat: e.repeat }, '*'); }
-    return;
+
+function card(a, i, rank, small){
+  const d = demoAct(a);
+  const tryBtn = d ? `<button class="btn go" type="button" data-try="${i}">${PLAY}${esc(d[0].startsWith('Play') ? 'Play' : 'Try it')}</button>` : '';
+  return `<article class="app${small ? ' small' : ''}" style="--acc:${a.ring}">
+    ${rank ? `<span class="rank" aria-hidden="true">${rank}</span>` : ''}
+    <button class="open" type="button" data-i="${i}" aria-label="${esc(a.name + ', ' + pnames(a).join(', '))}">
+      <span class="top"><span class="ico">${ICONS[a.key] || ''}</span><span><b class="name">${esc(a.name)}</b><small>${esc(pnames(a).join(' · '))}</small></span></span>
+      <p class="desc">${esc(a.pitch)}</p>
+    </button>
+    <div class="foot">${tryBtn}${heartBtn(a, i)}</div>
+  </article>`;
+}
+
+function sec(title, sub, items, small, ranked){
+  if (!items.length) return '';
+  return `<div class="sec-head"><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>
+    <div class="shelf${small ? ' small' : ''}">${items.map(([a, i, r], k) => card(a, i, r || (ranked ? k + ranked : 0), small)).join('')}</div>`;
+}
+
+function render(){
+  const all = APPS.map((a, i) => [a, i]);
+  const shown = all.filter(([a]) => fits(a));
+  let html = '';
+  if (ui.sort === 'promise'){
+    // Always twelve first, then the rest. With a filter on, each app keeps its number from the whole shelf.
+    const order = shelfOrder(), keep = ([a]) => fits(a), filtered = shown.length < all.length;
+    const first = order.slice(0, 12).filter(keep), later = order.slice(12).filter(keep);
+    const ideas = shown.filter(([a]) => isIdea(a) && !spot(a)).sort(byScore);
+    html = sec('Coming first', filtered ? 'The ones in my top twelve.' : 'The twelve I’m putting first, in order.', first, false, 1)
+      + sec('Upcoming', 'Everything else that’s built or being built. Hearts move apps up.', later, false, 13)
+      + sec('Ideas and early projects', 'Concepts, hardware and things made along the way.', ideas, true, 0);
+  } else {
+    html = sec('A to Z', '', shown.slice().sort((x, y) => x[0].name.localeCompare(y[0].name)), false, 0);
   }
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
-    const list = onShow(), p = Math.max(0, list.indexOf(sel));
-    const i = list[(p + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length];
-    show(i); pop(i);
-    document.querySelector(`[data-i="${sel}"]`).focus({ preventScroll: true });
-  } else if (e.key === 'Enter' && !e.target.closest('button,a')){ const a = $('#acts a,#acts button'); if (a) a.click(); }
+  $('#list').innerHTML = html || '<div class="empty">Nothing matches. Try another platform or clear the search.</div>';
+  for (const b of document.querySelectorAll('[data-sort]')) b.setAttribute('aria-pressed', String(b.dataset.sort === ui.sort));
+  for (const b of document.querySelectorAll('#plats [data-p]')) b.setAttribute('aria-pressed', String(b.dataset.p === ui.plat));
+  for (const b of document.querySelectorAll('#kinds [data-k]')) b.setAttribute('aria-pressed', String(b.dataset.k === ui.kind));
+  $('#title').textContent = ui.plat === 'all' ? 'Shelf' : PNAME[ui.plat] + ' apps';
+  paintCounts();
+}
+
+function paintCounts(){
+  const made = APPS.filter(a => !isIdea(a)).length;
+  $('#n-all').textContent = APPS.length;
+  $('#kpis').innerHTML = [
+    ['Apps and games', made, (APPS.length - made) + ' more ideas'],
+    ['Try in the browser', APPS.filter(demoAct).length, 'demos that run on this page'],
+    ['Platforms', Object.keys(PNAME).filter(p => APPS.some(a => a.on.includes(p))).length, 'phone, Mac, watch, TV, web and more'],
+  ].map(([l, v, s]) => `<div class="kpi"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join('');
+}
+
+// Platforms in the sidebar, kinds as chips
+$('#plats').innerHTML = [['all', 'All platforms']].concat(Object.entries(PNAME).filter(([p]) => APPS.some(a => a.on.includes(p))))
+  .map(([p, l]) => `<button type="button" data-p="${p}" aria-pressed="false">${l}<span class="n">${p === 'all' ? APPS.length : APPS.filter(a => a.on.includes(p)).length}</span></button>`).join('');
+$('#kinds').innerHTML = [['all', 'Everything']].concat(KINDS.filter(([k]) => APPS.some(a => kindOf(a) === k)))
+  .map(([k, l]) => `<button class="chip" type="button" data-k="${k}" aria-pressed="false">${l}</button>`).join('');
+
+// The detail panel: an app in its own colours, with its demos, downloads and heart
+function actButtons(a){
+  return a.acts.map(([label, k], j) => {
+    const cls = 'btn' + (j ? '' : ' go');
+    if (DEMO_ACTS.includes(k) || k.startsWith('#tx:')) return `<button class="${cls}" type="button" data-act="${esc(k)}">${PLAY}${esc(label)}</button>`;
+    const href = k === '@lastly' ? LASTLY_URL : /^https:\/\//.test(k) ? k : IDS[k] && !IDS[k].startsWith('__') ? DRIVE(IDS[k]) : '#';
+    return `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+  }).join('');
+}
+function openDetail(i, quiet){
+  sel = i; const a = APPS[i], d = $('#detail');
+  const hero = $('#d-hero');
+  hero.style.setProperty('--abg', a.bg); hero.style.setProperty('--afg', a.fg);
+  $('#d-icon').innerHTML = ICONS[a.key] || '';
+  $('#d-ver').textContent = a.ver || '';
+  $('#d-name').textContent = a.name;
+  $('#d-pitch').textContent = a.pitch;
+  $('#d-want').innerHTML = heartBtn(a, i, true);
+  $('#d-state span').textContent = a.state || '';
+  $('#d-state').hidden = !a.state;
+  $('#d-pf').innerHTML = pnames(a).map(n => `<i>${n}</i>`).join('');
+  $('#d-news').innerHTML = a.news.length ? `<h3>What it does</h3><ul>${a.news.map(n => '<li>' + esc(n) + '</li>').join('')}</ul>` : '';
+  $('#d-acts').innerHTML = actButtons(a);
+  $('#d-acts').hidden = !a.acts.length;
+  $('#d-note').innerHTML = esc(a.note || '') + (PRIVACY[a.key] ? ` <a href="${PRIVACY[a.key]}" target="_blank" rel="noopener">Privacy policy</a>` : '');
+  $('#d-note').hidden = !a.note && !PRIVACY[a.key];
+  d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  if (location.hash !== '#' + a.key) history.replaceState(null, '', '#' + a.key);
+  if (!quiet) $('#d-hero .x').focus();
+}
+function closeDetail(){
+  const d = $('#detail'); if (!d.classList.contains('open')) return;
+  d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); document.body.style.overflow = '';
+  history.replaceState(null, '', location.pathname + location.search);
+  const back = document.querySelector(`.open[data-i="${sel}"]`); if (back) back.focus({ preventScroll: true });
+}
+function runAct(a, k){
+  if (k === '#demo') openPlayer(a);
+  else if (k === '#web') openWeb(a);
+  else if (k === '#watch') openWatch(a);
+  else if (k === '#reader') openReader(a);
+  else if (k.startsWith('#tx:')) openMac(k.slice(4));
+}
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  const o = t.closest('[data-i]'); if (o){ openDetail(+o.dataset.i); return; }
+  const tr = t.closest('[data-try]'); if (tr){ const a = APPS[+tr.dataset.try]; runAct(a, demoAct(a)[1]); return; }
+  const ac = t.closest('[data-act]'); if (ac){ runAct(APPS[sel], ac.dataset.act); return; }
+  const w = t.closest('[data-want]'); if (w){ e.preventDefault(); openWant(+w.dataset.want); return; }
+  if (t.closest('[data-close-detail]')){ closeDetail(); return; }
+  const s = t.closest('[data-sort]'); if (s){ ui.sort = s.dataset.sort; render(); if (s.closest('#side')) $('#main').scrollIntoView({ block: 'start' }); return; }
+  const p = t.closest('[data-p]'); if (p){ ui.plat = p.dataset.p; render(); return; }
+  const k = t.closest('[data-k]'); if (k){ ui.kind = k.dataset.k; render(); return; }
+  if (t.closest('[data-home]')){ e.preventDefault(); Object.assign(ui, { plat: 'all', kind: 'all', q: '', sort: 'promise' }); $('#q').value = ''; closeDetail(); render(); scrollTo(0, 0); }
+});
+$('#q').addEventListener('input', () => { ui.q = $('#q').value.trim(); render(); });
+document.addEventListener('keydown', e => {
+  if ($('#wantbox').open) return;
+  const player = $('#player').classList.contains('open');
+  if (player && e.key !== 'Escape' && $('#player').classList.contains('reader') && X4KEYS.includes(e.key)){
+    e.preventDefault(); $('#x4frame').contentWindow.postMessage({ type: 'x4key', key: e.key, down: true, repeat: e.repeat }, '*'); return;
+  }
+  if (e.key !== 'Escape') return;
+  if (player) closePlayer(); else closeDetail();
 });
 
 // Phone apps open in a phone frame; each keeps its own changes in this browser.
@@ -663,35 +833,99 @@ addEventListener('message', e => {
   // One demo opening another (FlowMind's 🙏 opens Gratitude Jar).
   if (e.data && e.data.type === 'shelf:open'){
     const i = APPS.findIndex(a => a.key === e.data.key); if (i < 0) return;
-    show(i, 'quiet'); const a = APPS[i];
+    openDetail(i, true); const a = APPS[i];
     if (a.acts.some(x => x[1] === '#web')) openWeb(a); else if (a.acts.some(x => x[1] === '#watch')) openWatch(a); else if (a.acts.some(x => x[1] === '#reader')) openReader(a); else openPlayer(a);
   }
 });
 $('#player').addEventListener('click', e => { if (e.target.id === 'player') closePlayer(); });
 
-$('#snd').setAttribute('aria-pressed', String(!muted));
-$('#snd').addEventListener('click', () => {
-  muted = !muted; $('#snd').setAttribute('aria-pressed', String(!muted));
-  try { localStorage.setItem('shelf.muted', muted ? '1' : '0'); } catch (e) {}
-  if (!muted) pop(2);
+// Hearts. A visitor taps the heart on an app, leaves a name, an email or mobile and, if they like, a price.
+// It goes to WANT_URL, which writes it to M's sheet and checks it for fakes. The shelf shows real hearts per app.
+let wantOpened = 0, wantApp = null;
+function paintHearts(){
+  for (const h of document.querySelectorAll('.app [data-want]')){
+    const i = +h.dataset.want, t = document.createElement('template');
+    t.innerHTML = heartBtn(APPS[i], i); h.replaceWith(t.content.firstChild);
+  }
+  if (sel >= 0 && $('#detail').classList.contains('open')) $('#d-want').innerHTML = heartBtn(APPS[sel], sel, true);
+  paintCounts();
+}
+async function loadCounts(fresh){
+  if (!WANT_URL) return;
+  try {
+    const r = await fetch(WANT_URL + (fresh ? '?t=' + Date.now() : ''));
+    const j = await r.json();
+    if (j && j.ok && (j.lift || j.counts)){ lifts = j.lift || null; counts = j.counts || {}; prices = j.price || {}; render(); if (sel >= 0 && $('#detail').classList.contains('open')) $('#d-want').innerHTML = heartBtn(APPS[sel], sel, true); }
+  } catch (e) {}
+}
+const TYPO = { 'gmial.com':'gmail.com', 'gmal.com':'gmail.com', 'gmai.com':'gmail.com', 'gamil.com':'gmail.com', 'gnail.com':'gmail.com', 'gmail.co':'gmail.com', 'gmail.con':'gmail.com',
+  'hotmial.com':'hotmail.com', 'hotmal.com':'hotmail.com', 'hotmail.co':'hotmail.co.uk', 'outlok.com':'outlook.com', 'yahooo.com':'yahoo.com', 'yaho.com':'yahoo.com', 'iclod.com':'icloud.com', 'icloud.co':'icloud.com' };
+const isEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+const isPhone = s => /^\+?[\d\s().-]{9,22}$/.test(s) && s.replace(/\D/g, '').length >= 10 && s.replace(/\D/g, '').length <= 15;
+const device = () => { const u = navigator.userAgent; return /Android/.test(u) ? 'Android' : /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Macintosh/.test(u) ? (navigator.maxTouchPoints > 1 ? 'iPad' : 'Mac') : /Windows/.test(u) ? 'Windows' : /Linux/.test(u) ? 'Linux' : 'Other'; };
+const wantField = n => $('#want-form [name="' + n + '"]');
+if (!WANT_PHONE){ $('#want-contact-l').textContent = 'Email'; $('.wb-sub').textContent = 'Leave your name and email, and I’ll tell you when it’s ready.'; }
+function openWant(i){
+  const a = APPS[i], box = $('#wantbox'), done = wanted.has(a.key);
+  wantApp = a;
+  box.style.setProperty('--wb', a.btnBg); box.style.setProperty('--wbInk', a.btnInk);
+  $('#want-ic').innerHTML = ICONS[a.key] || '';
+  $('#want-h').textContent = 'Want ' + a.name + '?';
+  $('#want-done-name').textContent = a.name;
+  $('#want-ask').hidden = done; $('#want-done').hidden = !done; $('.wb-sub').hidden = done;
+  $('#want-err').hidden = true; $('#want-hint').hidden = true;
+  wantField('pay').value = ''; $('#want-form [name=per][value=once]').checked = true;
+  box.showModal(); wantOpened = Date.now();
+  (done ? $('#want-done .send') : (wantField('name').value ? wantField('pay') : wantField('name'))).focus();
+}
+document.addEventListener('click', e => { if (e.target.closest('#wantbox [data-close]')) $('#wantbox').close(); });
+$('#wantbox').addEventListener('click', e => { if (e.target.id === 'wantbox') $('#wantbox').close(); });
+$('#want-form').addEventListener('input', () => { $('#want-err').hidden = true; });
+wantField('contact').addEventListener('input', () => {
+  const v = wantField('contact').value.trim(), m = /@(.+)$/.exec(v.toLowerCase()), hint = $('#want-hint');
+  if (m && TYPO[m[1]]){
+    const fixed = v.slice(0, v.lastIndexOf('@') + 1) + TYPO[m[1]];
+    hint.innerHTML = 'Did you mean <button type="button">' + esc(fixed) + '</button>?'; hint.hidden = false;
+    hint.querySelector('button').onclick = () => { wantField('contact').value = fixed; hint.hidden = true; wantField('contact').focus(); };
+  } else hint.hidden = true;
+});
+$('#want-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const a = wantApp, err = $('#want-err'), send = $('#want-ask .send');
+  const name = wantField('name').value.trim(), contact = wantField('contact').value.trim(), pay = wantField('pay').value.trim().replace(/^£\s*/, '');
+  const problem = !name ? 'Add your name.'
+    : !(isEmail(contact) || (WANT_PHONE && isPhone(contact))) ? (WANT_PHONE ? 'Add an email address or a mobile number.' : 'Add an email address.')
+    : pay && !/^\d{1,6}([.,]\d{1,2})?$/.test(pay) ? 'Put the price as a number, like 5 or 4.99.' : '';
+  if (problem){ err.textContent = problem; err.hidden = false; return; }
+  if (!WANT_URL){ err.textContent = 'Sign-ups aren’t open yet. Try again soon.'; err.hidden = false; return; }
+  err.hidden = true; send.disabled = true;
+  try {
+    const r = await fetch(WANT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ key: a.key, app: a.name, name, contact, pay: pay.replace(',', '.'), per: $('#want-form [name=per]:checked').value,
+        ms: Date.now() - wantOpened, website: wantField('website').value, page: location.href.slice(0, 200), device: device() }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'not saved');
+    wanted.add(a.key); saveWanted();
+    $('#want-ask').hidden = true; $('#want-done').hidden = false; $('.wb-sub').hidden = true; $('#want-done .send').focus();
+    paintHearts(); loadCounts(true);
+  } catch (x) {
+    err.textContent = 'That didn’t send. Check your connection and try again.'; err.hidden = false;
+  } finally { send.disabled = false; }
 });
 
-function tickClock(){ const d = new Date(); $('#clock').textContent = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
-tickClock(); setInterval(tickClock, 15000);
-
-const fromHash = () => APPS.findIndex(a => '#' + a.key === (location.hash === '#deadbox' ? '#lastly' : location.hash));
-// A visit opens on Lastly, unless the link names another app or a platform (#mac, #android, #watch, #web).
-const isPlat = h => PLATS.some(([p]) => p !== 'all' && '#' + p === h);
-if (isPlat(location.hash)) plat = location.hash.slice(1);
+// Links: #<app> opens it, #android (and the other platforms) filters, #newsletter scrolls there.
+function fromHash(){
+  const h = location.hash.slice(1);
+  if (!h) return;
+  if (PNAME[h]){ ui.plat = h; render(); return; }
+  if (h === 'newsletter'){ $('#newsletter').scrollIntoView({ block: 'start' }); return; }
+  const i = APPS.findIndex(a => a.key === (h === 'deadbox' ? 'lastly' : h));
+  if (i >= 0) openDetail(i, true);
+}
 render();
-const start = fromHash(), toLetter = location.hash === '#newsletter';
-show(start >= 0 ? start : Math.max(0, APPS.findIndex(fits)), 'quiet');
-// manveer166.github.io/#newsletter lands on the sign-up.
-if (toLetter){ history.replaceState(null, '', '#newsletter'); $('#newsletter').scrollIntoView({ block: 'start' }); }
-addEventListener('hashchange', () => {
-  if (isPlat(location.hash)) return setPlat(location.hash.slice(1));
-  const i = fromHash(); if (i >= 0 && i !== sel) show(i);
-});
+fromHash();
+addEventListener('hashchange', fromHash);
+loadCounts();
 }
 </script>
 </body>
