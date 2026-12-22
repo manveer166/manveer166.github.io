@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latch demo</title>
+<link rel="stylesheet" href="../_kit/mac.css">
+<style>
+#win{left:22px;top:38px;width:792px;height:584px}
+.body{position:absolute;inset:30px 0 0}
+/* Cover: looks like a plain picture viewer and never says what Latch does */
+#cover{position:absolute;inset:0;background:#1b1b1f;display:flex;flex-direction:column}
+#cover .pic{flex:1;position:relative;overflow:hidden}
+#cover .pic svg{position:absolute;inset:0;width:100%;height:100%}
+#cover .cap{position:absolute;left:16px;bottom:12px;color:#fff;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#cover .strip{height:74px;display:flex;gap:8px;padding:10px 12px;background:#141417;align-items:center}
+#cover .strip button{flex:none;width:72px;height:50px;border:0;padding:0;border-radius:6px;overflow:hidden;opacity:.6;background:#222}
+#cover .strip button.on{opacity:1;outline:2px solid #fff}
+#cover .strip svg{width:100%;height:100%;display:block}
+#cover .strip .sp{flex:1}
+.lockbtn{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:8px;width:34px;height:34px;display:grid;place-items:center}
+.lockbtn svg{width:17px;height:17px}
+/* Unlocked */
+#lib{position:absolute;inset:0;display:none;grid-template-columns:196px 1fr}
+#lib.on{display:grid}
+.side{background:#e9e6e0;border-right:1px solid #d6d2ca;padding:10px 8px;overflow:auto;display:flex;flex-direction:column}
+.side h5{margin:10px 8px 4px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#8a877f}
+.side button{display:flex;align-items:center;gap:7px;width:100%;border:0;background:none;text-align:left;padding:5px 8px;border-radius:6px;font-size:12.5px}
+.side button:hover{background:rgba(0,0,0,.05)}
+.side button.on{background:#d3cfc6;font-weight:600}
+.side button .n{margin-left:auto;color:#8a877f;font-size:11px}
+.side .ico{width:15px;text-align:center;opacity:.75}
+.side .grow{flex:1}
+.side .add{color:#2f6fe0}
+.main{position:relative;overflow:hidden;background:#f6f5f2}
+.mhead{height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid #e3e0d9}
+.mhead h2{margin:0;font-size:15px}
+.mhead .sub{color:#8a877f;font-size:12px}
+.mhead .sp{flex:1}
+.tabs{display:flex;gap:2px;background:#e6e3dc;border-radius:7px;padding:2px}
+.tabs button{border:0;background:none;border-radius:5px;padding:3px 9px;font-size:12px}
+.tabs button.on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600}
+.grid{position:absolute;inset:44px 0 0;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px;align-content:start}
+.tile{border:0;background:none;padding:0;text-align:left;font-size:11.5px;color:#333}
+.tile .th{position:relative;height:84px;border-radius:7px;overflow:hidden;background:#ddd;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.tile .th svg{width:100%;height:100%;display:block}
+.tile .th .play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:22px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.tile .th .doc{position:absolute;inset:0;display:grid;place-items:center;background:#fff;color:#c0392b;font-weight:800;font-size:13px}
+.tile .nm{display:block;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .star{position:absolute;right:5px;top:3px;color:#ffcc33;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.empty{grid-column:1/-1;color:#8a877f;text-align:center;padding:40px 0}
+/* Viewer */
+#viewer{position:absolute;inset:0;background:#1b1b1f;display:none;flex-direction:column;z-index:5}
+#viewer.on{display:flex}
+.vbar{height:40px;display:flex;align-items:center;gap:6px;padding:0 10px;color:#eee;background:#232327}
+.vbar b{flex:1;text-align:center;font-weight:600;font-size:12.5px}
+.vbar button{border:0;background:rgba(255,255,255,.1);color:#fff;border-radius:6px;height:26px;padding:0 9px;font-size:12px;display:inline-flex;align-items:center;gap:5px}
+.vbar button:hover{background:rgba(255,255,255,.18)}
+.vpic{flex:1;position:relative;margin:14px;overflow:hidden;border-radius:6px}
+.vpic svg{position:absolute;inset:0;width:100%;height:100%}
+.vpic .docv{position:absolute;inset:0;background:#fff;color:#333;padding:30px 40px;font-size:13px;line-height:1.7}
+#cropper{position:absolute;inset:0;display:none;cursor:crosshair;background:rgba(0,0,0,.35)}
+#cropper.on{display:block}
+#cropper .box{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.45);display:none}
+#cropper .lab{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.7);color:#fff;border-radius:5px;padding:3px 7px;font-size:11.5px}
+.confirm{position:absolute;left:50%;top:60px;transform:translateX(-50%);width:330px;background:#f4f3f0;border-radius:12px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.5);z-index:9;display:none}
+.confirm.on{display:block}
+.confirm p{margin:0 0 12px;font-size:12.5px}.confirm .row{display:flex;justify-content:flex-end;gap:8px}
+/* Sites */
+#site{position:absolute;inset:0;display:none;flex-direction:column;background:#fff;z-index:4}
+#site.on{display:flex}
+.sbar{height:40px;display:flex;align-items:center;gap:6px;padding:0 10px;border-bottom:1px solid #e3e0d9;background:#f2f1ee}
+.sbar .addr{flex:1;height:26px;border-radius:7px;background:#fff;border:1px solid #dcd9d2;display:flex;align-items:center;padding:0 9px;color:#555;font-size:12px}
+.sbar .addr i{color:#2fb35a;font-style:normal;margin-right:5px}
+.sbar button{border:0;background:#e3e1dc;border-radius:6px;height:26px;padding:0 9px;font-size:12px}
+.cam{display:inline-flex;align-items:center;gap:6px;font-weight:600;touch-action:none}
+.cam .lt{width:8px;height:8px;border-radius:50%;background:#9a978f}
+.cam.paused .lt{background:#f0a020}.cam.live{background:#e0484d!important;color:#fff}.cam.live .lt{background:#fff}
+.page{flex:1;position:relative;overflow:auto}
+.banner{display:none;align-items:center;gap:10px;padding:9px 12px;background:#fff6dc;border-bottom:1px solid #f0d58a;font-size:12.5px}
+.banner.on{display:flex}.banner .t{flex:1}
+.banner .cam{background:#2f6fe0;color:#fff;border:0;border-radius:6px;height:28px;padding:0 11px}
+.stock{padding:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stock h1{grid-column:1/-1;margin:0;font-size:18px}
+.stock .card{position:relative;height:128px;border-radius:8px;overflow:hidden}
+.stock .card svg{width:100%;height:100%;display:block}
+.stock .card button{position:absolute;right:8px;bottom:8px;border:0;border-radius:6px;background:rgba(0,0,0,.65);color:#fff;font-size:11.5px;padding:4px 8px;opacity:0;transition:opacity .15s}
+.stock .card:hover button,.stock .card button:focus{opacity:1}
+.meet{padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.meet h1{grid-column:1/-1;margin:0;font-size:18px}
+.meet .tileV{position:relative;height:210px;border-radius:10px;background:#20232b;overflow:hidden;color:#fff;display:grid;place-items:center;text-align:center;font-size:12.5px}
+.meet .tileV small{display:block;opacity:.7;margin-top:4px}
+.meet .tileV .lbl{position:absolute;left:10px;bottom:8px;font-weight:600;font-size:12px}
+#me .feed{position:absolute;inset:0;display:none;background:linear-gradient(135deg,#3b5b8f,#7a4e8a,#c26b6b);background-size:200% 200%;animation:pan 6s ease infinite}
+#me.live .feed{display:block}
+#me .feed svg{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:150px;height:150px}
+#me .stand{position:absolute;left:0;right:0;top:8px;font-size:10.5px;opacity:.8}
+#me .state{position:relative;z-index:1}
+@keyframes pan{50%{background-position:100% 100%}}
+/* Screenshot picker and desktop file */
+#picker{position:absolute;inset:0;z-index:55;display:none;cursor:crosshair;background:rgba(0,0,0,.28)}
+#picker.on{display:block}
+#picker .tip{position:absolute;left:50%;top:40px;transform:translateX(-50%);background:rgba(20,20,28,.88);color:#fff;border-radius:999px;padding:7px 14px;font-weight:600;font-size:12px}
+#picker .box{position:absolute;border:1.5px solid #fff;background:rgba(255,255,255,.12);display:none}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:56;transition:opacity .35s}
+.file{position:absolute;left:868px;top:54px;width:96px;text-align:center;color:#fff;font-size:11.5px;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.6);touch-action:none;cursor:grab;z-index:45}
+.file .ic{width:58px;height:70px;margin:0 auto 5px;border-radius:5px;background:#fff;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.35);padding:5px}
+.file .ic svg{width:100%;height:100%;display:block;border-radius:2px}
+.file.drag{cursor:grabbing;z-index:58;opacity:.85}
+#win.drop{box-shadow:0 0 0 3px #2f6fe0,0 22px 60px rgba(0,0,0,.45)}
+#guide{left:836px;top:300px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="menubar"><span></span><span class="app">Latch</span><span>File</span><span>View</span><span>Window</span><span class="sp"></span><span id="ind" hidden><i class="dot" style="background:#f0a020"></i><i class="dot" style="background:#2fb35a"></i></span><span id="clock"></span></div>
+  <div class="file" id="file"><div class="ic" id="fileic"></div>Passport scan.jpg</div>
+  <div class="win" id="win">
+    <div class="tbar"><i></i><i></i><i></i><span class="t" id="wtitle">Pictures</span></div>
+    <div class="body">
+      <div id="cover">
+        <div class="pic" id="cpic"><div class="cap" id="ccap"></div></div>
+        <div class="strip" id="cstrip"></div>
+      </div>
+      <div id="lib">
+        <nav class="side" id="side" aria-label="Latch"></nav>
+        <div class="main">
+          <div class="mhead"><h2 id="mtitle"></h2><span class="sub" id="msub"></span><span class="sp"></span><div class="tabs" id="tabs" hidden></div></div>
+          <div class="grid" id="grid"></div>
+          <div id="viewer">
+            <div class="vbar"><button type="button" id="vback">‹ Back</button><b id="vname"></b><button type="button" id="vfav">☆ Favourite</button><button type="button" id="vcrop">⌗ Crop</button><button type="button" id="vdel">🗑 Delete</button></div>
+            <div class="vpic" id="vpic"><div id="cropper"><div class="box"><span class="lab"></span></div></div></div>
+            <div class="confirm" id="confirm"><p id="ctext"></p><div class="row"><button class="btn" type="button" id="cno">Cancel</button><button class="btn red" type="button" id="cyes">Delete</button></div></div>
+          </div>
+          <div id="site">
+            <div class="sbar"><button type="button" aria-label="Back">‹</button><button type="button" aria-label="Forward">›</button><button type="button" aria-label="Reload">↻</button>
+              <div class="addr"><i>🔒</i><span id="saddr"></span></div><button type="button" id="sshot">Screenshot</button>
+              <button type="button" class="cam" id="camBar" aria-label="Camera and microphone: hold to allow"><span class="lt"></span><span class="v">Camera &amp; Mic · Off</span></button></div>
+            <div class="banner" id="banner"><span>📷</span><span class="t" id="btext"></span><button type="button" class="btn" id="deny">Don’t Allow</button><button type="button" class="cam" id="camBan"><span class="lt"></span>Hold: Camera &amp; Mic</button></div>
+            <div class="page" id="page"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="guide" id="guide"></div>
+  <div id="picker"><div class="tip">Drag across part of the screen, or click for the whole screen. Esc cancels.</div><div class="box"></div></div>
+  <div id="flash"></div>
+</div>
+<script src="../_kit/mac.js"></script>
+<script>
+const { $, art, at, touchId, toast } = Kit;
+Kit.clock($('#clock'));
+const tick = Kit.guide($('#guide'), ['Press Shift-L, or click the padlock, then touch the fingerprint', 'Open a photo and crop it', 'Drag “Passport scan” onto Latch', 'Open Video call test and hold Camera & Mic', 'Press Shift-L to lock it all again'],
+  'A demo with made-up pictures. Nothing leaves your browser, and your camera is never turned on.');
+const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+
+// ---------- the cover
+const COVER = [[3, 'Harbour, evening'], [1, 'Valley walk'], [11, 'Dunes'], [12, 'Coast road'], [5, 'Lavender hills'], [2, 'Night sky']];
+let ci = 0;
+function paintCover(){
+  $('#cpic').innerHTML = art(COVER[ci][0], 800, 480) + `<div class="cap">${COVER[ci][1]}</div>`;
+  $('#cstrip').innerHTML = COVER.map(([s], i) => `<button type="button" class="${i === ci ? 'on' : ''}" data-c="${i}" aria-label="Picture ${i + 1}">${art(s, 144, 100)}</button>`).join('')
+    + `<span class="sp"></span><button type="button" class="lockbtn" id="unlockBtn" aria-label="Unlock (Shift-L)" title="Shift-L">${LOCK}</button>`;
+}
+$('#cstrip').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b){ ci = +b.dataset.c; paintCover(); } if (e.target.closest('#unlockBtn')) unlock(); });
+paintCover();
+
+// ---------- the locked folders (all made up)
+let uid = 0;
+const F = [];
+const add = (name, kind, folder, seed, sub) => F.push({ id: ++uid, name, kind, folder, seed, sub, fav: false });
+['Lisbon 014.jpg', 'Lisbon 021.jpg', 'Lisbon 033.jpg', 'Lisbon 047.jpg'].forEach((n, i) => add(n, 'photo', 'Photos', 20 + i, 'Lisbon'));
+['Lisbon tram.mp4'].forEach((n) => add(n, 'video', 'Photos', 31, 'Lisbon'));
+['IMG_2208.jpg', 'IMG_2214.jpg', 'IMG_2231.jpg', 'IMG_2240.jpg', 'IMG_2251.jpg', 'Birthday.mp4', 'IMG_2263.jpg'].forEach((n, i) => add(n, n.endsWith('mp4') ? 'video' : 'photo', 'Photos', 40 + i));
+['Tenancy agreement.pdf', 'Car insurance 2027.pdf', 'Payslip November.pdf', 'Notes.txt'].forEach((n) => add(n, 'file', 'Documents', 0));
+['Screenshot 2026-12-21 at 22.04.31.png', 'Screenshot 2026-12-22 at 09.12.07.png'].forEach((n, i) => add(n, 'photo', 'Grabs', 60 + i));
+add('Recipe card.jpg', 'photo', 'Locked Copies', 70);
+F.find((f) => f.name === 'Lisbon 021.jpg').fav = true;
+const FOLDERS = ['Photos', 'Documents', 'Grabs', 'Locked Copies'];
+const SITES = [['stock', 'Stock pictures', 'https://stock.example/free'], ['meet', 'Video call test', 'https://meet.example/test-call']];
+let view = { kind: 'folder', name: 'Photos' }, tab = 'all', open = null, locked = true;
+
+function sideHtml(){
+  const b = (k, n, ico, label, count) => `<button type="button" data-v="${k}:${n}" class="${view.kind === k && view.name === n ? 'on' : ''}"><span class="ico">${ico}</span>${label}${count != null ? `<span class="n">${count}</span>` : ''}</button>`;
+  return '<h5>Favourites</h5>' + b('fav', 'Lisbon', '★', 'Lisbon', F.filter((f) => f.sub === 'Lisbon').length) + b('all', 'All', '▦', 'All', F.length)
+    + '<h5>Folders</h5>' + FOLDERS.map((n) => b('folder', n, '🔒', n.replace(' ', ' '), F.filter((f) => f.folder === n).length)).join('')
+    + '<h5>Sites</h5>' + SITES.map(([k, n]) => b('site', k, '🌐', n)).join('') + '<button type="button" class="add" data-add>＋ Add a Site…</button>'
+    + '<span class="grow"></span><button type="button" data-shot><span class="ico">⌗</span>Take a Screenshot</button><button type="button" data-phones><span class="ico">📱</span>Phones</button><button type="button" data-lock><span class="ico">🔒</span>Lock<span class="n">⇧L</span></button>';
+}
+function items(){
+  let list = view.kind === 'fav' ? F.filter((f) => f.sub === view.name) : view.kind === 'all' ? F.slice() : F.filter((f) => f.folder === view.name);
+  if (view.kind === 'all' && tab !== 'all') list = list.filter((f) => f.kind === (tab === 'photos' ? 'photo' : tab === 'videos' ? 'video' : 'file'));
+  return list;
+}
+function thumb(f){
+  const inner = f.kind === 'file' ? `<span class="doc">${f.name.split('.').pop().toUpperCase()}</span>` : art(f.seed, 236, 168) + (f.kind === 'video' ? '<span class="play">▶</span>' : '');
+  return `<button type="button" class="tile" data-f="${f.id}"><div class="th">${inner}${f.fav ? '<span class="star">★</span>' : ''}</div><span class="nm">${f.name}</span></button>`;
+}
+function paint(){
+  $('#side').innerHTML = sideHtml();
+  $('#site').classList.toggle('on', view.kind === 'site');
+  if (view.kind === 'site'){ paintSite(); return; }
+  const list = items();
+  $('#mtitle').textContent = view.kind === 'all' ? 'All' : view.name;
+  $('#msub').textContent = list.length + (list.length === 1 ? ' item' : ' items') + (view.kind === 'folder' ? ' · locked folder' : '');
+  $('#tabs').hidden = view.kind !== 'all';
+  $('#tabs').innerHTML = [['all', 'All'], ['photos', 'Photos'], ['videos', 'Videos'], ['files', 'Files']].map(([k, l]) => `<button type="button" data-t="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('');
+  $('#grid').innerHTML = list.length ? list.map(thumb).join('') : '<div class="empty">Nothing here yet.</div>';
+}
+$('#tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b){ tab = b.dataset.t; paint(); } });
+$('#side').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.v){ const [k, n] = b.dataset.v.split(':'); view = { kind: k, name: n }; closeViewer(); paint(); }
+  else if (b.hasAttribute('data-lock')) lock();
+  else if (b.hasAttribute('data-shot')) startShot();
+  else if (b.hasAttribute('data-phones')) toast('Phones: show a code on the Mac and scan it in Latch for Android. The phone looks, nothing is copied to it.');
+  else if (b.hasAttribute('data-add')) toast('Add a Site: paste an address. Sites stay signed in only until Latch locks.');
+});
+$('#grid').addEventListener('click', (e) => { const t = e.target.closest('[data-f]'); if (t) openFile(+t.dataset.f); });
+
+// ---------- viewer, crop and delete
+function openFile(id){
+  open = F.find((f) => f.id === id); if (!open) return;
+  $('#viewer').classList.add('on'); $('#vname').textContent = open.name;
+  $('#vfav').textContent = (open.fav ? '★' : '☆') + ' Favourite';
+  $('#vcrop').hidden = open.kind !== 'photo';
+  const v = $('#vpic'), c = $('#cropper');
+  v.innerHTML = '';
+  if (open.kind === 'file') v.innerHTML = `<div class="docv"><b>${open.name}</b><br><br>A made-up document. In Latch it opens here, inside the locked folder, and nothing unlocked is left on the disk.</div>`;
+  else v.innerHTML = art(open.seed, 900, 560) + (open.kind === 'video' ? '<div style="position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:42px;text-shadow:0 2px 10px rgba(0,0,0,.5)">▶</div>' : '');
+  v.appendChild(c); c.classList.remove('on');
+}
+function closeViewer(){ $('#viewer').classList.remove('on'); $('#confirm').classList.remove('on'); open = null; }
+$('#vback').onclick = () => { closeViewer(); paint(); };
+$('#vfav').onclick = () => { if (!open) return; open.fav = !open.fav; $('#vfav').textContent = (open.fav ? '★' : '☆') + ' Favourite'; toast(open.fav ? 'Added to Favourites' : 'Taken off Favourites'); };
+$('#vdel').onclick = () => { if (!open) return; $('#ctext').innerHTML = `Delete “${open.name}” for good?<br><span style="color:#777">A locked folder has no Bin, because a Bin would be outside the lock.</span>`; $('#confirm').classList.add('on'); };
+$('#cno').onclick = () => $('#confirm').classList.remove('on');
+$('#cyes').onclick = () => { const i = F.indexOf(open); const name = open.name; F.splice(i, 1); closeViewer(); paint(); toast(`“${name}” is gone for good`); };
+let crop = null;
+$('#vcrop').onclick = () => { if (open && open.kind === 'photo'){ $('#cropper').classList.add('on'); $('.box', $('#cropper')).style.display = 'none'; toast('Drag across the part to keep. A click or Esc cancels.'); } };
+$('#cropper').addEventListener('pointerdown', (e) => { const p = at(e), r = rel($('#cropper')); crop = { x: p.x - r.x, y: p.y - r.y, w: 0, h: 0 }; $('#cropper').setPointerCapture(e.pointerId); });
+$('#cropper').addEventListener('pointermove', (e) => {
+  if (!crop) return; const p = at(e), r = rel($('#cropper')), box = $('.box', $('#cropper'));
+  const x = p.x - r.x, y = p.y - r.y; crop.w = x - crop.x; crop.h = y - crop.y;
+  Object.assign(box.style, { display: 'block', left: Math.min(crop.x, x) + 'px', top: Math.min(crop.y, y) + 'px', width: Math.abs(crop.w) + 'px', height: Math.abs(crop.h) + 'px' });
+  $('.lab', box).textContent = Math.round(Math.abs(crop.w) * 5.2) + ' × ' + Math.round(Math.abs(crop.h) * 5.2) + ' px';
+});
+$('#cropper').addEventListener('pointerup', () => {
+  const c = crop; crop = null; $('#cropper').classList.remove('on');
+  if (!c || Math.abs(c.w) < 12 || Math.abs(c.h) < 12){ toast('Crop cancelled'); return; }
+  const name = open.name.replace(/(\.\w+)$/, ' cropped$1');
+  F.splice(F.indexOf(open) + 1, 0, { id: ++uid, name, kind: 'photo', folder: open.folder, sub: open.sub, seed: open.seed, fav: false });
+  toast(`Saved “${name}” beside the original`); tick(1);
+});
+function rel(el){ const r = el.getBoundingClientRect(), s = $('#stage').getBoundingClientRect(), k = Kit.scale; return { x: (r.left - s.left) / k, y: (r.top - s.top) / k }; }
+
+// ---------- sites, with the hold-to-allow camera and mic
+let cam = { asked: false, state: 'off', left: 0, timer: 0 };
+function paintSite(){
+  const s = SITES.find(([k]) => k === view.name);
+  $('#saddr').textContent = s[2];
+  if (view.name === 'stock'){
+    $('#page').innerHTML = '<div class="stock"><h1>Free pictures</h1>' + [80, 81, 82, 83, 84, 85].map((sd) => `<div class="card">${art(sd, 300, 128)}<button type="button" data-save="${sd}">Save Image to Grabs</button></div>`).join('') + '</div>';
+    $('#banner').classList.remove('on');
+  } else {
+    $('#page').innerHTML = `<div class="meet"><h1>Test call</h1><div class="tileV" id="me"><div class="feed"><div class="stand">A stand-in picture. This demo never turns on your camera.</div><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="18" fill="rgba(255,255,255,.85)"/><path d="M14 100c4-24 18-36 36-36s32 12 36 36z" fill="rgba(255,255,255,.85)"/></svg></div><div class="state" id="mestate">Waiting for your camera…<small>Latch keeps it blocked.</small></div><span class="lbl">You</span></div><div class="tileV">Sam is waiting<small>made-up caller</small><span class="lbl">Sam</span></div></div>`;
+    if (!cam.asked && cam.state === 'off') setTimeout(ask, 700);
+    paintCam();
+  }
+}
+$('#page').addEventListener('click', (e) => { const b = e.target.closest('[data-save]'); if (b){ add('Stock picture ' + b.dataset.save + '.jpg', 'photo', 'Grabs', +b.dataset.save); toast('Saved straight into Grabs, inside the lock'); $('#side').innerHTML = sideHtml(); } });
+function ask(){
+  if (view.kind !== 'site' || view.name !== 'meet' || locked) return;
+  cam.asked = true; cam.left = 60; $('#banner').classList.add('on');
+  clearInterval(cam.timer);
+  cam.timer = setInterval(() => { if (cam.state !== 'off'){ clearInterval(cam.timer); return; } cam.left--; paintCam(); if (cam.left <= 0) deny('Nobody held the button, so the request was turned down.'); }, 1000);
+  paintCam();
+}
+function deny(msg){ clearInterval(cam.timer); cam.asked = false; cam.state = 'off'; $('#banner').classList.remove('on'); paintCam(); const s = $('#mestate'); if (s) s.innerHTML = 'Camera turned down<small>' + msg + '</small>'; }
+function paintCam(){
+  const label = { off: 'Off', paused: 'Paused', live: 'On' }[cam.state];
+  for (const b of [$('#camBar')]) { b.className = 'cam' + (cam.state === 'live' ? ' live' : cam.state === 'paused' ? ' paused' : ''); $('.v', b).textContent = 'Camera & Mic · ' + label; }
+  $('#btext').innerHTML = cam.state === 'off' ? `<b>meet.example</b> wants your camera and microphone. Hold <b>Camera &amp; Mic</b> to let it in. <span style="color:#8a6d1c">Turned down in ${cam.left}s if nobody does.</span>` : '';
+  if (cam.state !== 'off') $('#banner').classList.remove('on');
+  const me = $('#me');
+  if (me){ me.classList.toggle('live', cam.state === 'live'); const s = $('#mestate'); if (s && cam.state !== 'off') s.innerHTML = cam.state === 'live' ? '' : 'Paused<small>Hold Camera &amp; Mic to carry on.</small>'; }
+  $('#ind').hidden = cam.state !== 'live';
+}
+function hold(e){
+  if (view.kind !== 'site' || view.name !== 'meet') { toast('Nothing has asked for the camera or mic. They stay off.'); return; }
+  if (cam.state === 'off' && !cam.asked){ toast('Nothing is asking for the camera right now.'); return; }
+  e.preventDefault(); clearInterval(cam.timer); cam.state = 'live'; paintCam(); tick(3);
+  const up = () => { removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (cam.state === 'live'){ cam.state = 'paused'; paintCam(); toast('Let go: the page’s camera and mic are paused'); } };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+$('#camBar').addEventListener('pointerdown', hold);
+$('#camBan').addEventListener('pointerdown', hold);
+$('#deny').onclick = () => deny('You said Don’t Allow. Nothing is remembered for next time.');
+addEventListener('blur', () => { if (cam.state === 'live'){ cam.state = 'paused'; paintCam(); } });
+$('#sshot').onclick = () => startShot();
+
+// ---------- screenshots into Grabs
+let pick = null;
+function startShot(){ $('#picker').classList.add('on'); $('.box', $('#picker')).style.display = 'none'; }
+function endShot(){ $('#picker').classList.remove('on'); pick = null; }
+$('#picker').addEventListener('pointerdown', (e) => { pick = at(e); pick.w = 0; pick.h = 0; $('#picker').setPointerCapture(e.pointerId); });
+$('#picker').addEventListener('pointermove', (e) => { if (!pick) return; const p = at(e); pick.w = p.x - pick.x; pick.h = p.y - pick.y; Object.assign($('.box', $('#picker')).style, { display: 'block', left: Math.min(pick.x, p.x) + 'px', top: Math.min(pick.y, p.y) + 'px', width: Math.abs(pick.w) + 'px', height: Math.abs(pick.h) + 'px' }); });
+$('#picker').addEventListener('pointerup', async () => {
+  const whole = !pick || Math.abs(pick.w) < 8; endShot();
+  $('#flash').style.opacity = .8; setTimeout(() => $('#flash').style.opacity = 0, 120);
+  if (locked && !(await touchId('Latch', 'Save a screenshot into Grabs.'))) return;
+  const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
+  add(`Screenshot ${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} at ${p2(d.getHours())}.${p2(d.getMinutes())}.${p2(d.getSeconds())}.png`, 'photo', 'Grabs', 90 + uid % 8);
+  toast((whole ? 'The whole screen' : 'That part of the screen') + ' is locked in Grabs. It never touched the disk unlocked.');
+  if (!locked) paint();
+});
+
+// ---------- lock a copy: drag the desktop file onto Latch
+$('#fileic').innerHTML = art(7, 120, 150);
+const file = $('#file'), home = { l: file.offsetLeft, t: file.offsetTop };
+let drag = null;
+file.addEventListener('pointerdown', (e) => { const p = at(e); drag = { dx: p.x - file.offsetLeft, dy: p.y - file.offsetTop }; file.setPointerCapture(e.pointerId); file.classList.add('drag'); });
+file.addEventListener('pointermove', (e) => { if (!drag) return; const p = at(e); file.style.left = p.x - drag.dx + 'px'; file.style.top = p.y - drag.dy + 'px'; $('#win').classList.toggle('drop', over(p)); });
+file.addEventListener('pointerup', async (e) => {
+  if (!drag) return; const p = at(e); drag = null; file.classList.remove('drag'); $('#win').classList.remove('drop');
+  file.style.left = home.l + 'px'; file.style.top = home.t + 'px';
+  if (!over(p)) return;
+  if (locked && !(await touchId('Latch', 'Lock a copy of “Passport scan.jpg”.'))) return;
+  const n = F.filter((f) => f.folder === 'Locked Copies' && f.name.startsWith('Passport scan')).length;
+  add(n ? `Passport scan ${n + 1}.jpg` : 'Passport scan.jpg', 'photo', 'Locked Copies', 7);
+  toast('A copy is locked in Locked Copies. The original wasn’t changed.'); tick(2);
+  if (!locked){ view = { kind: 'folder', name: 'Locked Copies' }; closeViewer(); paint(); }
+});
+function over(p){ const w = $('#win'); return p.x > w.offsetLeft && p.x < w.offsetLeft + w.offsetWidth && p.y > w.offsetTop && p.y < w.offsetTop + w.offsetHeight; }
+
+// ---------- locking and unlocking
+async function unlock(){
+  if (!locked) return;
+  if (!(await touchId('Latch', 'Show what’s behind the pictures.'))) return;
+  locked = false; $('#cover').style.display = 'none'; $('#lib').classList.add('on'); $('#wtitle').textContent = 'Latch'; view = { kind: 'folder', name: 'Photos' }; paint(); tick(0);
+}
+function lock(){
+  if (locked) return;
+  if (cam.state !== 'off' || cam.asked) deny('Locking turned it down and stopped the camera and mic.');
+  locked = true; closeViewer(); $('#lib').classList.remove('on'); $('#cover').style.display = ''; $('#wtitle').textContent = 'Pictures';
+  toast('Locked. Sites are signed out and the folders are closed.'); tick(4);
+}
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape'){ if ($('#picker').classList.contains('on')) endShot(); else if ($('#cropper').classList.contains('on')){ $('#cropper').classList.remove('on'); crop = null; toast('Crop cancelled'); } else if (open) { closeViewer(); paint(); } return; }
+  if (e.shiftKey && (e.key === 'L' || e.key === 'l') && !e.metaKey && !e.ctrlKey){ e.preventDefault(); locked ? unlock() : lock(); }
+});
+</script>
+</body>
+</html>

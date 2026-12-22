@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banski demo</title>
+<link rel="stylesheet" href="../_kit/mac.css">
+<style>
+#win{left:22px;top:38px;width:800px;height:584px}
+.body{position:absolute;inset:30px 0 0}
+#cover{position:absolute;inset:0;background:#1b1b1f;display:flex;flex-direction:column}
+#cover .pic{flex:1;position:relative;overflow:hidden}
+#cover .pic svg{position:absolute;inset:0;width:100%;height:100%}
+#cover .cap{position:absolute;left:16px;bottom:12px;color:#fff;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#cover .strip{height:74px;display:flex;gap:8px;padding:10px 12px;background:#141417;align-items:center}
+#cover .strip button{flex:none;width:72px;height:50px;border:0;padding:0;border-radius:6px;overflow:hidden;opacity:.6;background:#222}
+#cover .strip button.on{opacity:1;outline:2px solid #fff}
+#cover .strip svg{width:100%;height:100%;display:block}
+#cover .strip .sp{flex:1}
+.lockbtn{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:8px;width:34px;height:34px;display:grid;place-items:center}
+.lockbtn svg{width:17px;height:17px}
+#app{position:absolute;inset:0;display:none;grid-template-columns:186px 1fr;background:#FBEFE6;color:#2b3150}
+#app.on{display:grid}
+.side{background:#38456F;color:#FBEFE6;padding:12px 8px;display:flex;flex-direction:column;overflow:auto}
+.side .brand{display:flex;align-items:center;gap:8px;padding:2px 8px 10px;font-weight:800;font-size:15px}
+.side .brand i{width:22px;height:22px;border-radius:6px;background:#FBEFE6;color:#38456F;display:grid;place-items:center;font-style:normal;font-size:12px}
+.side h5{margin:10px 8px 3px;font-size:10px;letter-spacing:.07em;text-transform:uppercase;opacity:.6}
+.side button{display:flex;align-items:center;width:100%;border:0;background:none;color:inherit;text-align:left;padding:5px 8px;border-radius:6px;font-size:12.5px}
+.side button:hover{background:rgba(255,255,255,.08)}
+.side button.on{background:rgba(255,255,255,.16);font-weight:700}
+.side .n{margin-left:auto;background:#e8a36a;color:#2b1a0e;border-radius:999px;padding:0 6px;font-size:10.5px;font-weight:700}
+.side .grow{flex:1}
+.main{overflow:auto;padding:16px 18px}
+.main h1{margin:0 0 2px;font-size:19px}
+.main .sub{color:#6b6f88;font-size:12px;margin:0 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.tile{background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 2px rgba(56,69,111,.12)}
+.tile span{display:block;font-size:11.5px;color:#6b6f88}
+.tile b{display:block;font-size:20px;margin:2px 0}
+.tile small{color:#6b6f88;font-size:11px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 2px rgba(56,69,111,.12);margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.banner{display:flex;align-items:center;gap:10px;background:#38456F;color:#FBEFE6;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:12.5px}
+.banner .sp{flex:1}.banner button{border:0;border-radius:6px;background:#FBEFE6;color:#38456F;font-weight:700;padding:5px 10px;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;color:#6b6f88;font-weight:600;font-size:11px;padding:4px 6px;border-bottom:1px solid #eee3d8}
+td{padding:6px;border-bottom:1px solid #f3ebe2}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600}
+.ok{background:#e2efe3;color:#2d6a4a}.warn{background:#fbe7c8;color:#8a5a12}.bad{background:#f6dcd6;color:#9a2f20}.dim{background:#eee;color:#666}
+.bars{display:flex;align-items:flex-end;gap:7px;height:120px;padding-top:6px}
+.bars>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#6b6f88}
+.bars .pair{display:flex;flex-direction:row;align-items:flex-end;gap:2px;height:100px;width:100%;justify-content:center}
+.bars i{display:block;width:40%;border-radius:3px 3px 0 0}
+.bars i.in{background:#38456F}.bars i.out{background:#e8a36a}
+.legend{display:flex;gap:12px;font-size:11px;color:#6b6f88;margin-top:4px}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+.hb{display:grid;grid-template-columns:110px 1fr 54px;align-items:center;gap:8px;font-size:12px;margin:5px 0}
+.hb .tr{height:9px;border-radius:9px;background:#f1e6dc;overflow:hidden}.hb .tr i{display:block;height:100%;background:#38456F;border-radius:9px}
+select{font:inherit;font-size:12px;border:1px solid #d9cfc4;border-radius:6px;padding:3px 6px;background:#fff}
+.conn{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f3ebe2}
+.conn .lg{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;flex:none}
+.conn .t{flex:1}.conn .t b{display:block;font-size:12.5px}.conn .t small{color:#6b6f88}
+.conn .badges span{display:inline-block;margin-left:4px;font-size:10.5px;background:#f1e6dc;border-radius:5px;padding:1px 6px}
+.go{border:0;border-radius:7px;background:#38456F;color:#FBEFE6;font-weight:700;padding:6px 10px;font-size:12px}
+.go.done{background:#e2efe3;color:#2d6a4a}
+.note{font-size:11.5px;color:#6b6f88}
+#guide{left:844px;top:290px;width:200px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="menubar"><span></span><span class="app" id="appname">Pictures</span><span>File</span><span>View</span><span>Window</span><span class="sp"></span><span id="clock"></span></div>
+  <div class="win" id="win">
+    <div class="tbar"><i></i><i></i><i></i><span class="t" id="wtitle">Pictures</span></div>
+    <div class="body">
+      <div id="cover"><div class="pic" id="cpic"></div><div class="strip" id="cstrip"></div></div>
+      <div id="app"><nav class="side" id="side" aria-label="Banski"></nav><div class="main" id="main"></div></div>
+    </div>
+  </div>
+  <div class="guide" id="guide"></div>
+</div>
+<script src="../_kit/mac.js"></script>
+<script>
+const { $, art, touchId, toast } = Kit;
+Kit.clock($('#clock'));
+const tick = Kit.guide($('#guide'), ['Press Shift-L, or click the padlock, and touch the fingerprint', 'Sort the payments in Needs a Look', 'See what to put aside on the Tax page', 'Press Shift-L: back to just pictures'],
+  'A made-up personal trainer, Alex Morgan. Every figure is invented and nothing leaves your browser.');
+const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const gbp = (n, p) => '£' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: p ? 2 : 0, maximumFractionDigits: p ? 2 : 0 });
+
+// The cover is Latch's picture viewer: nothing on it says money.
+const COVER = [[4, 'Low tide'], [7, 'Meadow'], [2, 'Night sky'], [3, 'Canyon light'], [6, 'Forest pool']];
+let ci = 0;
+function paintCover(){
+  $('#cpic').innerHTML = art(COVER[ci][0], 800, 480) + `<div class="cap">${COVER[ci][1]}</div>`;
+  $('#cstrip').innerHTML = COVER.map(([s], i) => `<button type="button" class="${i === ci ? 'on' : ''}" data-c="${i}" aria-label="Picture ${i + 1}">${art(s, 144, 100)}</button>`).join('')
+    + `<span class="sp"></span><button type="button" class="lockbtn" id="unlockBtn" aria-label="Unlock (Shift-L)" title="Shift-L">${LOCK}</button>`;
+}
+$('#cstrip').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b){ ci = +b.dataset.c; paintCover(); } if (e.target.closest('#unlockBtn')) unlock(); });
+paintCover();
+
+// ---------- the made-up book
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const IN = [3600, 3820, 4100, 4050, 4280, 4400, 4150, 3700, 4520, 4680, 4860, 3940];
+const OUT = [820, 760, 910, 880, 1020, 950, 900, 780, 1010, 960, 1050, 720];
+const yrIn = IN.slice(3).reduce((a, b) => a + b, 0), yrOut = OUT.slice(3).reduce((a, b) => a + b, 0), profit = yrIn - yrOut;
+const DAYS = 261;   // 6 April to 22 December 2026, of 365
+const proj = profit * 365 / DAYS, projIn = yrIn * 365 / DAYS;
+const taxable = Math.max(0, proj - 12570), incomeTax = Math.min(taxable, 37700) * .2 + Math.max(0, taxable - 37700) * .4;
+const ni = Math.max(0, Math.min(proj, 50270) - 12570) * .06 + Math.max(0, proj - 50270) * .02;
+const taxYear = incomeTax + ni, soFar = taxYear * DAYS / 365;
+const CLIENTS = [
+  ['Priya Shah', 45, 360, 3420, 'ok', 'Paid', '19 Dec'], ['Hannah Cole', 50, 400, 3650, 'ok', 'Paid', '20 Dec'], ['Tom Reilly', 40, 320, 2880, 'ok', 'Paid', '18 Dec'],
+  ['Sam Patel', 50, 300, 2350, 'ok', 'Paid', '15 Dec'], ['Ellie Moss', 35, 280, 2240, 'ok', 'Paid', '17 Dec'], ['Jade Okafor', 40, 240, 1960, 'ok', 'Paid', '12 Dec'],
+  ['Marcus Dean', 45, 0, 2700, 'warn', 'Not yet this month', '28 Nov'], ['Ben Walsh', 45, 0, 1530, 'bad', 'Quiet for 50 days', '2 Nov'], ['Ruth King', 40, 0, 960, 'dim', 'Finished', '24 Sep']];
+const COSTS = [['Gym rent', 3240], ['Equipment', 1180], ['Fuel and parking', 1010], ['Insurance', 640], ['Software', 470], ['Courses', 950], ['Ads', 780]];
+let LOOK = [
+  { id: 1, date: '21 Dec', name: 'SHELL COVENTRY', amt: -62.10, guess: 'Fuel and parking' }, { id: 2, date: '20 Dec', name: 'M PATEL', amt: 50, guess: 'Client: Sam Patel' },
+  { id: 3, date: '19 Dec', name: 'AMZN MKTP UK', amt: -38.99, guess: 'Equipment' }, { id: 4, date: '17 Dec', name: 'TRAINERIZE', amt: -29, guess: 'Software' },
+  { id: 5, date: '14 Dec', name: 'SHELL COVENTRY', amt: -48.30, guess: 'Fuel and parking' }, { id: 6, date: '11 Dec', name: 'INSURE4SPORT', amt: -53.40, guess: 'Insurance' }];
+const CATS = ['Choose…', 'Client: Sam Patel', 'Takings: other', 'Gym rent', 'Equipment', 'Fuel and parking', 'Insurance', 'Software', 'Courses', 'Ads', 'Personal spending', 'Move between my accounts'];
+const BANKS = [['Monzo Business', 6240], ['Monzo', 2180], ['Lloyds', 4380]];
+const INV = [['Stocks and Shares ISA', 'Trading 212', 14200, 'Linked with a read-only key'], ['Lifetime ISA', 'Moneybox', 6100, 'Holdings file'], ['SIPP', 'PensionBee', 9800, 'Typed value'], ['Savings', 'Zopa', 5400, 'Typed value']];
+const bank = BANKS.reduce((a, b) => a + b[1], 0), invested = INV.reduce((a, b) => a + b[2], 0);
+let CONN = [['Revolut', '#0f1f3d', 'R', 'In your email and on your phone', ['Open banking', 'Sign in on its website', 'Statement'], false],
+  ['Hargreaves Lansdown', '#1b3f8f', 'HL', 'In your email', ['Sign in on its website', 'Holdings file'], false],
+  ['Wise', '#2f7d32', 'W', 'Payments to it in your statements', ['Sign in on its website', 'Statement'], false]];
+
+let page = 'overview', locked = true;
+function side(){
+  const n = LOOK.length, c = CONN.filter((x) => !x[5]).length;
+  const b = (k, label, count) => `<button type="button" data-p="${k}" class="${page === k ? 'on' : ''}">${label}${count ? `<span class="n">${count}</span>` : ''}</button>`;
+  return '<div class="brand"><i>B</i>Banski</div><h5>Money</h5>' + b('overview', 'Overview') + b('clients', 'Clients') + b('look', 'Needs a Look', n)
+    + '<h5>Tax</h5>' + b('tax', 'Tax 2026/27') + '<h5>Saving</h5>' + b('inv', 'Investments')
+    + '<h5>Keeping it right</h5>' + b('accounts', 'Accounts') + b('connect', 'Connect', c) + '<span class="grow"></span><button type="button" data-lock>🔒 Back to pictures  ⇧L</button>';
+}
+const tileH = (l, v, s) => `<div class="tile"><span>${l}</span><b>${v}</b><small>${s}</small></div>`;
+const PAGES = {
+  overview(){
+    const max = Math.max(...IN);
+    const quiet = CLIENTS.filter((c) => c[4] === 'bad' || c[4] === 'warn');
+    return `<h1>Overview</h1><p class="sub">Alex Morgan · personal trainer · Monday 22 December 2026</p>`
+      + (CONN.some((x) => !x[5]) ? `<div class="banner">🔗 ${CONN.filter((x) => !x[5]).length} more of your accounts can be brought in.<span class="sp"></span><button type="button" data-goto="connect">See them</button></div>` : '')
+      + '<div class="tiles">' + tileH('Takings this month', gbp(IN[11]), 'December so far') + tileH('Profit this tax year', gbp(profit), 'since 6 April')
+      + tileH('Put aside for tax', gbp(soFar), 'on track for ' + gbp(taxYear) + ' this year') + tileH('Net worth', gbp(bank + invested), 'banks and investments') + '</div>'
+      + '<div class="card"><h3>Takings and costs, 2026</h3><div class="bars">' + MONTHS.map((m, i) => `<div><div class="pair"><i class="in" style="height:${IN[i] / max * 100}%" title="${gbp(IN[i])}"></i><i class="out" style="height:${OUT[i] / max * 100}%" title="${gbp(OUT[i])}"></i></div>${m}</div>`).join('') + '</div><div class="legend"><span><i style="background:#38456F"></i>Takings</span><span><i style="background:#e8a36a"></i>Costs</span></div></div>'
+      + '<div class="two"><div class="card"><h3>Paid this month</h3><table>' + CLIENTS.filter((c) => c[2]).map((c) => `<tr><td>${c[0]}</td><td class="r">${gbp(c[2])}</td></tr>`).join('') + '</table></div>'
+      + '<div class="card"><h3>Gone quiet</h3><table>' + quiet.map((c) => `<tr><td>${c[0]}</td><td><span class="pill ${c[4]}">${c[5]}</span></td></tr>`).join('') + '</table><p class="note">Payments are matched by how each name reads on your statements.</p></div></div>';
+  },
+  clients(){
+    return '<h1>Clients</h1><p class="sub">Nine clients. Sessions are worked out from each one’s price per session.</p><div class="card"><table><tr><th>Client</th><th class="r">Per session</th><th class="r">December</th><th class="r">Tax year</th><th class="r">Sessions</th><th>Last paid</th><th>Status</th></tr>'
+      + CLIENTS.map((c) => `<tr><td>${c[0]}</td><td class="r">${gbp(c[1])}</td><td class="r">${c[2] ? gbp(c[2]) : '—'}</td><td class="r">${gbp(c[3])}</td><td class="r">about ${Math.round(c[3] / c[1])}</td><td>${c[6]}</td><td><span class="pill ${c[4]}">${c[5]}</span></td></tr>`).join('') + '</table></div>';
+  },
+  look(){
+    if (!LOOK.length) return '<h1>Needs a Look</h1><p class="sub">All sorted. Banski remembers each choice for that name next time.</p>';
+    return '<h1>Needs a Look</h1><p class="sub">Payments Banski couldn’t sort on its own. Choose once and it remembers that name.</p><div class="card"><table><tr><th>Date</th><th>On the statement</th><th class="r">Amount</th><th>Category</th></tr>'
+      + LOOK.map((p) => `<tr><td>${p.date}</td><td>${p.name}</td><td class="r" style="color:${p.amt > 0 ? '#2d6a4a' : 'inherit'}">${p.amt > 0 ? '+' : '−'}${gbp(Math.abs(p.amt), 1)}</td><td><select data-look="${p.id}" aria-label="Category for ${p.name}">${CATS.map((c) => `<option>${c}</option>`).join('')}</select> <span class="note">Probably ${p.guess}</span></td></tr>`).join('') + '</table></div>';
+  },
+  tax(){
+    const row = (l, v, b) => `<tr><td>${b ? '<b>' + l + '</b>' : l}</td><td class="r">${b ? '<b>' + v + '</b>' : v}</td></tr>`;
+    const Q = [['Q1 · 6 Apr to 5 Jul', 12730, 2850, '7 Aug 2026', 'CSV made'], ['Q2 · 6 Jul to 5 Oct', 12370, 2690, '7 Nov 2026', 'CSV made'], ['Q3 · 6 Oct to 5 Jan', 13480, 2730, '7 Feb 2027', 'So far'], ['Q4 · 6 Jan to 5 Apr', 0, 0, '7 May 2027', 'To come']];
+    return '<h1>Tax 2026/27</h1><p class="sub">England, Wales and Northern Ireland. The year is projected from the part so far (261 of 365 days).</p>'
+      + '<div class="two"><div class="card"><h3>This year, projected</h3><table>' + row('Takings so far', gbp(yrIn)) + row('Costs so far', '−' + gbp(yrOut)) + row('Profit so far', gbp(profit))
+      + row('Profit for the year, projected', gbp(proj)) + row('Personal allowance', '−' + gbp(12570)) + row('Income tax at 20%', gbp(incomeTax, 1)) + row('Class 4 NI at 6%', gbp(ni, 1)) + row('Tax and NI for the year', gbp(taxYear, 1), 1) + row('Put aside by today', gbp(soFar, 1), 1)
+      + '</table><p class="note">Actual costs (' + gbp(yrOut) + ' so far) beat the £1,000 trading allowance, so they’re used.</p></div>'
+      + '<div class="card"><h3>Quarters</h3><table><tr><th>Quarter</th><th class="r">Takings</th><th class="r">Costs</th><th>HMRC’s update date</th></tr>' + Q.map((q) => `<tr><td>${q[0]}</td><td class="r">${q[1] ? gbp(q[1]) : '—'}</td><td class="r">${q[2] ? gbp(q[2]) : '—'}</td><td>${q[3]} <span class="note">${q[4]}</span></td></tr>`).join('')
+      + '</table><p class="note">Making Tax Digital: 2025/26 takings of £46,200 are over £30,000, so quarterly updates start in April 2027. Banski makes a CSV per quarter; it doesn’t send anything to HMRC.</p></div></div>';
+  },
+  inv(){
+    return '<h1>Investments</h1><p class="sub">Each account keeps a value per day. Growth leaves out the money you paid in.</p><div class="tiles">' + tileH('Invested', gbp(invested), 'four accounts') + tileH('Net worth', gbp(bank + invested), 'with ' + gbp(bank) + ' in banks')
+      + tileH('ISA allowance left', gbp(7000), 'of £20,000 this year') + tileH('Pension paid in', gbp(3600), 'of the £60,000 allowance') + '</div><div class="card"><table><tr><th>Account</th><th>With</th><th class="r">Value</th><th>Kept current by</th></tr>'
+      + INV.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="r">${gbp(r[2])}</td><td class="note">${r[3]}</td></tr>`).join('') + '</table></div>';
+  },
+  accounts(){
+    return '<h1>Accounts</h1><p class="sub">Statements from any UK bank, read by their column names. An overlapping statement adds nothing twice.</p><div class="card"><table><tr><th>Account</th><th class="r">Balance</th><th>Up to</th></tr>'
+      + BANKS.map((b) => `<tr><td>${b[0]}</td><td class="r">${gbp(b[1])}</td><td class="note">22 Dec</td></tr>`).join('') + `<tr><td><b>Total</b></td><td class="r"><b>${gbp(bank)}</b></td><td></td></tr></table></div>`
+      + '<div class="card"><h3>Costs by category, this tax year</h3>' + COSTS.map(([n, v]) => `<div class="hb"><span>${n}</span><span class="tr"><i style="width:${v / 3240 * 100}%"></i></span><span style="text-align:right">${gbp(v)}</span></div>`).join('') + '</div>';
+  },
+  connect(){
+    return '<h1>Connect</h1><p class="sub">Accounts found in your email, on your phone and in your statements, each with the best way to bring it in.</p><div class="card"><h3>Suggested for you</h3>'
+      + CONN.map((c, i) => `<div class="conn"><span class="lg" style="background:${c[1]}">${c[2]}</span><span class="t"><b>${c[0]}</b><small>${c[3]}</small></span><span class="badges">${c[4].map((x) => `<span>${x}</span>`).join('')}</span><button type="button" class="go${c[5] ? ' done' : ''}" data-conn="${i}">${c[5] ? 'Added' : c[4][0]}</button></div>`).join('')
+      + '</div><p class="note">Signing in on a website happens in a private browser inside Banski. It forgets everything when Banski locks, and the camera and mic stay blocked unless you hold the button.</p>';
+  },
+};
+function paint(){ $('#side').innerHTML = side(); $('#main').innerHTML = PAGES[page](); $('#main').scrollTop = 0; if (page === 'tax') tick(2); }
+$('#side').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.p){ page = b.dataset.p; paint(); } else if (b.hasAttribute('data-lock')) lock(); });
+$('#main').addEventListener('click', (e) => {
+  const g = e.target.closest('[data-goto]'); if (g){ page = g.dataset.goto; paint(); return; }
+  const c = e.target.closest('[data-conn]');
+  if (c && !CONN[+c.dataset.conn][5]){ const x = CONN[+c.dataset.conn]; x[5] = true; toast(`${x[0]} added (in the demo). The real app opens ${x[0]}’s own site or bank link.`); paint(); }
+});
+$('#main').addEventListener('change', (e) => {
+  const s = e.target.closest('[data-look]'); if (!s || s.selectedIndex === 0) return;
+  const p = LOOK.find((x) => x.id === +s.dataset.look), same = LOOK.filter((x) => x.name === p.name && x.id !== p.id);
+  LOOK = LOOK.filter((x) => x.name !== p.name);
+  toast(same.length ? `${p.name}: ${s.value}, and ${same.length} more from that name sorted the same way` : `${p.name}: ${s.value}. Remembered for next time.`);
+  if (!LOOK.length) tick(1);
+  paint();
+});
+
+async function unlock(){
+  if (!locked) return;
+  if (!(await touchId('Pictures', 'Unlock to carry on.'))) return;
+  locked = false; $('#cover').style.display = 'none'; $('#app').classList.add('on'); $('#wtitle').textContent = 'Banski'; $('#appname').textContent = 'Banski'; page = 'overview'; paint(); tick(0);
+}
+function lock(){
+  if (locked) return;
+  locked = true; $('#app').classList.remove('on'); $('#cover').style.display = ''; $('#wtitle').textContent = 'Pictures'; $('#appname').textContent = 'Pictures';
+  toast('Just pictures again. The key is forgotten until the next fingerprint.'); tick(3);
+}
+addEventListener('keydown', (e) => { if (e.shiftKey && (e.key === 'L' || e.key === 'l') && !e.metaKey && !e.ctrlKey){ e.preventDefault(); locked ? unlock() : lock(); } });
+</script>
+</body>
+</html>
