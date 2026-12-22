@@ -74,6 +74,18 @@ main{padding:30px clamp(18px,3vw,40px) 48px;max-width:1320px;width:100%}
 .sec-head p{margin:0;color:var(--mute);font-size:14px}
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
 .shelf.small{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+/* The break after the twelve */
+.band{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:40px 0 16px;padding:20px 22px;
+  border-radius:12px;background:var(--ember-soft);color:var(--ink);border:2px solid var(--ember);position:relative}
+.band::before{content:"";position:absolute;left:0;right:0;top:-22px;border-top:2px dashed var(--line2)}
+.band h2{font-size:22px;color:var(--ember-ink);margin:0}
+.band p{margin:4px 0 0;font-size:14.5px;color:var(--ink);max-width:60ch}
+.band-btn{flex:none;font:600 15px/1 var(--sans);padding:12px 18px;border-radius:999px;border:0;cursor:pointer;background:var(--ember);color:#fff;
+  display:inline-flex;align-items:center;gap:8px}
+.band-btn:hover{filter:brightness(.95)}
+.band-btn svg{width:16px;height:16px;transition:transform .2s}
+.band.open .band-btn svg{transform:rotate(180deg)}
+.band-btn:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 .app{position:relative;display:flex;flex-direction:column;gap:9px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--acc,var(--line));border-radius:10px;padding:14px 14px 10px 16px;transition:border-color .2s,transform .15s,box-shadow .2s}
 .app:hover{border-color:var(--mute);border-left-color:var(--acc);transform:translateY(-2px);box-shadow:0 14px 28px rgba(20,32,46,.12)}
 .app .open{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:9px}
@@ -259,7 +271,7 @@ main{padding:30px clamp(18px,3vw,40px) 48px;max-width:1320px;width:100%}
 </aside>
 
 <main class="shelfpage" id="main">
-  <div class="head"><div><h1 id="title">Shelf</h1><p id="lede">Every app and game I’ve made, with the twelve I’m putting first at the top. Try the demos right here, and tap the heart on any you’d use: hearts move apps up the list.</p></div></div>
+  <div class="head"><div><h1 id="title">Shelf</h1><p id="lede">The twelve apps and games I’m putting first, with everything else I’ve made behind them. Try the demos right here, and tap the heart on any you’d use: hearts move apps up the list.</p></div></div>
   <div class="kpis" id="kpis"></div>
   <div class="tools">
     <input type="search" id="q" placeholder="Search apps and games" aria-label="Search apps and games">
@@ -603,7 +615,7 @@ const pnames = a => Object.keys(PNAME).filter(p => a.on.includes(p)).map(p => PN
 const isIdea = a => a.tier >= 4;
 const DEMO_ACTS = ['#demo', '#web', '#watch', '#reader'];
 const demoAct = a => a.acts.find(x => DEMO_ACTS.includes(x[1]) || x[1].startsWith('#tx:'));
-const ui = { plat: 'all', kind: 'all', q: '', sort: 'promise' };
+const ui = { plat: 'all', kind: 'all', q: '', sort: 'promise', more: false };
 let counts = {}, prices = {}, lifts = null, sel = -1;
 
 // The order: how naturally each app could make money (0 to 100, set in 00M), then real hearts and the prices people
@@ -656,6 +668,14 @@ function sec(title, sub, items, small, ranked){
     <div class="shelf${small ? ' small' : ''}">${items.map(([a, i, r], k) => card(a, i, r || (ranked ? k + ranked : 0), small)).join('')}</div>`;
 }
 
+// The navy band between the twelve and everything else, with the button that shows the rest.
+const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function band(nUp, nIdeas, open, forced){
+  const parts = [nUp ? nUp + (nUp === 1 ? ' more app' : ' more apps and games') + ' on the way' : '', nIdeas ? nIdeas + (nIdeas === 1 ? ' idea' : ' ideas and early projects') : ''].filter(Boolean);
+  return `<div class="band${open ? ' open' : ''}" id="band"><div><h2>Upcoming</h2><p>${esc(parts.join(', and ') + '.')} Hearts move apps up into the twelve.</p></div>`
+    + (forced ? '' : `<button class="band-btn" type="button" data-more aria-expanded="${open}" aria-controls="rest">${open ? 'Hide them' : 'Show all ' + (nUp + nIdeas)}${CHEV}</button>`) + '</div>';
+}
+
 function render(){
   const all = APPS.map((a, i) => [a, i]);
   const shown = all.filter(([a]) => fits(a));
@@ -665,9 +685,12 @@ function render(){
     const order = shelfOrder(), keep = ([a]) => fits(a), filtered = shown.length < all.length;
     const first = order.slice(0, 12).filter(keep), later = order.slice(12).filter(keep);
     const ideas = shown.filter(([a]) => isIdea(a) && !spot(a)).sort(byScore);
+    // Only the twelve show at first; the rest sit behind the band. A search, or a filter with nothing in the twelve, opens it.
+    const forced = !!ui.q || !first.length, open = ui.more || forced;
     html = sec('Coming first', filtered ? 'The ones in my top twelve.' : 'The twelve I’m putting first, in order.', first, false, 1)
-      + sec('Upcoming', 'Everything else that’s built or being built. Hearts move apps up.', later, false, 13)
-      + sec('Ideas and early projects', 'Concepts, hardware and things made along the way.', ideas, true, 0);
+      + (later.length + ideas.length ? band(later.length, ideas.length, open, forced) : '')
+      + (open ? '<div id="rest">' + (later.length ? `<div class="shelf">${later.map(([a, i, r]) => card(a, i, r, false)).join('')}</div>` : '')
+        + sec('Ideas and early projects', 'Concepts, hardware and things made along the way.', ideas, true, 0) + '</div>' : '');
   } else {
     html = sec('A to Z', '', shown.slice().sort((x, y) => x[0].name.localeCompare(y[0].name)), false, 0);
   }
@@ -742,6 +765,7 @@ function runAct(a, k){
 
 document.addEventListener('click', e => {
   const t = e.target;
+  if (t.closest('[data-more]')){ ui.more = !ui.more; render(); const b = $('#band'); if (b) b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   const o = t.closest('[data-i]'); if (o){ openDetail(+o.dataset.i); return; }
   const tr = t.closest('[data-try]'); if (tr){ const a = APPS[+tr.dataset.try]; runAct(a, demoAct(a)[1]); return; }
   const ac = t.closest('[data-act]'); if (ac){ runAct(APPS[sel], ac.dataset.act); return; }
@@ -750,7 +774,7 @@ document.addEventListener('click', e => {
   const s = t.closest('[data-sort]'); if (s){ ui.sort = s.dataset.sort; render(); if (s.closest('#side')) $('#main').scrollIntoView({ block: 'start' }); return; }
   const p = t.closest('[data-p]'); if (p){ ui.plat = p.dataset.p; render(); return; }
   const k = t.closest('[data-k]'); if (k){ ui.kind = k.dataset.k; render(); return; }
-  if (t.closest('[data-home]')){ e.preventDefault(); Object.assign(ui, { plat: 'all', kind: 'all', q: '', sort: 'promise' }); $('#q').value = ''; closeDetail(); render(); scrollTo(0, 0); }
+  if (t.closest('[data-home]')){ e.preventDefault(); Object.assign(ui, { plat: 'all', kind: 'all', q: '', sort: 'promise', more: false }); $('#q').value = ''; closeDetail(); render(); scrollTo(0, 0); }
 });
 $('#q').addEventListener('input', () => { ui.q = $('#q').value.trim(); render(); });
 document.addEventListener('keydown', e => {
