@@ -108,13 +108,29 @@
 .file .ic svg{width:100%;height:100%;display:block;border-radius:2px}
 .file.drag{cursor:grabbing;z-index:58;opacity:.85}
 #win.drop{box-shadow:0 0 0 3px #2f6fe0,0 22px 60px rgba(0,0,0,.45)}
-#guide{left:836px;top:300px}
+#guide{left:836px;top:290px}
+.folder{top:150px;cursor:pointer;touch-action:auto}
+.folder .ic{background:none;box-shadow:none;padding:0;position:relative;overflow:visible}
+.folder .ic svg{width:66px;height:56px;margin-top:8px}
+.folder .pad{position:absolute;right:-2px;bottom:2px;width:24px;height:24px;border-radius:50%;background:#1d1d1f;color:#fff;display:none;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.folder .pad svg{width:13px;height:13px;margin:0}
+.folder.locked .pad{display:grid}
+.folder.hint .ic{animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(-4px)}}
+.ctx{position:absolute;z-index:57;min-width:190px;background:rgba(246,245,242,.97);border-radius:8px;padding:4px;box-shadow:0 12px 34px rgba(0,0,0,.4),0 0 0 .5px rgba(0,0,0,.25);display:none;font-size:12.5px}
+.ctx.on{display:block}
+.ctx button{display:flex;width:100%;border:0;background:none;text-align:left;padding:5px 10px;border-radius:5px;gap:8px}
+.ctx button:hover,.ctx button:focus{background:#2f6fe0;color:#fff;outline:none}
+.ctx button[disabled]{color:#aaa;background:none}
+.ctx hr{border:0;border-top:1px solid #ddd;margin:4px 6px}
 </style>
 </head>
 <body>
 <div id="stage">
   <div class="menubar"><span></span><span class="app">Latch</span><span>File</span><span>View</span><span>Window</span><span class="sp"></span><span id="ind" hidden><i class="dot" style="background:#f0a020"></i><i class="dot" style="background:#2fb35a"></i></span><span id="clock"></span></div>
   <div class="file" id="file"><div class="ic" id="fileic"></div>Passport scan.jpg</div>
+  <div class="file folder hint" id="folder" role="button" tabindex="0" aria-haspopup="menu"><div class="ic"><svg viewBox="0 0 66 56"><path d="M3 9a5 5 0 0 1 5-5h16l6 6h28a5 5 0 0 1 5 5v32a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z" fill="#5aa9f0"/><path d="M3 17h60v30a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z" fill="#7cc0fb"/></svg><span class="pad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div><span id="fname">Holiday photos</span></div>
+  <div class="ctx" id="ctx" role="menu"></div>
   <div class="win" id="win">
     <div class="tbar"><i></i><i></i><i></i><span class="t" id="wtitle">Pictures</span></div>
     <div class="body">
@@ -151,8 +167,9 @@
 <script>
 const { $, art, at, touchId, toast } = Kit;
 Kit.clock($('#clock'));
-const tick = Kit.guide($('#guide'), ['Press Shift-L, or click the padlock, then touch the fingerprint', 'Open a photo and crop it', 'Drag “Passport scan” onto Latch', 'Open Video call test and hold Camera & Mic', 'Press Shift-L to lock it all again'],
+const tick0 = Kit.guide($('#guide'), ['Right-click “Holiday photos” and lock it with Touch ID', 'Press Shift-L, or click the padlock, then touch the fingerprint', 'Open a photo and crop it', 'Drag “Passport scan” onto Latch', 'Open Video call test and hold Camera & Mic', 'Press Shift-L to lock it all again'],
   'A demo with made-up pictures. Nothing leaves your browser, and your camera is never turned on.');
+const tick = (n) => tick0(n + 1);   // steps after locking the folder
 const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 
 // ---------- the cover
@@ -333,6 +350,38 @@ file.addEventListener('pointerup', async (e) => {
   if (!locked){ view = { kind: 'folder', name: 'Locked Copies' }; closeViewer(); paint(); }
 });
 function over(p){ const w = $('#win'); return p.x > w.offsetLeft && p.x < w.offsetLeft + w.offsetWidth && p.y > w.offsetTop && p.y < w.offsetTop + w.offsetHeight; }
+
+// ---------- lock a folder from Finder: right-click > Lock with Touch ID
+const folderEl = $('#folder'), ctx = $('#ctx');
+let folderLocked = false;
+function menu(){
+  ctx.innerHTML = folderLocked
+    ? '<button type="button" data-m="open">Open in Latch</button><hr><button type="button" disabled>Get Info</button>'
+    : '<button type="button" data-m="plain">Open</button><button type="button" disabled>Get Info</button><hr><button type="button" data-m="lock">🔒 Lock with Touch ID</button>';
+  ctx.style.left = folderEl.offsetLeft - 104 + 'px'; ctx.style.top = folderEl.offsetTop + 96 + 'px';
+  ctx.classList.add('on'); folderEl.classList.remove('hint');
+  const first = ctx.querySelector('button:not([disabled])'); if (first) first.focus();
+}
+folderEl.addEventListener('click', (e) => { e.stopPropagation(); menu(); });
+folderEl.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); menu(); });
+folderEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); menu(); } });
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#ctx') && !e.target.closest('#folder')) ctx.classList.remove('on'); });
+ctx.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-m]'); if (!b) return; ctx.classList.remove('on');
+  if (b.dataset.m === 'plain') toast('An ordinary folder: anyone using this Mac can open it.');
+  if (b.dataset.m === 'lock'){
+    if (!(await touchId('Latch', 'Lock “Holiday photos” behind your fingerprint.'))) return;
+    folderLocked = true; folderEl.classList.add('locked'); $('#fname').textContent = 'Holiday photos.locked';
+    FOLDERS.splice(1, 0, 'Holiday photos');
+    ['Beach 01.jpg', 'Beach 02.jpg', 'Sunset.jpg', 'Harbour walk.jpg', 'Boat trip.mp4'].forEach((n, i) => add(n, n.endsWith('mp4') ? 'video' : 'photo', 'Holiday photos', 100 + i));
+    toast('Locked: an encrypted folder only your fingerprint opens. The original went to the Bin.'); tick0(0);
+    if (!locked) paint();
+  }
+  if (b.dataset.m === 'open'){
+    if (locked) await unlock();
+    if (!locked){ view = { kind: 'folder', name: 'Holiday photos' }; closeViewer(); paint(); }
+  }
+});
 
 // ---------- locking and unlocking
 async function unlock(){
