@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unsigned demo</title>
+<link rel="stylesheet" href="../_kit/phone.css">
+<style>
+:root{--bg:#f6efe4;--panel:#fffaf2;--panel2:#efe4d3;--ink:#3a2c24;--mute:#8a7766;--acc:#b5482f;--on-acc:#fff}
+header b{font:italic 700 22px/1 Georgia,serif}
+.letter{background:#fffdf8;border:1px solid #e6d8c2;border-radius:6px;padding:18px 16px;margin-top:12px;font:15px/1.65 Georgia,serif;box-shadow:0 2px 0 #e6d8c2}
+.letter .to{font-size:13px;color:var(--mute);font-family:-apple-system,sans-serif;margin-bottom:6px}
+.letter textarea{width:100%;min-height:200px;border:0;background:transparent;font:inherit;resize:none;outline:none;color:var(--ink)}
+.letter .sig{text-align:right;font-style:italic;color:var(--mute)}
+.env{margin-top:12px;border-radius:10px;background:#e9dcc6;height:150px;position:relative;display:grid;place-items:center;overflow:hidden}
+.env::before{content:"";position:absolute;left:0;right:0;top:0;height:60%;background:#dccbaf;clip-path:polygon(0 0,100% 0,50% 100%)}
+.env .seal{position:relative;width:52px;height:52px;border-radius:50%;background:#b5482f;color:#fff;display:grid;place-items:center;font:700 20px Georgia,serif;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.env small{position:absolute;bottom:10px;font-size:12px;color:#6a5544}
+.circle .list>div{justify-content:space-between}
+.circle b{display:block}.circle small{color:var(--mute)}
+nav.tabs{background:#efe4d3;border-top:1px solid #e0d2bb}
+.btn{background:var(--panel2);color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><b>Unsigned</b><small>The Hale family circle</small></header>
+  <main></main>
+  <nav class="tabs"><button type="button" data-tab="write">Write</button><button type="button" data-tab="inbox">Letters</button><button type="button" data-tab="circle">Circle</button></nav>
+</div>
+<script src="../_kit/phone.js"></script>
+<script>
+$$('nav.tabs button').forEach((b, i) => b.insertAdjacentHTML('afterbegin', [ICON.pen, ICON.mail, ICON.list][i]));
+// A made-up family. Everyone writes to one person and gets a letter from someone else; nobody signs.
+let mine = 'Dear Aunt Jo,\n\nI never said thank you properly for driving me to every swimming lesson when I was small. I think about it whenever I pass the old pool.', sealed = false, opened = false, replied = '', stage = 'write';
+const THEIRS = 'I don’t say it enough, but the way you’ve looked after Grandad this year has been something to see. You make it look easy, and I know it isn’t.\n\nWhoever you think I am, I probably am.';
+const pages = {
+  write(){
+    if (sealed) return `<div class="env"><span class="seal">U</span><small>Sealed. It opens for Aunt Jo on Sunday at 9am.</small></div><div class="card"><p>Your letter is sealed and unsigned. Aunt Jo won’t know it was you, and neither will the host.</p></div>`;
+    return `<p class="mute small" style="margin:6px 2px 0">This month you’re writing to <b style="color:var(--ink)">Aunt Jo</b>. Someone else in the circle is writing to you.</p>
+      <div class="letter"><div class="to">To Aunt Jo · opens Sunday at 9am</div><textarea id="body" aria-label="Your letter">${esc(mine)}</textarea><div class="sig">Unsigned</div></div>
+      <button type="button" class="btn acc wide" id="seal">Seal it</button><p class="demo-note">Made-up people. Nothing is sent anywhere.</p>`;
+  },
+  inbox(){
+    if (!opened) return `<div class="env"><span class="seal">?</span><small>A letter for you. It opens on Sunday at 9am.</small></div><button type="button" class="btn wide" id="open">Open it now (demo only)</button><p class="demo-note">In the app, every letter in the circle opens at the same moment.</p>`;
+    return `<div class="letter"><div class="to">To you · from someone in the circle</div>${esc(THEIRS).replace(/\n/g, '<br>')}<div class="sig">Unsigned</div></div>`
+      + (replied ? `<div class="card"><h3>Your reply</h3><p>${esc(replied)}</p><p class="mute small" style="margin-top:6px">It reaches them at 9am tomorrow, unsigned too.</p></div>`
+      : `<div class="letter"><div class="to">Reply · they won’t see who you are either</div><textarea id="rep" aria-label="Your reply" style="min-height:90px">That made my week. Thank you, whoever you are.</textarea></div><button type="button" class="btn acc wide" id="reply">Send the reply</button>`);
+  },
+  circle(){
+    return `<div class="card circle"><h3>The Hale family · 6 people</h3><div class="list">${['Aunt Jo', 'Grandad', 'Sam', 'Mum', 'Uncle Rob', 'You'].map((n) => `<div><span><b>${n}</b></span><span class="pill">in the loop</span></div>`).join('')}</div></div>
+      <div class="card"><h3>What the host sees</h3><p>Names, and totals: <b>${sealed ? 5 : 4} of 6</b> letters sealed. Never who wrote to whom, and never who sealed what.</p></div>`;
+  },
+};
+const T = tabs(pages, 'write');
+document.addEventListener('input', (e) => { if (e.target.id === 'body') mine = e.target.value; });
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#seal')){ if (mine.trim().length < 10){ toast('Write a little more first'); return; } sealed = true; toast('Sealed and unsigned'); T.paint(); return; }
+  if (e.target.closest('#open')){ opened = true; T.paint(); return; }
+  if (e.target.closest('#reply')){ replied = $('#rep').value; toast('Reply on its way, unsigned'); T.paint(); }
+});
+</script>
+</body>
+</html>

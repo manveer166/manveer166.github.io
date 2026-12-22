@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fire Stick demo</title>
+<link rel="stylesheet" href="../_kit/mac.css">
+<style>
+#win{left:20px;top:36px;width:1020px;height:590px;background:#14202E;color:#F6F1E4}
+.body{position:absolute;inset:30px 0 0;display:grid;grid-template-columns:1fr 200px}
+.tools{position:absolute;left:0;right:200px;top:0;height:40px;display:flex;gap:8px;align-items:center;padding:0 12px;border-bottom:1px solid #22344a}
+.seg{display:flex;background:#1b2a3c;border-radius:8px;padding:2px}
+.seg button{border:0;background:none;color:#a9b1c2;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:600}
+.seg button.on{background:#F6F1E4;color:#14202E}
+.tools .lab{font-size:11px;color:#a9b1c2;margin-left:6px}
+.screens{position:absolute;left:0;right:200px;top:40px;bottom:0;display:flex;gap:10px;padding:12px;align-items:center;justify-content:center}
+.tv{position:relative;flex:1;max-width:100%;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#000;border:3px solid transparent}
+.tv.target{border-color:#e0a63c}
+.tv .name{position:absolute;left:8px;top:6px;font-size:11px;font-weight:700;background:rgba(0,0,0,.55);border-radius:5px;padding:1px 6px;z-index:2}
+.tv .snd{position:absolute;right:8px;top:6px;font-size:11px;z-index:2}
+.home{position:absolute;inset:0;padding:12% 4% 4%}
+.home .rt{font-size:10px;opacity:.75;margin:3% 0 1.5%}
+.home .tiles{display:flex;gap:2.5%}
+.home .t{flex:1;aspect-ratio:16/10;border-radius:5px;display:flex;align-items:flex-end;padding:3%;font-size:9px;font-weight:700;transition:transform .15s}
+.home .t.on{transform:scale(1.12);box-shadow:0 0 0 2px #fff;z-index:1}
+.play{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-weight:800;font-size:16px;flex-direction:column;gap:4px}
+.play small{font-size:11px;font-weight:500;opacity:.8}
+.tv.playing .play{display:flex}.tv.playing .home{display:none}
+.remote{grid-column:2;grid-row:1;border-left:1px solid #22344a;padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.remote h4{margin:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#a9b1c2}
+.dpad{position:relative;width:150px;height:150px;border-radius:50%;background:#1b2a3c}
+.dpad button{position:absolute;border:0;background:none;color:#F6F1E4;font-size:18px;width:48px;height:48px}
+.dpad .u{left:51px;top:2px}.dpad .d{left:51px;bottom:2px}.dpad .l{left:2px;top:51px}.dpad .r{right:2px;top:51px}
+.dpad .ok{left:45px;top:45px;width:60px;height:60px;border-radius:50%;background:#2a3d55;font-size:13px;font-weight:800}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+.keys button{border:0;border-radius:8px;background:#1b2a3c;padding:8px 0;font-size:12px;font-weight:700}
+.remote .pip{width:100%;border:0;border-radius:8px;background:#e0a63c;color:#14202E;font-weight:800;padding:8px 0}
+#pipw{position:absolute;left:40px;bottom:40px;width:280px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.6);display:none;z-index:45;border:2px solid #e0a63c;background:#000}
+#pipw.on{display:block}
+#pipw .home{padding:10% 4% 4%}
+#guide{display:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="menubar"><span class="app">Fire Stick</span><span>File</span><span>View</span><span class="sp"></span><span id="clock"></span></div>
+  <div class="win" id="win"><div class="tbar"><i></i><i></i><i></i><span class="t">Fire Stick</span></div>
+    <div class="body"><div class="tools">
+        <div class="seg" id="view"><button type="button" data-v="one" class="on">One TV</button><button type="button" data-v="both">Both side by side</button></div>
+        <span class="lab">Sound from</span><div class="seg" id="sound"><button type="button" data-s="fire" class="on">Fire Stick</button><button type="button" data-s="sony">Sony</button><button type="button" data-s="off">Off</button></div></div>
+      <div class="screens" id="screens"></div>
+      <div class="remote"><h4>Remote</h4><div class="seg" id="tgt"><button type="button" data-t="fire" class="on">Fire Stick</button><button type="button" data-t="sony">Sony TV</button></div>
+        <div class="dpad"><button type="button" class="u" data-k="up" aria-label="Up">▲</button><button type="button" class="l" data-k="left" aria-label="Left">◀</button><button type="button" class="ok" data-k="ok">OK</button><button type="button" class="r" data-k="right" aria-label="Right">▶</button><button type="button" class="d" data-k="down" aria-label="Down">▼</button></div>
+        <div class="keys"><button type="button" data-k="back">Back</button><button type="button" data-k="home">Home</button><button type="button" data-k="pp">⏯</button><button type="button" data-k="vdown">Vol −</button><button type="button" data-k="mute">Mute</button><button type="button" data-k="vup">Vol +</button></div>
+        <button type="button" class="pip" id="pipb">Picture in picture</button><span style="font-size:11px;color:#a9b1c2;text-align:center">Arrow keys and Return work too</span></div>
+    </div></div>
+  <div id="pipw"></div>
+  <div class="guide" id="guide"></div>
+</div>
+<script src="../_kit/mac.js"></script>
+<script>
+const { $, toast } = Kit;
+Kit.clock($('#clock'));
+// Two made-up TVs with made-up shows. Nothing here connects to a real device.
+const TV = {
+  fire: { name: 'Fire Stick', bg: 'linear-gradient(160deg,#16263a,#070b12)', rows: [['Recently watched', ['Harbour Lights', 'Night Drive', 'The Long Field', 'Low Tide']], ['Apps', ['Films', 'Sport', 'Music', 'Photos']]], r: 0, c: 0, playing: null, paused: false },
+  sony: { name: 'Sony TV', bg: 'linear-gradient(160deg,#2a1a3a,#0b0712)', rows: [['Live channels', ['Channel 1', 'Channel 2', 'News', 'Kids']], ['Inputs', ['HDMI 1', 'HDMI 2', 'Fire Stick', 'Game']]], r: 0, c: 0, playing: null, paused: false },
+};
+const COL = ['#2f6f8b', '#6a3d7a', '#b5562f', '#3d7a4f'];
+let view = 'one', tgt = 'fire', sound = 'fire', vol = { fire: 40, sony: 30 }, pip = false;
+const homeHtml = (k) => { const t = TV[k]; return `<div class="home" style="background:${t.bg}">${t.rows.map((row, ri) => `<div class="rt">${row[0]}</div><div class="tiles">${row[1].map((n, ci) => `<div class="t${ri === t.r && ci === t.c ? ' on' : ''}" style="background:linear-gradient(150deg,${COL[ci]},#0a0f1a)">${n}</div>`).join('')}</div>`).join('')}</div>`; };
+const tvHtml = (k) => { const t = TV[k]; return `<div class="tv${k === tgt ? ' target' : ''}${t.playing ? ' playing' : ''}" data-tv="${k}"><span class="name">${t.name}</span><span class="snd">${sound === k ? '🔊 ' + vol[k] : '🔇'}</span>${homeHtml(k)}<div class="play" style="background:radial-gradient(90% 90% at 50% 40%,${COL[t.c]},#05070f)">${t.paused ? '⏸' : '▶'} ${t.playing || ''}<small>${t.paused ? 'Paused' : 'Playing'}</small></div></div>`; };
+function paint(){
+  $('#screens').innerHTML = view === 'one' ? tvHtml(tgt) : tvHtml('fire') + tvHtml('sony');
+  for (const [sel, v] of [['#view', view], ['#tgt', tgt], ['#sound', sound]]) for (const b of document.querySelectorAll(sel + ' button')) b.classList.toggle('on', Object.values(b.dataset)[0] === v);
+  $('#pipw').classList.toggle('on', pip); if (pip) $('#pipw').innerHTML = TV.fire.playing ? `<div class="play" style="display:flex;position:absolute;inset:0;color:#fff;background:radial-gradient(90% 90% at 50% 40%,${COL[TV.fire.c]},#05070f)">▶ ${TV.fire.playing}</div>` : homeHtml('fire');
+}
+function key(k){
+  const t = TV[tgt];
+  if (k === 'vup' || k === 'vdown'){ vol[tgt] = Math.max(0, Math.min(100, vol[tgt] + (k === 'vup' ? 5 : -5))); if (sound !== tgt){ sound = tgt; toast('Sound now comes from ' + t.name); } }
+  else if (k === 'mute'){ sound = sound === 'off' ? tgt : 'off'; }
+  else if (t.playing){ if (k === 'pp' || k === 'ok') t.paused = !t.paused; if (k === 'back' || k === 'home'){ t.playing = null; } }
+  else {
+    const row = t.rows[t.r][1];
+    if (k === 'left') t.c = Math.max(0, t.c - 1); if (k === 'right') t.c = Math.min(row.length - 1, t.c + 1);
+    if (k === 'up') t.r = Math.max(0, t.r - 1); if (k === 'down') t.r = Math.min(t.rows.length - 1, t.r + 1);
+    if (k === 'home'){ t.r = 0; t.c = 0; }
+    if (k === 'ok' || k === 'pp'){ t.playing = t.rows[t.r][1][t.c]; t.paused = false; }
+  }
+  paint();
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (b){
+    if (b.dataset.v){ view = b.dataset.v; paint(); return; }
+    if (b.dataset.t){ tgt = b.dataset.t; paint(); return; }
+    if (b.dataset.s){ sound = b.dataset.s; paint(); return; }
+    if (b.dataset.k){ key(b.dataset.k); return; }
+    if (b.id === 'pipb'){ pip = !pip; paint(); toast(pip ? 'The Fire Stick floats over everything while you work' : 'Picture in picture off'); return; }
+  }
+  const tv = e.target.closest('[data-tv]'); if (tv){ tgt = tv.dataset.tv; paint(); }
+});
+addEventListener('keydown', (e) => { const k = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Escape: 'back', Backspace: 'back', ' ': 'pp' }[e.key]; if (k){ e.preventDefault(); key(k); } });
+paint();
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deskview demo</title>
+<link rel="stylesheet" href="../_kit/phone.css">
+<style>
+:root{--bg:#0e1626;--panel:#16223a;--panel2:#1f2f4f;--ink:#e8eefb;--mute:#93a3c2;--acc:#4f8ff7;--on-acc:#fff}
+.bar{display:flex;gap:6px;align-items:center;padding:10px 10px 8px}
+.bar .addr{flex:1;background:var(--panel2);border-radius:999px;padding:8px 12px;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .addr b{color:var(--ink);font-weight:600}
+.bar button{border:0;background:var(--panel2);border-radius:999px;padding:7px 10px;font-size:12px;font-weight:700}
+.mode{font-size:11px;color:var(--mute);padding:0 12px 6px;display:flex;justify-content:space-between}
+.mode b{color:#5fd39a}
+.view{flex:1;position:relative;overflow:hidden;background:#05070d}
+.site{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;background:#0a0f1a;color:#e8eefb;font-size:15px}
+.site .nav{height:58px;display:flex;align-items:center;gap:26px;padding:0 34px;background:#0f1729;border-bottom:1px solid #1d2a44}
+.site .nav b{font-size:20px;color:#4fd1c5}
+.site .nav span{opacity:.75}
+.site .hero{padding:34px;display:flex;gap:30px}
+.site .hero .big{flex:2;height:300px;border-radius:14px;background:linear-gradient(135deg,#2f6b4f,#123a2a);display:flex;flex-direction:column;justify-content:flex-end;padding:26px}
+.site .hero .big h1{margin:0;font-size:38px}
+.site .side{flex:1;display:grid;gap:14px}
+.site .side div{border-radius:12px;background:#152138;padding:16px}
+.site .row{display:flex;gap:16px;padding:0 34px}
+.site .tile{flex:1;height:150px;border-radius:12px;display:flex;align-items:flex-end;padding:12px;font-weight:700;cursor:pointer}
+.site .play{display:inline-block;margin-top:12px;background:#4fd1c5;color:#062320;border-radius:8px;padding:10px 18px;font-weight:800;border:0;font-size:16px;cursor:pointer}
+.mobile{position:absolute;inset:0;background:#fff;color:#333;padding:20px;text-align:center;display:none}
+.mobile.on{display:block}
+.mobile h2{margin:30px 0 8px}
+.stream{position:absolute;inset:0;display:none;background:radial-gradient(90% 90% at 50% 40%,#2f4a8b,#05070d);align-items:center;justify-content:center;flex-direction:column;gap:6px;text-align:center;padding:20px}
+.stream.on{display:flex}
+.stream b{font-size:18px}.stream small{color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar"><div class="addr">🔒 <b>cloudplay.example</b>/library</div><button type="button" id="mode">Phone layout</button></div>
+  <div class="mode"><span>Deskview always asks sites for their desktop version</span><b id="ml">Desktop · 1280 px</b></div>
+  <div class="view" id="view">
+    <div class="site" id="site">
+      <div class="nav"><b>cloudplay</b><span>Library</span><span>Store</span><span>Settings</span><span style="margin-left:auto">Signed in</span></div>
+      <div class="hero"><div class="big"><span style="opacity:.8">Continue playing</span><h1>Stars Over Harbour</h1><button type="button" class="play" data-game="Stars Over Harbour">▶ Play</button></div>
+        <div class="side"><div><b>Your rig</b><br><span style="opacity:.7">High tier · 1080p · 60 fps</span></div><div><b>Queue</b><br><span style="opacity:.7">No wait right now</span></div></div></div>
+      <div class="row"></div>
+    </div>
+    <div class="mobile" id="mobile"><h2>cloudplay</h2><p>Sorry, streaming isn’t available in mobile browsers.</p><p style="color:#888;font-size:13px">This is what a phone browser gets. Deskview always asks for the desktop site instead.</p></div>
+    <div class="stream" id="stream"><b id="sg"></b><small>Streaming (in the demo, a picture)</small><small>Pair a controller, or use the on-screen one</small><button type="button" class="btn" id="stop" style="margin-top:10px">Stop</button></div>
+  </div>
+</div>
+<script src="../_kit/phone.js"></script>
+<script>
+// A made-up cloud gaming site, so no real service is shown. Deskview's trick: it always asks for the desktop site.
+$('.row').innerHTML = [['Paper Comets', '#6a3d7a'], ['Slow Orbit', '#2f4a8b'], ['Low Tide', '#8b6a2f'], ['Signal Box', '#8b2f4a']].map(([n, c]) => `<div class="tile" data-game="${n}" style="background:linear-gradient(135deg,${c},#0a0f1a)">${n}</div>`).join('');
+let desktop = true;
+function fit(){ const v = $('#view'), s = $('#site'); const k = v.clientWidth / 1280; s.style.transform = `scale(${k})`; }
+addEventListener('resize', fit); fit();
+$('#mode').onclick = () => { desktop = !desktop; $('#mobile').classList.toggle('on', !desktop); $('#mode').textContent = desktop ? 'Phone layout' : 'Desktop layout'; $('#ml').textContent = desktop ? 'Desktop · 1280 px' : 'Phone layout'; $('#ml').style.color = desktop ? '#5fd39a' : '#ef7a6a'; toast(desktop ? 'Desktop site: everything works' : 'What a normal phone browser gets'); };
+document.addEventListener('click', (e) => { const g = e.target.closest('[data-game]'); if (g){ $('#sg').textContent = g.dataset.game; $('#stream').classList.add('on'); } if (e.target.closest('#stop')) $('#stream').classList.remove('on'); });
+</script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transmission for Android demo</title>
+<link rel="stylesheet" href="../_kit/phone.css">
+<style>
+:root{--bg:#0b0f24;--panel:#161c3b;--panel2:#212a52;--ink:#f3efe6;--mute:#a8aec8;--acc:#e0a63c;--on-acc:#1a1205}
+.feed{position:relative;flex:1;overflow:hidden;border-radius:0}
+.reel{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:18px 16px 20px;transition:transform .45s cubic-bezier(.3,1.2,.45,1)}
+.reel b{font-size:18px}.reel small{opacity:.8}
+.reel .big{position:absolute;inset:0;display:grid;place-items:center;font-size:56px;opacity:.9}
+.cam{position:absolute;right:12px;top:12px;width:92px;height:122px;border-radius:16px;background:#05070f;border:2px solid var(--acc);overflow:hidden;touch-action:none;cursor:grab;z-index:3}
+.cam svg{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;color:#f1d6b8;transition:transform .3s}
+.cam small{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:9.5px;color:var(--mute)}
+.cam .dot{position:absolute;left:7px;top:7px;width:7px;height:7px;border-radius:50%;background:#e0484d;animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.3}}
+.flash{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.8);background:rgba(0,0,0,.6);border-radius:16px;padding:10px 16px;font-weight:800;opacity:0;transition:all .25s;z-index:4;white-space:nowrap}
+.flash.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.vol{position:absolute;left:12px;top:50%;width:8px;height:140px;margin-top:-70px;border-radius:8px;background:rgba(255,255,255,.2);overflow:hidden;opacity:0;transition:opacity .3s;z-index:4}
+.vol i{position:absolute;left:0;right:0;bottom:0;background:var(--acc)}.vol.on{opacity:1}
+.gest{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;background:#070a19;border-top:1px solid #222a52}
+.gest button{border:0;border-radius:999px;padding:6px 10px;background:var(--panel2);font-size:12px;font-weight:700}
+.gest p{width:100%;margin:0 0 2px;font-size:11px;color:var(--mute)}
+.set .list>div{justify-content:space-between}
+.set b{display:block}.set small{color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="feed" id="feed"><div class="cam" id="cam" aria-label="The camera sees your hand: drag it to swipe, tap for an open palm"><i class="dot"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6 7-2.5 0-4-1.5-5.5-4L4 14a1.5 1.5 0 0 1 2.5-1.5L8 14"/></svg><small>drag or tap</small></div>
+    <div class="flash" id="flash"></div><div class="vol" id="vol"><i id="voli"></i></div></div>
+  <div class="gest" id="gest"><p>Show a gesture (the real app sees it through the front camera):</p>
+    <button type="button" data-g="up">☝️ Swipe up</button><button type="button" data-g="down">👇 Swipe down</button><button type="button" data-g="palm">✋ Open palm</button><button type="button" data-g="vup">🤏 Pinch up</button><button type="button" data-g="vdown">🤏 Pinch down</button><button type="button" data-g="set">⚙️ Each app’s gestures</button></div>
+</div>
+<script src="../_kit/phone.js"></script>
+<script>
+// Made-up clips in a reels app. Nothing here uses the camera: the hand is drawn, and you move it.
+const CLIPS = [['🏄', 'Morning surf', '#1f6f8b', '#0b2a3a'], ['🍜', 'Ramen in ten minutes', '#b5562f', '#3a1a0d'], ['🐕', 'Dog meets snow', '#7a8fa8', '#1d2a3a'], ['🎸', 'One-minute riff', '#6a3d7a', '#1d1230'], ['🏃', 'Park run, sped up', '#3d7a4f', '#0f2a18']];
+let i = 0, playing = true, vol = 60, settings = false;
+const APPS = [['Reels and shorts', 'Up and down: next and back · palm: pause · pinch: volume'], ['Music', 'Left and right: tracks · palm: play or pause'], ['Video player', 'Left and right: 10 seconds · palm: pause · pinch: volume'], ['Camera', 'Palm, held: take a photo after 3 seconds']];
+function paint(dir){
+  const f = $('#feed'); $$('.reel', f).forEach((r) => r.remove());
+  const c = CLIPS[i], r = document.createElement('div'); r.className = 'reel';
+  r.style.background = `linear-gradient(170deg,${c[2]},${c[3]})`;
+  r.innerHTML = `<span class="big">${playing ? c[0] : '⏸'}</span><small>@made_up_${i + 1}</small><b>${c[1]}</b><small>A made-up clip · ${i + 1} of ${CLIPS.length}</small>`;
+  if (dir) r.style.transform = `translateY(${dir > 0 ? 100 : -100}%)`;
+  f.insertBefore(r, f.firstChild); if (dir) requestAnimationFrame(() => requestAnimationFrame(() => r.style.transform = 'translateY(0)'));
+}
+let ft = 0; function flash(t){ const e = $('#flash'); e.textContent = t; e.classList.add('on'); clearTimeout(ft); ft = setTimeout(() => e.classList.remove('on'), 900); }
+let vt = 0; function showVol(){ $('#voli').style.height = vol + '%'; $('#vol').classList.add('on'); clearTimeout(vt); vt = setTimeout(() => $('#vol').classList.remove('on'), 1100); }
+function gesture(g){
+  if (settings && g !== 'set'){ closeSettings(); }
+  const h = $('#cam svg');
+  if (g === 'up'){ i = (i + 1) % CLIPS.length; paint(1); flash('Swipe up: next'); h.style.transform = 'translateY(-26px)'; }
+  if (g === 'down'){ i = (i + CLIPS.length - 1) % CLIPS.length; paint(-1); flash('Swipe down: back'); h.style.transform = 'translateY(26px)'; }
+  if (g === 'palm'){ playing = !playing; paint(); flash(playing ? 'Palm: play' : 'Palm: pause'); h.style.transform = 'scale(1.25)'; }
+  if (g === 'vup'){ vol = Math.min(100, vol + 15); showVol(); flash('Volume ' + vol + '%'); h.style.transform = 'translateY(-10px) scale(.85)'; }
+  if (g === 'vdown'){ vol = Math.max(0, vol - 15); showVol(); flash('Volume ' + vol + '%'); h.style.transform = 'translateY(10px) scale(.85)'; }
+  if (g === 'set'){ settings ? closeSettings() : openSettings(); }
+  setTimeout(() => h.style.transform = '', 350);
+}
+function openSettings(){
+  settings = true; const f = $('#feed'); const s = document.createElement('div'); s.className = 'reel set'; s.style.cssText = 'background:#0b0f24;justify-content:flex-start;padding-top:20px;overflow:auto';
+  s.innerHTML = '<b style="font-size:17px">Each app’s own gestures</b><small style="margin-bottom:6px">Transmission notices which app is open and uses its set.</small><div class="list">' + APPS.map((a) => `<div><span><b>${a[0]}</b><small>${a[1]}</small></span><span class="pill">On</span></div>`).join('') + '</div>';
+  f.insertBefore(s, $('#cam'));
+}
+function closeSettings(){ settings = false; paint(); }
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (b) gesture(b.dataset.g); });
+// Drag the hand: up or down swipes; a tap is an open palm.
+let st = null;
+$('#cam').addEventListener('pointerdown', (e) => { st = { x: e.clientX, y: e.clientY }; $('#cam').setPointerCapture(e.pointerId); });
+$('#cam').addEventListener('pointerup', (e) => { if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y; st = null;
+  if (Math.abs(dy) < 12 && Math.abs(dx) < 12) gesture('palm'); else if (Math.abs(dy) >= Math.abs(dx)) gesture(dy < 0 ? 'up' : 'down'); else gesture(dx > 0 ? 'vup' : 'vdown'); });
+paint();
+</script>
+</body>
+</html>

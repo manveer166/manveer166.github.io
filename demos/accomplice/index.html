@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accomplice demo</title>
+<link rel="stylesheet" href="../_kit/phone.css">
+<style>
+:root{--bg:#121417;--panel:#1d2126;--panel2:#2a3038;--ink:#f1ede4;--mute:#9aa3ad;--acc:#ffd84a;--on-acc:#1a1505;--red:#e0484d}
+body.errand{--bg:#10182a;--panel:#18233b;--panel2:#22314f;--acc:#5fd3ff;--on-acc:#05202c}
+header .logo{font:900 19px/1 Impact,"Arial Black",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--acc)}
+.hud{display:flex;gap:8px;margin-top:6px}
+.hud div{flex:1;background:var(--panel);border-radius:12px;padding:8px 10px}
+.hud small{display:block;color:var(--mute);font-size:11px}.hud b{font-size:17px}
+.job{background:var(--panel);border-radius:14px;padding:12px;margin-top:10px;border-left:4px solid var(--acc)}
+.job.done{opacity:.55;border-left-color:#5fd39a}
+.job .top{display:flex;gap:8px;align-items:baseline}
+.job .top b{flex:1;font-size:15px}
+.job .rw{margin-top:6px;font-size:12.5px}.job .rw span{color:var(--acc);font-weight:700}
+.job .where{font-size:12px;color:var(--mute);margin-top:2px}
+.job .acts{display:flex;gap:8px;margin-top:9px}
+.job .acts .btn{flex:1;padding:8px 0;font-size:12.5px}
+.map{position:relative;height:440px;border-radius:16px;overflow:hidden;background:#1b2b22;margin-top:10px}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;border:0;background:none;color:inherit;padding:0}
+.pin i{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--acc);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.pin.done i{background:#5fd39a}
+.pin small{margin-top:4px;background:rgba(0,0,0,.7);border-radius:6px;padding:1px 6px;font-size:11px;white-space:nowrap}
+.me{position:absolute;width:14px;height:14px;border-radius:50%;background:#4aa8ff;box-shadow:0 0 0 6px rgba(74,168,255,.25);transform:translate(-50%,-50%)}
+label.l{display:block;font-size:12px;color:var(--mute);margin:10px 0 4px}
+.stash .list>div{justify-content:space-between}
+.stash b{display:block}.stash small{color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><span class="logo" id="logo">Accomplice</span><small id="sub">with Sam</small></header>
+  <main></main>
+  <nav class="tabs"><button type="button" data-tab="jobs">Jobs</button><button type="button" data-tab="map">Map</button><button type="button" data-tab="post">Post a job</button><button type="button" data-tab="stash">Stash</button></nav>
+</div>
+<script src="../_kit/phone.js"></script>
+<script>
+// Accomplice: a couples to-do list dressed as a crime game. Errand Boy (#errand) is the store-safe game version of the same board.
+const ERRAND = location.hash === '#errand';
+if (ERRAND){ document.body.classList.add('errand'); $('#logo').textContent = 'Errand Boy'; $('#sub').textContent = 'jobs from Sam'; document.title = 'Errand Boy demo'; }
+$$('nav.tabs button').forEach((b, i) => b.insertAdjacentHTML('afterbegin', [ICON.list, ICON.map, ICON.pen, ICON.star][i]));
+const R = ERRAND ? ['$500 in-game cash', '$250 and a new car colour', '$300', '$400 and a safehouse upgrade'] : ['Cinema night, your pick', 'Breakfast in bed', 'A night off washing up', 'Takeaway of your choice'];
+let JOBS = [
+  { id: 1, t: ERRAND ? 'The Laundry Run' : 'The Laundry Job', what: 'Pick up the dry cleaning before 6pm', where: 'Dry cleaner, high street', x: 30, y: 34, rw: R[0], heat: 2, st: 'open' },
+  { id: 2, t: ERRAND ? 'Bread Heist' : 'The Bakery Lift', what: 'Get the sourdough before it sells out', where: 'Bakery by the market', x: 64, y: 24, rw: R[1], heat: 1, st: 'open' },
+  { id: 3, t: ERRAND ? 'Parcel Drop' : 'The Drop', what: 'Post the birthday present to Mum', where: 'Post office', x: 52, y: 62, rw: R[2], heat: 3, st: 'open' },
+];
+let STASH = [], rep = 140, cash = ERRAND ? 1200 : 0, sel = null, uid = 10;
+const pages = {
+  jobs(){
+    return `<div class="hud"><div><small>${ERRAND ? 'Cash' : 'Rep'}</small><b>${ERRAND ? '$' + cash.toLocaleString() : rep}</b></div><div><small>Jobs open</small><b>${JOBS.filter((j) => j.st !== 'done').length}</b></div><div><small>${ERRAND ? 'Wanted' : 'Heat'}</small><b>${'★'.repeat(Math.min(5, JOBS.filter((j) => j.st === 'taken').length + 1))}</b></div></div>`
+      + JOBS.map((j) => `<div class="job${j.st === 'done' ? ' done' : ''}"><div class="top"><b>${esc(j.t)}</b><span class="pill">${j.st === 'open' ? 'From Sam' : j.st === 'taken' ? 'On it' : j.st === 'check' ? 'Sam to confirm' : 'Done'}</span></div>
+        <div>${esc(j.what)}</div><div class="where">📍 ${esc(j.where)}</div><div class="rw">Reward: <span>${esc(j.rw)}</span></div>
+        <div class="acts">${j.st === 'open' ? `<button type="button" class="btn acc" data-take="${j.id}">Take the job</button><button type="button" class="btn" data-see="${j.id}">On the map</button>` : j.st === 'taken' ? `<button type="button" class="btn acc" data-done="${j.id}">Job done</button><button type="button" class="btn" data-see="${j.id}">On the map</button>` : j.st === 'check' ? `<button type="button" class="btn" data-ok="${j.id}">(As Sam) Confirm it</button>` : ''}</div></div>`).join('')
+      + `<p class="demo-note">${ERRAND ? 'The store-safe game: the same couples job board, with in-game rewards only.' : 'Made-up jobs between made-up partners. The real app uses the real map of Coventry.'}</p>`;
+  },
+  map(){
+    const roads = '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect width="100" height="100" fill="#1b2b22"/><g stroke="#3a4a40" stroke-width="5" fill="none"><path d="M0 40 Q30 30 50 45 T100 38"/><path d="M45 0 Q50 40 40 100"/><path d="M0 75 Q50 70 100 82"/></g><g stroke="#55665b" stroke-width="1.4" fill="none"><path d="M10 0 L20 100M75 0 Q70 50 85 100M0 15 L100 20M0 58 Q60 52 100 62"/></g><circle cx="50" cy="45" r="13" fill="none" stroke="#6b5a2a" stroke-width="3"/><rect x="58" y="66" width="18" height="12" fill="#24402f"/><rect x="12" y="46" width="14" height="10" fill="#24402f"/></svg>';
+    return `<div class="map">${roads}<span class="me" style="left:46%;top:50%"></span>${JOBS.filter((j) => j.st !== 'done').map((j) => `<button type="button" class="pin" data-pin="${j.id}" style="left:${j.x}%;top:${j.y}%"><i></i><small>${esc(j.t)}</small></button>`).join('')}</div>
+      <div class="card" id="pinfo">${sel ? info(sel) : '<p class="mute">Tap a job on the map.</p>'}</div>`;
+  },
+  post(){
+    return `<div class="card"><h3>Post a job for Sam</h3><label class="l" for="pt">The job</label><input class="f" id="pt" value="${ERRAND ? 'The Grocery Run' : 'The Grocery Job'}">
+      <label class="l" for="pw">What to do</label><input class="f" id="pw" value="Milk, eggs and something nice for dinner">
+      <label class="l" for="pp">Where</label><input class="f" id="pp" value="Corner shop">
+      <label class="l" for="pr">Reward</label><input class="f" id="pr" value="${ERRAND ? '$350' : 'I cook on Friday'}">
+      <button type="button" class="btn acc wide" id="postit">Post it to Sam’s board</button></div>`;
+  },
+  stash(){
+    return '<div class="card stash"><h3>Your stash</h3>' + (STASH.length ? '<div class="list">' + STASH.map((s) => `<div><span><b>${esc(s.rw)}</b><small>for ${esc(s.t)}</small></span><span class="pill">${ERRAND ? 'Banked' : 'Claim it'}</span></div>`).join('') + '</div>' : '<p class="mute">Finish a job and the reward lands here.</p>') + '</div>';
+  },
+};
+function info(id){ const j = JOBS.find((x) => x.id === id); return `<h3>${esc(j.t)}</h3><p>${esc(j.what)}</p><p class="mute small">📍 ${esc(j.where)} · reward: ${esc(j.rw)}</p>${j.st === 'open' ? `<button type="button" class="btn acc wide" data-take="${j.id}">Take the job</button>` : ''}`; }
+const T = tabs(pages, 'jobs');
+document.addEventListener('click', (e) => {
+  const g = (k) => { const b = e.target.closest(`[data-${k}]`); return b ? +b.dataset[k] : null; };
+  let id;
+  if ((id = g('take'))){ JOBS.find((j) => j.id === id).st = 'taken'; toast(ERRAND ? 'Job taken. Get moving.' : 'You took the job. Sam can see it’s on.'); T.paint(); return; }
+  if ((id = g('done'))){ JOBS.find((j) => j.id === id).st = 'check'; toast('Sent to Sam to confirm'); T.paint(); return; }
+  if ((id = g('ok'))){ const j = JOBS.find((x) => x.id === id); j.st = 'done'; STASH.push(j); rep += 20 * j.heat; cash += parseInt((j.rw.match(/\d+/) || [0])[0], 10); toast('Confirmed. Reward in your stash: ' + j.rw); T.paint(); return; }
+  if ((id = g('see'))){ sel = id; T.go('map'); return; }
+  if ((id = g('pin'))){ sel = id; $('#pinfo').innerHTML = info(id); return; }
+  if (e.target.closest('#postit')){
+    JOBS.push({ id: ++uid, t: $('#pt').value, what: $('#pw').value, where: $('#pp').value, x: 20 + Math.random() * 60, y: 20 + Math.random() * 60, rw: $('#pr').value, heat: 1, st: 'open' });
+    toast('Posted. In this demo it lands on your own board so you can try it.'); T.go('jobs');
+  }
+});
+</script>
+</body>
+</html>

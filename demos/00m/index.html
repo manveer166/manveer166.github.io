@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00M demo</title>
+<link rel="stylesheet" href="../_kit/mac.css">
+<style>
+#win{left:20px;top:36px;width:1020px;height:590px;background:#F6F1E4;color:#14202E}
+.body{position:absolute;inset:30px 0 0;display:grid;grid-template-columns:190px 1fr}
+.side{background:#1E3A6E;color:#F6F1E4;padding:12px 8px;border-right:4px solid #B32316;display:flex;flex-direction:column}
+.brand{display:flex;gap:8px;align-items:center;padding:0 8px 12px;font:700 17px Georgia,serif}
+.brand i{width:28px;height:28px;border-radius:8px;background:#221600;color:#FFB230;display:grid;place-items:center;font:900 14px -apple-system,sans-serif;font-style:normal}
+.side button{display:flex;width:100%;border:0;background:none;color:inherit;text-align:left;padding:7px 9px;border-radius:7px;font-size:13px}
+.side button.on{background:rgba(255,255,255,.15);font-weight:700}
+.side .n{margin-left:auto;background:#B32316;border-radius:999px;padding:0 7px;font-size:11px}
+.side .grow{flex:1}
+.side .ask{background:#B32316;font-weight:800;justify-content:center}
+.main{overflow:auto;padding:16px 20px}
+.main h1{margin:0;font:600 24px Georgia,serif}.main .sub{margin:2px 0 14px;color:#5B6170;font-size:12.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px}
+.app{border:0;text-align:left;background:#FBF8F0;border-radius:10px;padding:11px;box-shadow:0 1px 2px rgba(0,0,0,.1);border-left:4px solid var(--c)}
+.app b{display:block;font:600 15px Georgia,serif}
+.app small{display:block;color:#5B6170;font-size:11.5px;margin-top:2px}
+.pill{display:inline-block;font-size:10.5px;border-radius:999px;padding:1px 7px;background:#eee3cf;margin-top:6px;margin-right:4px}
+.pill.g{background:#E2EFE3;color:#2D6A4A}.pill.w{background:#F6E2DA;color:#B32316}
+.card{background:#FBF8F0;border-radius:10px;padding:12px 14px;box-shadow:0 1px 2px rgba(0,0,0,.08);margin-top:12px}
+.card h3{margin:0 0 8px;font:600 15px Georgia,serif}
+.step{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #ece3d0;font-size:13px}
+.step span{flex:1}.step .who{font-size:11px;font-weight:800;border-radius:5px;padding:1px 6px;background:#1E3A6E;color:#fff}
+.step .who.c{background:#B32316}
+.step button{border:0;border-radius:7px;background:#14202E;color:#fff;font-size:11.5px;font-weight:700;padding:5px 9px}
+.step.done span{text-decoration:line-through;color:#8a8a8a}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.col{background:#efe7d6;border-radius:10px;padding:8px;min-height:300px}
+.col h4{margin:0 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#5B6170}
+.col div{background:#FBF8F0;border-radius:8px;padding:7px 9px;margin-bottom:6px;font-size:12.5px;border-left:3px solid var(--c)}
+.q{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #ece3d0;font-size:13px}
+.q span{flex:1}.q i{font-style:normal;font-size:11.5px;font-weight:700}
+.spin{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid #B32316;border-right-color:transparent;animation:s .8s linear infinite;vertical-align:-1px;margin-right:5px}
+@keyframes s{to{transform:rotate(360deg)}}
+table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:7px 6px;border-bottom:1px solid #ece3d0;text-align:left}th{font-size:11px;color:#5B6170}
+#guide{display:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="menubar"><span class="app">00M</span><span>File</span><span>Go</span><span>Apps</span><span>Claude</span><span class="sp"></span><span id="clock"></span></div>
+  <div class="win" id="win"><div class="tbar"><i></i><i></i><i></i><span class="t">00M</span></div>
+    <div class="body"><nav class="side" id="side"></nav><div class="main" id="main"></div></div></div>
+  <div class="guide" id="guide"></div>
+</div>
+<script src="../_kit/mac.js"></script>
+<script>
+const { $, toast } = Kit;
+Kit.clock($('#clock'));
+// A trimmed-down 00M with a few of the shelf's apps. The real one runs every app M makes, with Claude doing the to-do list.
+const APPS = [
+  { id: 'lastly', n: 'Lastly', c: '#c9a35b', p: 'Android, web', st: 'Built', price: '£2.99 a month', steps: [['Google verification for Gmail sending', 'M'], ['Play listing: screenshots and text', 'Claude'], ['Closed test with 12 testers', 'M']] },
+  { id: 'spindle', n: 'Spindle Pod', c: '#f2efe8', p: 'Android', st: 'Ready for Play', price: '£3.49 once', steps: [['Upload 4.3 to Google Play', 'M'], ['Galaxy Store listing', 'Claude']] },
+  { id: 'latch', n: 'Latch', c: '#3385B3', p: 'Mac, Android', st: 'Built', price: '£9.99 once', steps: [['Developer ID and notarising', 'M'], ['Website page for the camera lock', 'Claude']] },
+  { id: 'banski', n: 'Banski', c: '#38456F', p: 'Mac', st: 'Built', price: '£6 a month', steps: [['Enable Banking app in production', 'M'], ['Scottish tax rates', 'Claude']] },
+  { id: 'chairtime', n: 'Chairtime', c: '#c0392b', p: 'Web', st: 'Live', price: '£19 a month per shop', steps: [['First paying barbershop', 'M'], ['Deposit reminders by text', 'Claude']] },
+  { id: 'transmission', n: 'Transmission', c: '#e0a63c', p: 'Mac', st: 'Live', price: '£14.99 once', steps: [['Notarised build', 'M'], ['Gesture help page', 'Claude']] },
+];
+let page = 'shelf', open = null, queue = [], done = new Set();
+const COLS = [['Idea', []], ['Build', ['latch', 'banski']], ['Test', ['lastly', 'spindle']], ['Live', ['chairtime', 'transmission']]];
+const PAGES = {
+  shelf(){ return `<h1>Shelf</h1><p class="sub">Every app and game, with its stage and next step. Example data in this demo.</p><div class="grid">${APPS.map((a) => { const nx = a.steps.find((s, i) => !done.has(a.id + i)); return `<button type="button" class="app" style="--c:${a.c}" data-a="${a.id}"><b>${a.n}</b><small>${a.p}</small><span class="pill ${a.st === 'Live' ? 'g' : ''}">${a.st}</span><small style="margin-top:6px">Next: ${nx ? nx[0] : 'nothing waiting'}</small></button>`; }).join('')}</div>`; },
+  app(){ const a = APPS.find((x) => x.id === open);
+    return `<h1>${a.n}</h1><p class="sub">${a.p} · ${a.st}</p><div class="card"><h3>Next steps</h3>${a.steps.map((s, i) => { const k = a.id + i, d = done.has(k), q = queue.find((x) => x.k === k);
+      return `<div class="step${d ? ' done' : ''}"><span>${s[0]}</span><b class="who${s[1] === 'Claude' ? ' c' : ''}">${s[1]}</b>${d ? '✓' : s[1] === 'Claude' ? (q ? '<i class="spin"></i>' : `<button type="button" data-hand="${k}">Hand to Claude</button>`) : `<button type="button" data-done="${k}">Done</button>`}</div>`; }).join('')}</div>
+      <div class="card"><h3>Builds and source</h3><table><tr><th>File</th><th>Kind</th><th></th></tr><tr><td>${a.n.replace(/ /g, '')}-latest.${a.p.includes('Mac') && !a.p.includes('Android') ? 'dmg' : 'apk'}</td><td>${a.p.includes('Mac') && !a.p.includes('Android') ? 'Mac disk image' : 'Android app'}</td><td><button type="button" class="btn" data-finder>Show in Finder</button></td></tr><tr><td>Source code</td><td>Folder</td><td><button type="button" class="btn" data-finder>Finder</button></td></tr></table></div>`; },
+  pipeline(){ return `<h1>Pipeline</h1><p class="sub">Where each app is on the way to a store.</p><div class="cols">${COLS.map(([t, ids]) => `<div class="col"><h4>${t}</h4>${ids.map((id) => { const a = APPS.find((x) => x.id === id); return `<div style="--c:${a.c}">${a.n}</div>`; }).join('')}</div>`).join('')}</div>`; },
+  claude(){ return `<h1>Claude</h1><p class="sub">Steps handed to Claude run here, one after another, and come back with a note.</p><div class="card">${queue.length ? queue.map((q) => `<div class="q"><span>${q.t}</span><i>${q.st === 'run' ? '<i class="spin"></i>Working' : '✓ Done'}</i></div>`).join('') : '<p class="sub">Nothing queued. Open an app and hand a step to Claude.</p>'}</div>`; },
+};
+function paint(){
+  const running = queue.filter((q) => q.st === 'run').length;
+  $('#side').innerHTML = '<div class="brand"><i>M</i>00M</div>' + [['shelf', 'Shelf'], ['pipeline', 'Pipeline'], ['claude', 'Claude', running]].map(([k, l, n]) => `<button type="button" data-p="${k}" class="${page === k ? 'on' : ''}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('') + '<span class="grow"></span><button type="button" class="ask" data-p="claude">Ask Claude</button>';
+  $('#main').innerHTML = PAGES[page]();
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.p){ page = b.dataset.p; paint(); return; }
+  if (b.dataset.a){ open = b.dataset.a; page = 'app'; paint(); return; }
+  if (b.dataset.done){ done.add(b.dataset.done); paint(); toast('Ticked off'); return; }
+  if (b.dataset.hand){ const k = b.dataset.hand, a = APPS.find((x) => k.startsWith(x.id)), s = a.steps[+k.slice(a.id.length)];
+    const q = { k, t: a.n + ': ' + s[0], st: 'run' }; queue.push(q); toast('Handed to Claude'); paint();
+    setTimeout(() => { q.st = 'done'; done.add(k); paint(); toast('Claude finished: ' + s[0]); }, 3500); return; }
+  if (b.hasAttribute('data-finder')) toast('In 00M this opens Finder at the file');
+});
+paint();
+</script>
+</body>
+</html>

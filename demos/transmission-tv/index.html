@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transmission TV demo</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#15130f;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#fff}
+.room{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px}
+.tv{position:relative;width:min(94vw,calc((100vh - 120px)*16/9));aspect-ratio:16/9;background:#000;border:10px solid #111;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden}
+.ui{position:absolute;inset:0;background:radial-gradient(120% 90% at 20% 0,#253058,#0d1124 70%);padding:4% 4% 0}
+.ui h2{margin:0 0 2%;font-size:clamp(12px,2.2vw,22px)}
+.rowt{font-size:clamp(9px,1.3vw,13px);opacity:.7;margin:2.5% 0 1%}
+.tiles{display:flex;gap:1.6%}
+.tile{flex:0 0 18%;aspect-ratio:16/9;border-radius:8px;display:flex;align-items:flex-end;padding:1.2%;font-size:clamp(8px,1.1vw,12px);font-weight:700;transition:transform .2s,box-shadow .2s}
+.tile.on{transform:scale(1.1);box-shadow:0 0 0 3px #fff;z-index:1}
+.player{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;font-size:clamp(14px,2.4vw,28px);font-weight:800}
+.player.on{display:flex}
+.player small{font-size:clamp(9px,1.3vw,14px);font-weight:500;opacity:.8}
+.player .bar{width:60%;height:6px;border-radius:6px;background:rgba(255,255,255,.25);overflow:hidden}.player .bar i{display:block;height:100%;width:20%;background:#e0a63c;transition:width 1s linear}
+.toastv{position:absolute;left:50%;top:8%;transform:translateX(-50%);background:rgba(0,0,0,.7);border-radius:999px;padding:.5em 1.1em;font-weight:800;font-size:clamp(10px,1.5vw,16px);opacity:0;transition:opacity .25s}
+.toastv.on{opacity:1}
+.phone{position:absolute;right:2%;bottom:-6px;width:min(7%,64px);aspect-ratio:9/16;background:#222;border-radius:10px;border:2px solid #333;display:grid;place-items:center;cursor:grab;touch-action:none}
+.phone svg{width:70%;color:#f1d6b8;transition:transform .3s}
+.below{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;max-width:94vw}
+.below button{border:0;border-radius:999px;padding:7px 12px;background:#2a2f45;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer}
+.below p{width:100%;margin:0;text-align:center;font-size:12px;opacity:.7}
+</style>
+</head>
+<body>
+<div class="room">
+  <div class="tv"><div class="ui" id="ui"><h2>Home</h2><div id="rows"></div></div>
+    <div class="player" id="player"><span id="ptitle"></span><div class="bar"><i id="pbar"></i></div><small id="pst">Playing · open palm to pause, two fingers to go back</small></div>
+    <div class="toastv" id="tv"></div></div>
+  <div class="below"><p>Your phone stands under the TV as the camera. Show a gesture, or drag the hand on the phone.</p>
+    <button type="button" data-g="left">👈 Left</button><button type="button" data-g="right">👉 Right</button><button type="button" data-g="up">☝️ Up</button><button type="button" data-g="down">👇 Down</button><button type="button" data-g="palm">✋ Open palm: OK / pause</button><button type="button" data-g="back">✌️ Two fingers: back</button></div>
+</div>
+<div class="phone" id="phone" style="position:fixed" aria-label="The phone's camera: drag the hand to swipe, tap for an open palm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6 7-2.5 0-4-1.5-5.5-4L4 14a1.5 1.5 0 0 1 2.5-1.5L8 14"/></svg></div>
+<script>
+const $ = (s) => document.querySelector(s);
+// Made-up shows on a made-up TV home screen. Nothing here uses a camera.
+const ROWS = [['Carry on watching', [['Harbour Lights', '#2f6f8b'], ['The Long Field', '#6a3d7a'], ['Night Drive', '#b5562f'], ['Low Tide', '#3d7a4f'], ['Paper Comets', '#7a6a3d']]],
+  ['For you', [['Mountain Kitchen', '#8b2f4a'], ['Slow Orbit', '#2f4a8b'], ['The Linden Trees', '#4a8b6a'], ['Signal Box', '#8b6a2f'], ['Quiet Coast', '#5a5a7a']]]];
+let r = 0, c = 0, watching = null, paused = false, prog = 10;
+function paint(){
+  $('#rows').innerHTML = ROWS.map((row, ri) => `<div class="rowt">${row[0]}</div><div class="tiles">${row[1].map((t, ci) => `<div class="tile${ri === r && ci === c ? ' on' : ''}" style="background:linear-gradient(150deg,${t[1]},#0d1124)">${t[0]}</div>`).join('')}</div>`).join('');
+  $('#player').classList.toggle('on', !!watching); $('#ui').style.visibility = watching ? 'hidden' : '';
+  if (watching){ $('#ptitle').textContent = (paused ? '⏸ ' : '▶ ') + watching; $('#pst').textContent = paused ? 'Paused · open palm to carry on' : 'Playing · open palm to pause, two fingers to go back'; }
+}
+setInterval(() => { if (watching && !paused){ prog = (prog + 3) % 100; $('#pbar').style.width = prog + '%'; } }, 1000);
+let tt = 0; function say(t){ const e = $('#tv'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 900); }
+function gesture(g){
+  const h = $('#phone svg'), mv = { left: 'translateX(-30%)', right: 'translateX(30%)', up: 'translateY(-30%)', down: 'translateY(30%)', palm: 'scale(1.25)', back: 'rotate(-15deg)' }[g];
+  h.style.transform = mv; setTimeout(() => h.style.transform = '', 300);
+  if (watching){
+    if (g === 'palm'){ paused = !paused; say(paused ? 'Pause' : 'Play'); }
+    else if (g === 'back'){ watching = null; say('Back'); }
+    else if (g === 'left' || g === 'right'){ prog = Math.max(0, Math.min(99, prog + (g === 'right' ? 10 : -10))); $('#pbar').style.width = prog + '%'; say(g === 'right' ? '+10 seconds' : '−10 seconds'); }
+    else say(g === 'up' ? 'Volume up' : 'Volume down');
+  } else {
+    if (g === 'left') c = Math.max(0, c - 1); if (g === 'right') c = Math.min(ROWS[r][1].length - 1, c + 1);
+    if (g === 'up') r = Math.max(0, r - 1); if (g === 'down') r = Math.min(ROWS.length - 1, r + 1);
+    if (g === 'palm'){ watching = ROWS[r][1][c][0]; $('#player').style.background = `radial-gradient(90% 90% at 50% 40%,${ROWS[r][1][c][1]},#05070f)`; paused = false; prog = 10; say('OK'); }
+    if (g === 'back') say('Back');
+  }
+  paint();
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (b) gesture(b.dataset.g); });
+addEventListener('keydown', (e) => { const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'palm', ' ': 'palm', Backspace: 'back', Escape: 'back' }[e.key]; if (k){ e.preventDefault(); gesture(k); } });
+let st = null;
+$('#phone').addEventListener('pointerdown', (e) => { st = { x: e.clientX, y: e.clientY }; $('#phone').setPointerCapture(e.pointerId); });
+$('#phone').addEventListener('pointerup', (e) => { if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y; st = null;
+  if (Math.abs(dx) < 10 && Math.abs(dy) < 10) gesture('palm'); else if (Math.abs(dx) > Math.abs(dy)) gesture(dx > 0 ? 'right' : 'left'); else gesture(dy > 0 ? 'down' : 'up'); });
+paint();
+</script>
+</body>
+</html>

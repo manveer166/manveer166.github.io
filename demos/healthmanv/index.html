@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Health Manv demo</title>
+<link rel="stylesheet" href="../_kit/mac.css">
+<style>
+.widget{position:absolute;right:20px;top:40px;width:230px;border-radius:20px;padding:14px;background:rgba(30,27,75,.72);backdrop-filter:blur(16px);color:#EDEBFF;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.widget h4{margin:0 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.widget .g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.widget b{display:block;font-size:20px}.widget small{font-size:11px;opacity:.75}
+.ring{width:54px;height:54px}
+#win{left:24px;top:38px;width:740px;height:580px;background:#f7f6fb}
+.body{position:absolute;inset:30px 0 0;display:grid;grid-template-columns:160px 1fr}
+.side{background:#1E1B4B;color:#EDEBFF;padding:12px 8px}
+.side .brand{font-weight:800;font-size:15px;padding:0 8px 12px;display:flex;gap:8px;align-items:center}
+.side .brand i{width:24px;height:24px;border-radius:7px;background:#6D5DF6;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:900}
+.side button{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;padding:7px 9px;border-radius:7px;font-size:13px}
+.side button.on{background:rgba(255,255,255,.14);font-weight:700}
+.side .off{margin-top:16px;padding:8px 9px;font-size:11px;opacity:.7;line-height:1.4}
+.main{overflow:auto;padding:16px 18px;color:#1E1B4B}
+.main h1{margin:0 0 2px;font-size:19px}.main .sub{margin:0 0 12px;color:#6a6890;font-size:12px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 1px 2px rgba(30,27,75,.1)}
+.tile span{display:block;font-size:11.5px;color:#6a6890}.tile b{font-size:20px}
+.card{background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 1px 2px rgba(30,27,75,.1);margin-top:12px}
+.card h3{margin:0 0 8px;font-size:13px}
+.chips{display:flex;gap:6px;margin-bottom:8px}
+.chips button{border:1px solid #d9d6ef;background:#fff;border-radius:999px;padding:3px 10px;font-size:12px}
+.chips button.on{background:#6D5DF6;color:#fff;border-color:#6D5DF6}
+.chart svg{width:100%;height:190px;display:block}
+.food input{width:100%;border:1px solid #d9d6ef;border-radius:9px;padding:9px 11px;font:inherit;outline:none}
+.food input:focus{border-color:#6D5DF6}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+td,th{padding:5px 6px;border-bottom:1px solid #eeecf8;text-align:left}th{color:#6a6890;font-weight:600;font-size:11.5px}
+td.r,th.r{text-align:right}
+.water{display:flex;gap:6px;align-items:center;margin-top:10px}
+.water i{width:18px;height:24px;border-radius:3px 3px 6px 6px;border:2px solid #6D5DF6}
+.water i.f{background:#a9a0ff}
+.water button{margin-left:8px}
+#guide{left:786px;top:300px;width:250px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="menubar"><span class="app">Health Manv</span><span>File</span><span>View</span><span class="sp"></span><span id="clock"></span></div>
+  <div class="widget" id="widget"></div>
+  <div class="win" id="win"><div class="tbar"><i></i><i></i><i></i><span class="t">Health Manv</span></div>
+    <div class="body"><nav class="side" id="side"></nav><div class="main" id="main"></div></div></div>
+  <div class="guide" id="guide"></div>
+</div>
+<script src="../_kit/mac.js"></script>
+<script>
+const { $, toast } = Kit;
+Kit.clock($('#clock'));
+const tick = Kit.guide($('#guide'), ['Look at the desktop widget', 'Open Charts and switch to Sleep', 'Log food in plain English, like “two eggs on toast and a flat white”'], 'Made-up health data for a made-up person. Nothing leaves your browser.');
+tick(0);
+// 30 days of made-up data
+const rnd = (s) => () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+const r = rnd(11);
+const DAYS = Array.from({ length: 30 }, (_, i) => ({ steps: Math.round(6200 + r() * 6500), sleep: +(6 + r() * 2.2).toFixed(1), hr: Math.round(55 + r() * 7) }));
+const today = DAYS[29];
+const FOOD = { egg: [78, 6], eggs: [78, 6], toast: [80, 3], 'flat white': [110, 6], coffee: [5, 0], banana: [105, 1], porridge: [150, 5], chicken: [220, 40], rice: [205, 4], salad: [60, 2], apple: [95, 0], yoghurt: [100, 10], pasta: [350, 12], salmon: [280, 30], beer: [180, 2], pint: [180, 2], water: [0, 0], 'protein shake': [130, 25], croissant: [230, 5] };
+const NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, half: .5 };
+let page = 'today', metric = 'steps', logged = [['Porridge with banana', 255, 6]], water = 3;
+function widget(){
+  const pct = Math.min(1, today.steps / 10000);
+  $('#widget').innerHTML = `<h4>Today</h4><div class="g"><div><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="#6D5DF6" stroke-width="4" stroke-dasharray="${pct * 94} 94" transform="rotate(-90 18 18)" stroke-linecap="round"/></svg></div><div><b>${today.steps.toLocaleString()}</b><small>steps</small></div>
+    <div><b>${today.sleep}h</b><small>sleep</small></div><div><b>${today.hr}</b><small>resting bpm</small></div></div><small style="display:block;margin-top:8px">${logged.reduce((t, x) => t + x[1], 0)} kcal logged · ${water} glasses of water</small>`;
+}
+function chart(){
+  const v = DAYS.map((d) => d[metric]), mn = Math.min(...v), mx = Math.max(...v), W = 520, H = 170;
+  const pts = v.map((y, i) => [20 + i * (W - 30) / 29, 10 + (1 - (y - mn) / (mx - mn || 1)) * (H - 30)]);
+  const avg = v.reduce((a, b) => a + b, 0) / v.length;
+  return `<svg viewBox="0 0 ${W} ${H + 20}"><polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#6D5DF6" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="2.4" fill="#6D5DF6"/>`).join('')}
+    <text x="20" y="${H + 14}" font-size="11" fill="#6a6890">30 days ago</text><text x="${W - 10}" y="${H + 14}" font-size="11" fill="#6a6890" text-anchor="end">today</text></svg><p class="sub" style="margin:4px 0 0">Average ${metric === 'steps' ? Math.round(avg).toLocaleString() + ' steps' : metric === 'sleep' ? avg.toFixed(1) + ' hours' : Math.round(avg) + ' bpm'} · from the offline copy on this Mac</p>`;
+}
+const PAGES = {
+  today(){ return `<h1>Today</h1><p class="sub">From Google Health, kept as a copy on this Mac.</p><div class="tiles"><div class="tile"><span>Steps</span><b>${today.steps.toLocaleString()}</b></div><div class="tile"><span>Sleep</span><b>${today.sleep}h</b></div><div class="tile"><span>Resting heart rate</span><b>${today.hr}</b></div><div class="tile"><span>Food</span><b>${logged.reduce((t, x) => t + x[1], 0)}</b> <span style="display:inline">kcal</span></div></div><div class="card chart"><h3>Last 30 days: steps</h3>${(metric = 'steps', chart())}</div>`; },
+  charts(){ return `<h1>Charts</h1><p class="sub">Your own charts from the offline copy: 412 days on this Mac.</p><div class="card chart"><div class="chips">${[['steps', 'Steps'], ['sleep', 'Sleep'], ['hr', 'Resting heart rate']].map(([k, l]) => `<button type="button" data-m="${k}" class="${k === metric ? 'on' : ''}">${l}</button>`).join('')}</div>${chart()}</div>`; },
+  food(){ const kc = logged.reduce((t, x) => t + x[1], 0), pr = logged.reduce((t, x) => t + x[2], 0);
+    return `<h1>Food and drink</h1><p class="sub">Say what you had, the way you’d say it.</p><div class="card food"><input id="fi" placeholder="e.g. two eggs on toast and a flat white" aria-label="What did you have?"><table><tr><th>What</th><th class="r">kcal</th><th class="r">Protein</th></tr>${logged.map((x) => `<tr><td>${x[0]}</td><td class="r">${x[1]}</td><td class="r">${x[2]} g</td></tr>`).join('')}<tr><td><b>Today</b></td><td class="r"><b>${kc}</b></td><td class="r"><b>${pr} g</b></td></tr></table>
+      <div class="water">Water ${Array.from({ length: 8 }, (_, i) => `<i class="${i < water ? 'f' : ''}"></i>`).join('')}<button type="button" class="btn" id="glass">+ A glass</button></div><p class="sub" style="margin-top:8px">Estimates from a small made-up food list in this demo.</p></div>`; },
+};
+function paint(){
+  $('#side').innerHTML = '<div class="brand"><i>HM</i>Health Manv</div>' + [['today', 'Today'], ['charts', 'Charts'], ['food', 'Food and drink']].map(([k, l]) => `<button type="button" data-p="${k}" class="${k === page ? 'on' : ''}">${l}</button>`).join('') + '<div class="off">Offline copy: 412 days saved on this Mac. Updated 4 minutes ago.</div>';
+  $('#main').innerHTML = PAGES[page](); widget();
+  const fi = $('#fi'); if (fi) fi.addEventListener('keydown', (e) => { if (e.key === 'Enter') logFood(fi.value); });
+}
+function logFood(text){
+  const parts = text.toLowerCase().split(/,| and | with | on /).map((s) => s.trim()).filter(Boolean); let added = 0;
+  for (const p of parts){
+    const key = Object.keys(FOOD).sort((a, b) => b.length - a.length).find((k) => p.includes(k)); if (!key) continue;
+    const n = NUM[p.split(' ')[0]] || parseFloat(p) || 1, [kc, pr] = FOOD[key];
+    logged.push([p.replace(/^\w/, (c) => c.toUpperCase()), Math.round(kc * n), Math.round(pr * n)]); added++;
+  }
+  if (added){ toast(`Logged ${added} item${added > 1 ? 's' : ''}`); tick(2); } else toast('Not on the demo’s food list. Try eggs, toast, a flat white, a banana, chicken or rice.');
+  paint(); setTimeout(() => { const f = $('#fi'); if (f) f.focus(); }, 30);
+}
+document.addEventListener('click', (e) => {
+  const p = e.target.closest('[data-p]'); if (p){ page = p.dataset.p; if (page === 'charts' && metric === 'steps') metric = 'steps'; paint(); return; }
+  const m = e.target.closest('[data-m]'); if (m){ metric = m.dataset.m; if (metric === 'sleep') tick(1); paint(); return; }
+  if (e.target.closest('#glass')){ water = Math.min(8, water + 1); paint(); }
+});
+paint();
+</script>
+</body>
+</html>

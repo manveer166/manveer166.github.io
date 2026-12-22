@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stand-In demo</title>
+<link rel="stylesheet" href="../_kit/phone.css">
+<style>
+:root{--bg:#0f1a17;--panel:#18272a;--panel2:#22363a;--ink:#eef3ef;--mute:#9db3ad;--acc:#25D366;--on-acc:#062b14}
+.notif{background:#f3f5f4;color:#14201c;border-radius:18px;padding:12px;margin-top:12px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.notif .h{display:flex;gap:8px;align-items:center;font-size:12px;color:#5b6b66}
+.notif .h i{width:20px;height:20px;border-radius:6px;background:#22363a;color:#25D366;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:11px}
+.notif .them{margin:8px 0 6px;font-size:13.5px}.notif .them b{display:block;font-size:12.5px;color:#5b6b66}
+.notif .draft{background:#dcf8c6;border-radius:12px 12px 12px 4px;padding:9px 11px;font-size:13.5px}
+.notif .draft small{display:block;font-size:11px;color:#4b6b4f;margin-top:4px}
+.notif textarea{width:100%;min-height:70px;border:1px solid #b9cfc2;border-radius:10px;padding:8px;font:inherit;font-size:13.5px}
+.notif .acts{display:flex;gap:6px;margin-top:9px}
+.notif .acts button{flex:1;border:0;border-radius:10px;padding:8px 0;font-weight:700;font-size:12.5px;background:#e2e8e5;color:#14201c}
+.notif .acts button.go{background:#25D366;color:#062b14}
+.gap{background:#fff6dc;border-radius:12px;padding:9px 11px;margin-top:8px;font-size:12.5px}
+.gap .row{flex-wrap:wrap;margin-top:6px}.gap .row button{border:0;border-radius:999px;padding:5px 11px;background:#f0d58a;font-weight:700;font-size:12px}
+.sent{opacity:.55}
+.people .list>div{justify-content:space-between}
+.tick{width:24px;height:24px;border-radius:7px;border:2px solid #3a5a52;display:grid;place-items:center;font-weight:900;color:var(--on-acc)}
+.tick.on{background:var(--acc);border-color:var(--acc)}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.sw b{display:block}.sw small{color:var(--mute)}
+.tg{width:42px;height:24px;border-radius:999px;background:#3a5a52;position:relative;border:0}.tg::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
+.tg.on{background:var(--acc)}.tg.on::after{left:21px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><b>Stand-In</b><small>replies in your voice</small></header>
+  <main></main>
+  <nav class="tabs"><button type="button" data-tab="drafts">Drafts</button><button type="button" data-tab="people">People</button><button type="button" data-tab="style">Your voice</button></nav>
+</div>
+<script src="../_kit/phone.js"></script>
+<script>
+$$('nav.tabs button').forEach((b, i) => b.insertAdjacentHTML('afterbegin', [ICON.chat, ICON.list, ICON.gear][i]));
+// Made-up people and messages. The real app drafts each reply with Claude from how you write.
+let PEOPLE = [['Mum', true], ['Priya', true], ['Football group', false], ['Work: Dan', false], ['Nan', true]];
+let QUEUE = [
+  { id: 1, who: 'Mum', msg: 'Are you coming on Sunday? Nan’s asking', draft: 'Yeah I’ll be there! What time are we eating?', st: 'new' },
+  { id: 2, who: 'Priya', msg: 'Did you book the table for Friday?', gap: { q: 'Did you book the table for Friday?', opts: ['Yes, 8pm', 'Not yet', 'Doing it now'] }, st: 'gap' },
+  { id: 3, who: 'Nan', msg: 'Hello love, hope work isn’t too busy x', draft: 'Hiya Nan! Bit busy but all good. See you Sunday x', st: 'new' },
+];
+let preview = true, tone = 'Short, warm, first names, the odd x for family';
+const GAPFILL = { 'Yes, 8pm': 'Yep, booked for 8! See you there', 'Not yet': 'Not yet, sorry! Doing it tonight', 'Doing it now': 'Doing it right now, will confirm in a bit' };
+const pages = {
+  drafts(){
+    const live = QUEUE.filter((q) => q.st !== 'done');
+    return (live.length ? '' : '<div class="card"><p>All answered. New WhatsApp messages from the people you ticked appear here as drafts.</p></div>')
+      + QUEUE.map((q) => `<div class="notif${q.st === 'done' ? ' sent' : ''}"><div class="h"><i>S</i>Stand-In · WhatsApp · now</div><div class="them"><b>${esc(q.who)}</b>${esc(q.msg)}</div>
+        ${q.st === 'gap' ? `<div class="gap">Stand-In doesn’t know this one. Tap an answer and it writes the reply:<div class="row">${q.gap.opts.map((o) => `<button type="button" data-gap="${q.id}" data-a="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`
+        : q.st === 'edit' ? `<textarea id="ed${q.id}" aria-label="Change the reply">${esc(q.draft)}</textarea><div class="acts"><button type="button" class="go" data-send="${q.id}">Send reply</button><button type="button" data-skip="${q.id}">Skip</button></div>`
+        : q.st === 'done' ? `<div class="draft">${esc(q.sent)}<small>Sent in WhatsApp</small></div>`
+        : `<div class="draft">${esc(q.draft)}<small>Draft in your voice${preview ? ' · nothing sends until you say' : ''}</small></div><div class="acts"><button type="button" class="go" data-send="${q.id}">Send reply</button><button type="button" data-edit="${q.id}">Change reply</button><button type="button" data-skip="${q.id}">Skip</button></div>`}</div>`).join('')
+      + '<p class="demo-note">A demo: made-up messages, drafts written in advance, and nothing goes to WhatsApp.</p>';
+  },
+  people(){ return '<div class="card people"><h3>Who Stand-In answers</h3><div class="list">' + PEOPLE.map(([n, on], i) => `<div><span>${esc(n)}</span><button type="button" class="tick${on ? ' on' : ''}" data-p="${i}" aria-label="${esc(n)}">${on ? '✓' : ''}</button></div>`).join('') + '</div><p class="mute small" style="margin-top:8px">Everyone else is left alone.</p></div>'; },
+  style(){ return `<div class="card"><h3>How you write</h3><p>${esc(tone)}</p><p class="mute small" style="margin-top:6px">Learnt from the chats of the people you ticked.</p></div>
+    <div class="card"><div class="sw"><span><b>Preview before sending</b><small>Every reply waits for Send</small></span><button type="button" class="tg${preview ? ' on' : ''}" id="pv" aria-label="Preview before sending"></button></div>
+    <div class="sw"><span><b>Answer buttons for gaps</b><small>When it doesn’t know a fact, it asks you</small></span><button type="button" class="tg on" aria-label="Answer buttons" disabled></button></div></div>`; },
+};
+const T = tabs(pages, 'drafts');
+document.addEventListener('click', (e) => {
+  const at = (k) => { const b = e.target.closest(`[data-${k}]`); return b ? b : null; };
+  let b;
+  if ((b = at('gap'))){ const q = QUEUE.find((x) => x.id === +b.dataset.gap); q.draft = GAPFILL[b.dataset.a]; q.st = 'new'; toast('Draft written from your answer'); T.paint(); return; }
+  if ((b = at('edit'))){ QUEUE.find((x) => x.id === +b.dataset.edit).st = 'edit'; T.paint(); const t = $('textarea'); if (t) t.focus(); return; }
+  if ((b = at('send'))){ const q = QUEUE.find((x) => x.id === +b.dataset.send); const t = $('#ed' + q.id); q.sent = t ? t.value : q.draft; q.st = 'done'; toast('Sent to ' + q.who + ' (in the demo, nowhere)'); T.paint(); return; }
+  if ((b = at('skip'))){ const q = QUEUE.find((x) => x.id === +b.dataset.skip); q.st = 'done'; q.sent = '(skipped: you’ll answer yourself)'; T.paint(); return; }
+  if ((b = at('p'))){ const p = PEOPLE[+b.dataset.p]; p[1] = !p[1]; T.paint(); toast(p[1] ? 'Stand-In will answer ' + p[0] : 'Stand-In leaves ' + p[0] + ' alone'); return; }
+  if (e.target.closest('#pv')){ preview = !preview; T.paint(); toast(preview ? 'Every reply waits for you' : 'In the real app, replies to ticked people would now send by themselves'); }
+});
+</script>
+</body>
+</html>
