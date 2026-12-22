@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>007 demo</title>
+<style>
+:root{--bg:#14202E;--panel:#1b2a3c;--panel2:#22344a;--ink:#F6F1E4;--mute:#a9b1c2;--gold:#C9A35B;--gold2:#e2c07e;--green:#5fd39a;--red:#ef7a6a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,textarea,input,select{font:inherit;color:inherit}
+.app{display:flex;flex-direction:column;height:100%}
+header{display:flex;align-items:center;gap:10px;padding:16px 16px 10px}
+header .logo{font:800 22px/1 Georgia,serif;letter-spacing:.02em;color:var(--gold)}
+header .logo span{display:inline-block;width:22px;border-bottom:3px solid var(--gold);margin-left:4px;vertical-align:2px}
+header small{color:var(--mute);font-size:12px;margin-left:auto}
+main{flex:1;overflow:auto;padding:4px 14px 16px}
+nav{display:flex;border-top:1px solid #2b3d55;background:#111b27}
+nav button{flex:1;border:0;background:none;padding:10px 0 12px;color:var(--mute);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:21px;height:21px}
+nav button.on{color:var(--gold)}
+.box{background:var(--panel);border-radius:16px;padding:12px}
+textarea{width:100%;min-height:104px;resize:none;border:0;border-radius:12px;background:var(--panel2);padding:11px 12px;line-height:1.45;outline:none}
+textarea:focus{box-shadow:0 0 0 2px var(--gold)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}
+.chip{border:1px solid #33496a;background:none;border-radius:999px;padding:5px 11px;font-size:12.5px;color:var(--ink)}
+.chip.on{border-color:var(--gold);color:var(--gold)}
+.row{display:flex;gap:8px;align-items:center}
+.guess{font-size:12px;color:var(--mute);margin-top:8px}
+.guess button{border:0;background:none;color:var(--gold);text-decoration:underline;padding:0;font-size:12px}
+.go{border:0;border-radius:12px;background:var(--gold);color:#14202E;font-weight:800;padding:12px 14px;width:100%;margin-top:10px}
+.go.ghost{background:var(--panel2);color:var(--ink);font-weight:700}
+.card{background:var(--panel);border-radius:16px;padding:13px;margin-top:12px}
+.card h3{margin:0 0 6px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.card p{margin:0}
+.from{font-size:12.5px;color:var(--mute);margin-top:12px}
+.from b{color:var(--ink)}
+.reply{background:#f6f1e4;color:#14202E;border-radius:14px 14px 14px 4px;padding:11px 12px;line-height:1.55}
+.t{border-radius:4px;padding:0 2px;cursor:pointer;border-bottom:2px solid}
+.t.label{background:#e9dcff;border-color:#8c6ad8}.t.mirror{background:#d9efff;border-color:#4a95d6}.t.calib{background:#ffe6c2;border-color:#d08a1e}.t.goal{background:#d8f3e3;border-color:#2e9a60}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.legend button{border:0;border-radius:999px;padding:3px 9px;font-size:11.5px;color:#14202E}
+.tip{margin-top:8px;font-size:12.5px;color:var(--mute);min-height:18px}
+details{margin-top:8px}summary{cursor:pointer;color:var(--gold);font-size:13px}
+details p{margin:8px 0 0;font-size:13.5px;color:#dde3ee}
+.trap{border-left:3px solid var(--red);padding-left:9px}
+.next{border-left:3px solid var(--green);padding-left:9px}
+.acts{display:flex;gap:8px;margin-top:10px}
+.acts button{flex:1;border:0;border-radius:11px;padding:10px 0;font-weight:700;background:var(--panel2)}
+.acts button.gold{background:var(--gold);color:#14202E}
+label.f{display:block;font-size:12px;color:var(--mute);margin:10px 0 4px}
+input.f,select.f{width:100%;border:0;border-radius:10px;background:var(--panel2);padding:10px 11px;outline:none}
+.sw{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:13px}
+.sw i{width:40px;height:24px;border-radius:999px;background:var(--gold);position:relative}.sw i::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.inbox button{display:flex;gap:10px;width:100%;text-align:left;border:0;background:none;padding:11px 2px;border-bottom:1px solid #263850}
+.inbox .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;flex:none}
+.inbox b{display:block}.inbox small{color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inbox .app{font-size:11px;color:var(--gold)}
+.thread{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.msg{max-width:84%;padding:8px 11px;border-radius:14px;line-height:1.4;font-size:13.5px}
+.msg.them{align-self:flex-start;background:var(--panel2);border-bottom-left-radius:4px}
+.msg.me{align-self:flex-end;background:#2f6b4f;border-bottom-right-radius:4px}
+.msg small{display:block;font-size:10.5px;opacity:.7;margin-top:3px}
+.think{align-self:stretch;background:#101a26;border:1px dashed #3a5070;border-radius:12px;padding:9px 11px;font-size:12.5px;color:var(--mute)}
+.think b{color:var(--gold)}
+.draft{align-self:stretch;background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:10px 11px}
+.draft .txt{white-space:pre-wrap}
+.typing{display:inline-flex;gap:4px}.typing i{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:b 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{opacity:.25;transform:translateY(-2px)}}
+.status{font-size:12px;color:var(--mute);text-align:center;margin:4px 0}
+.demo{font-size:11.5px;color:var(--mute);text-align:center;margin:16px 6px 0}
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#f6f1e4;color:#14202E;border-radius:999px;padding:8px 14px;font-weight:700;font-size:12.5px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><span class="logo">007<span></span></span><small id="hdr">Desk</small></header>
+  <main id="main"></main>
+  <nav><button type="button" data-tab="desk" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H8l-4 4z"/></svg>Desk</button>
+    <button type="button" data-tab="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></svg>Inbox</button>
+    <button type="button" data-tab="missions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Missions</button></nav>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let tt = 0; const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2400); };
+const TECH = { label: ['Label', 'Names how they see it. People relax and say more once they feel heard.'], mirror: ['Mirror', 'Repeats their key words as a question. They explain, and often soften.'],
+  calib: ['How question', 'A “how” or “what” question that hands them your problem to solve.'], goal: ['Your number', 'Says what you want and why, plainly. 007 does this by default; your walk-away stays private.'] };
+// Made-up people and messages. The real app writes every reply with Claude; these are written in advance.
+const CHATS = {
+  dealer: { who: 'Dan · car dealer', app: 'WhatsApp', col: '#2f6b4f', key: 'Car dealer',
+    text: 'Hi, I’ve spoken to my manager and the best we can do on the coupé is £54,995. That’s already a great price and we’ve had a lot of interest, so I’d need a decision by Friday.',
+    read: 'The deadline and “a lot of interest” are pressure. “Spoken to my manager” means the room to move sits above Dan, not with him. £54,995 is a price point under £55k, not a floor.',
+    reply: [['label', 'It sounds like you’ve already gone to bat for me with your manager, and I appreciate it.'], ' ', ['mirror', 'A decision by Friday?'], ' I can move quickly. ', ['goal', 'To be straight with you, I’m at £52,500, because that’s what similar cars have sold for this month.'], ' ', ['calib', 'How am I supposed to get to £54,995 when the ones I’ve seen sit lower?']],
+    alt: ['Softer: “I really like the car. What would it take to get closer to £52,500?”', 'Firmer: “At £52,500 I can sign on Friday. Is that something your manager can do?”'],
+    trap: 'Don’t split the difference at £53,750 straight away. It tells him your real number.', next: 'He’ll go back to his manager and return around £53,500, probably with an extra thrown in.' },
+  landlord: { who: 'Mrs Hale · landlord', app: 'Gmail', col: '#a3473a', key: 'Landlord',
+    text: 'Hi, just to let you know the rent will go up to £1,450 a month from February. Let me know if that’s OK.',
+    read: '“Let me know” means it isn’t settled. A tenant who pays on time is worth more to her than £100 a month: an empty month costs her £1,450.',
+    reply: [['label', 'It sounds like costs have gone up on your side too.'], ' ', ['mirror', '£1,450 a month?'], ' I’ve paid on time every month for two years and looked after the place. ', ['calib', 'How did you arrive at that figure?'], ' ', ['goal', 'I’d like to stay, and I’d happily sign another twelve months at the current rent.']],
+    alt: ['Softer: “Could we talk about it? I’d like to stay for the long term.”', 'Firmer: “Similar flats nearby are at £1,350. Could we keep it there for another year?”'],
+    trap: 'Don’t reply “OK” or “Could you do £1,400?”. Both accept the rise as the starting point.', next: 'She’ll explain her costs. That’s your opening for a smaller rise in return for a longer contract.' },
+  client: { who: 'Priya · client', app: 'LinkedIn', col: '#2f5d9a', key: 'Client',
+    text: 'Love the proposal! Budget’s tight though. Could you do the whole thing for £1,500 instead of £2,800?',
+    read: 'She wants the work and likes it. The budget was probably set above her, so she can’t just say yes to £2,800, but she might find more.',
+    reply: [['label', 'It sounds like you want this done properly, but the budget was set before you saw the plan.'], ' ', ['mirror', '£1,500 for the whole thing?'], ' ', ['calib', 'How am I supposed to deliver all six pages for just over half?'], ' ', ['goal', 'I can look at what to take out to fit £1,500, or keep everything at £2,800.']],
+    alt: ['Softer: “What would a first phase at £1,500 need to include for you?”', 'Firmer: “For £1,500 I can do the three main pages. The rest can follow next quarter.”'],
+    trap: 'Don’t drop the price without dropping some of the work. It tells her the first price was padded.', next: 'She’ll find more budget or ask what a smaller version looks like. Either is fine for you.' },
+};
+let tab = 'desk', cur = 'dealer', shown = false, guessInstr = false;
+const isInstr = (t) => /^\s*(take over|reply to|check my|stop replying|what did)/i.test(t);
+function generic(text){
+  const money = text.match(/£[\d,]+(\.\d\d)?/g) || [];
+  const words = text.replace(/[.!?]+$/, '').split(/\s+/), tail = words.slice(-4).join(' ').replace(/^[a-z]/, (c) => c.toUpperCase());
+  return { who: 'Pasted message', app: 'guessed from the wording', read: 'There’s more room here than the wording suggests. Find out what’s really driving it before you answer.',
+    reply: [['label', 'It sounds like this matters a lot to you.'], ' ', ['mirror', (money[0] ? money[0] : tail) + '?'], ' ', ['calib', 'How can we make this work for both of us?']],
+    alt: ['Softer: “Could you tell me a bit more about what you need?”', 'Firmer: “Here’s what would work for me, and why.”'], trap: 'Don’t answer the question they asked straight away. Ask one of your own first.', next: 'They’ll explain more, and you’ll learn where they can move.' };
+}
+function replyHtml(r){ return r.map((x) => typeof x === 'string' ? esc(x) : `<span class="t ${x[0]}" data-t="${x[0]}">${esc(x[1])}</span>`).join(''); }
+const pages = {
+  desk(){
+    const c = CHATS[cur], val = shown === 'custom' ? $('#ta') && $('#ta').value : c ? c.text : '';
+    let h = `<div class="box"><textarea id="ta" aria-label="Message or instruction" placeholder="Paste a message, or tell 007 what to do: “Take over with Dan, £52,500 or less”">${esc(val || '')}</textarea>
+      <div class="chips">${Object.entries(CHATS).map(([k, x]) => `<button type="button" class="chip${k === cur ? ' on' : ''}" data-s="${k}">${x.key}</button>`).join('')}<button type="button" class="chip" data-s="instr">An instruction</button></div>
+      <div class="guess" id="guess"></div><button type="button" class="go" id="read">Read it</button></div>`;
+    if (shown){
+      const r = shown === 'custom' ? generic($('#ta') ? $('#ta').value : '') : c;
+      h += `<div class="from">From <b>${esc(r.who)}</b> · ${esc(r.app)}${shown === 'custom' ? '' : ', matched to a chat 007 has seen'}</div>
+        <div class="card"><h3>Their side</h3><p>${esc(r.read)}</p></div>
+        <div class="card"><h3>Your reply</h3><div class="reply">${replyHtml(r.reply)}</div>
+          <div class="legend">${Object.entries(TECH).map(([k, t]) => `<button type="button" class="t ${k}" data-t="${k}">${t[0]}</button>`).join('')}</div><div class="tip" id="tip">Tap a highlight to see what it does.</div>
+          <details><summary>Two other ways to say it</summary>${r.alt.map((a) => `<p>${esc(a)}</p>`).join('')}</details>
+          <div class="acts"><button type="button" id="copy">Copy</button><button type="button" id="send">Send in ${esc(r.app === 'guessed from the wording' ? 'WhatsApp' : r.app)}</button><button type="button" class="gold" id="takeover">Take over</button></div></div>
+        <div class="card"><h3>A trap to avoid</h3><p class="trap">${esc(r.trap)}</p></div>
+        <div class="card"><h3>What’s likely next</h3><p class="next">${esc(r.next)}</p></div>`;
+    }
+    return h + '<p class="demo">A demo with made-up people and replies written in advance. Nothing is sent anywhere.</p>';
+  },
+  inbox(){
+    return '<div class="inbox">' + Object.entries(CHATS).map(([k, c]) => `<button type="button" data-open="${k}"><span class="av" style="background:${c.col}">${c.who[0]}</span><span style="flex:1;min-width:0"><span class="app">${c.app}</span><b>${esc(c.who)}</b><small>${esc(c.text)}</small></span></button>`).join('')
+      + '<button type="button" disabled><span class="av" style="background:#555">S</span><span style="flex:1;min-width:0"><span class="app">Vinted</span><b>Sam · buyer</b><small>Would you take £20 for the jacket?</small></span></button></div><p class="demo">007 reads WhatsApp, Gmail, texts, LinkedIn, Vinted and more from their notifications. Each app can be switched off.</p>';
+  },
+  missions(){ return mission ? missionHtml() : '<div class="card"><h3>No missions yet</h3><p>Read a message on the Desk, then tap <b>Take over</b>. 007 keeps the chat going towards your goal, and you choose how much it asks first.</p></div><p class="demo">Missions are 1:1 chats only. 007 hands back after 5, 10 or 20 replies.</p>'; },
+  takeover(){
+    const c = CHATS[cur] || CHATS.dealer;
+    return `<div class="card" style="margin-top:0"><h3>Take over: ${esc(c.who)}</h3>
+      <label class="f" for="goal">Your goal</label><input class="f" id="goal" value="${cur === 'landlord' ? 'Keep the rent at £1,350' : cur === 'client' ? 'Keep it at £2,800, or cut the work to fit' : '£52,500 or less'}">
+      <label class="f" for="walk">Walk-away point (private, never said)</label><input class="f" id="walk" value="${cur === 'landlord' ? '£1,420' : cur === 'client' ? '£2,000' : '£54,000'}">
+      <label class="f" for="never">Never mention</label><input class="f" id="never" placeholder="e.g. my other offer">
+      <label class="f" for="mode">Before each reply</label><select class="f" id="mode"><option value="ask">Ask me</option><option value="show">Show me, then send after 30 seconds</option><option value="auto">Send without showing me</option></select>
+      <div class="sw">Tell them what you want<i aria-label="On"></i></div>
+      <button type="button" class="go" id="start">Start the mission</button><button type="button" class="go ghost" id="cancel">Not now</button></div>`;
+  },
+};
+// ---------- the mission: made-up rounds with Dan
+const ROUNDS = [
+  { think: 'He’s anchored at £54,995 and is pushing a Friday deadline. Aim: get him to move first, and say our number plainly.', draft: 'I appreciate you going to your manager. A decision by Friday? I can do that. I’m at £52,500, because that’s what similar cars have sold for. How am I supposed to get to £54,995 when they sit lower?',
+    them: 'I hear you. I could maybe get to £53,900 if you can sign on Friday.' },
+  { think: 'He moved £1,095 in one go: there’s more. Thank him for it, and trade the Friday signature for a lower number.', draft: 'That’s a real move, thank you. £53,900 still sits above what these have sold for. If we can meet at £52,800, I’ll sign on Friday and you hit your month.',
+    them: 'Let me speak to him… £53,200 and we’ll add the service pack. That really is final.' },
+];
+let mission = null;
+function missionHtml(){
+  const m = mission;
+  let h = `<div class="status">Mission with ${esc(m.who)} · goal ${esc(m.goal)} · ${{ ask: 'asks you first', show: 'shows you, then sends', auto: 'sends without asking' }[m.mode]}</div><div class="thread">`;
+  for (const x of m.log) h += x.k === 'think' ? `<div class="think"><b>007 is thinking:</b> ${esc(x.t)}</div>` : `<div class="msg ${x.k}">${esc(x.t)}<small>${x.k === 'me' ? 'Sent by 007' : esc(m.who.split(' ')[0])}</small></div>`;
+  if (m.typing) h += '<div class="think"><span class="typing"><i></i><i></i><i></i></span> 007 is writing a reply…</div>';
+  if (m.draft) h += `<div class="draft">${m.editing ? `<textarea id="dtxt" aria-label="Change the reply" style="min-height:90px">${esc(m.draft)}</textarea>` : `<div class="txt">${esc(m.draft)}</div>`}${m.mode === 'ask' ? '<div class="acts"><button type="button" class="gold" data-d="send">Send</button><button type="button" data-d="change">Change</button><button type="button" data-d="skip">Skip</button></div>' : `<div class="status">Sending in ${m.count}s · <button type="button" data-d="send" style="border:0;background:none;color:var(--gold);text-decoration:underline">send now</button></div>`}</div>`;
+  if (m.done) h += `<div class="card"><h3>Handed back to you</h3><p>${esc(m.done)}</p><div class="acts"><button type="button" class="gold" data-d="carry">Carry on</button><button type="button" data-d="end">I’ll take it from here</button></div></div>`;
+  return h + '</div>';
+}
+function nextRound(){
+  const m = mission, r = ROUNDS[m.round];
+  if (!r){ m.done = 'Dan is at £53,200 with a service pack: inside your walk-away of £54,000, though above your £52,500 goal. Accepting is your call.'; paint(); return; }
+  m.typing = true; paint();
+  setTimeout(() => { m.typing = false; m.log.push({ k: 'think', t: r.think }); m.draft = r.draft; if (m.mode !== 'ask'){ m.count = m.mode === 'auto' ? 2 : 6; countdown(); } paint(); }, 1600);
+}
+function countdown(){ clearInterval(mission.timer); mission.timer = setInterval(() => { if (!mission || !mission.draft){ clearInterval(mission && mission.timer); return; } mission.count--; if (mission.count <= 0) sendDraft(); else paint(); }, 1000); }
+function sendDraft(){
+  const m = mission; clearInterval(m.timer); const r = ROUNDS[m.round];
+  if (m.editing && $('#dtxt')) m.draft = $('#dtxt').value.trim() || m.draft;
+  m.editing = false; m.log.push({ k: 'me', t: m.draft }); m.draft = ''; paint();
+  setTimeout(() => { m.log.push({ k: 'them', t: r.them }); m.round++; paint(); nextRound(); }, 1500);
+}
+// ---------- paint and events
+function paint(){
+  $('#hdr').textContent = { desk: 'Desk', inbox: 'Inbox', missions: 'Missions', takeover: 'Take over' }[tab];
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === (tab === 'takeover' ? 'missions' : tab));
+  const ta = $('#ta'), keep = ta ? ta.value : null;
+  $('#main').innerHTML = pages[tab]();
+  if (tab === 'desk' && keep !== null && shown === 'custom') $('#ta').value = keep;
+  if (tab === 'desk') showGuess();
+  if (tab === 'missions') $('#main').scrollTop = 1e6;
+}
+function showGuess(){
+  const t = $('#ta').value.trim(); guessInstr = isInstr(t);
+  $('#guess').innerHTML = t ? `007 thinks this is ${guessInstr ? 'an <b>instruction</b>' : 'a <b>message</b> to answer'}. <button type="button" id="flip">It’s ${guessInstr ? 'a message' : 'an instruction'}</button>` : '';
+}
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  const tb = t.closest('[data-tab]'); if (tb){ tab = tb.dataset.tab; paint(); return; }
+  const s = t.closest('[data-s]');
+  if (s){ if (s.dataset.s === 'instr'){ $('#ta').value = 'Take over with Dan, £52,500 or less, walk away at £54,000'; cur = 'dealer'; shown = false; showGuess(); return; } cur = s.dataset.s; shown = false; paint(); return; }
+  if (t.closest('#flip')){ guessInstr = !guessInstr; $('#guess').innerHTML = `Treated as ${guessInstr ? 'an <b>instruction</b>' : 'a <b>message</b>'}.`; return; }
+  if (t.closest('#read')){
+    const v = $('#ta').value.trim(); if (!v){ toast('Paste a message first'); return; }
+    if (guessInstr || isInstr(v)){ cur = /dan/i.test(v) ? 'dealer' : cur; tab = 'takeover'; paint(); toast('Read as an instruction: the take-over form is filled in'); return; }
+    const match = Object.entries(CHATS).find(([, c]) => c.text === v); if (match){ cur = match[0]; shown = true; } else shown = 'custom';
+    paint(); return;
+  }
+  const hl = t.closest('[data-t]'); if (hl){ const k = TECH[hl.dataset.t]; $('#tip').innerHTML = `<b style="color:var(--ink)">${k[0]}:</b> ${k[1]}`; return; }
+  if (t.closest('#copy')){ toast('Copied'); return; }
+  if (t.closest('#send')){ toast('Opens the chat with the reply ready: you press send'); return; }
+  if (t.closest('#takeover')){ tab = 'takeover'; paint(); return; }
+  if (t.closest('#cancel')){ tab = 'desk'; paint(); return; }
+  if (t.closest('#start')){
+    const c = CHATS[cur] || CHATS.dealer;
+    if (cur !== 'dealer'){ toast('In this demo, missions run with Dan the car dealer'); cur = 'dealer'; }
+    mission = { who: CHATS.dealer.who, goal: $('#goal').value, mode: $('#mode').value, log: [{ k: 'them', t: CHATS.dealer.text }], round: 0, draft: '', count: 0 };
+    tab = 'missions'; paint(); nextRound(); return;
+  }
+  const d = t.closest('[data-d]');
+  if (d && mission){
+    const a = d.dataset.d;
+    if (a === 'send') sendDraft();
+    if (a === 'skip'){ mission.draft = ''; mission.done = 'Skipped. Nothing was sent; the chat is yours again.'; paint(); }
+    if (a === 'change'){ mission.editing = true; paint(); const x = $('#dtxt'); if (x){ x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }
+    if (a === 'carry'){ mission.done = ''; toast('Carrying on'); paint(); }
+    if (a === 'end'){ mission = null; tab = 'desk'; paint(); toast('Mission ended'); }
+    return;
+  }
+  const o = t.closest('[data-open]'); if (o){ cur = o.dataset.open; shown = false; tab = 'desk'; paint(); }
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'ta'){ shown = shown && 'custom'; showGuess(); } });
+paint();
+</script>
+</body>
+</html>

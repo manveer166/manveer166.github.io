@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Girl Theft Auto 6 demo</title>
+<style>
+html,body{margin:0;height:100%;background:#120a1c;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#card{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;
+  background:radial-gradient(120% 90% at 50% 20%,rgba(255,70,160,.55),rgba(60,20,90,.9) 55%,rgba(10,6,20,.97));backdrop-filter:blur(3px);transition:opacity .4s}
+#card.off{opacity:0;pointer-events:none}
+h1{margin:0;font:900 clamp(30px,7vw,64px)/.95 Impact,"Arial Black",sans-serif;letter-spacing:.02em;text-transform:uppercase;
+  background:linear-gradient(180deg,#fff 0%,#ffd1ec 45%,#ff4aa8 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #3a0d3f)}
+h1 span{display:block;font-size:.55em;letter-spacing:.3em;color:#ffd84a;-webkit-text-fill-color:#ffd84a}
+p{max-width:440px;margin:16px 20px 0;font-size:14.5px;line-height:1.5;opacity:.9}
+button{margin-top:22px;border:0;border-radius:999px;padding:13px 28px;font-family:inherit;font-weight:800;font-size:16px;line-height:1;background:#ffd84a;color:#2a0d2f;cursor:pointer;box-shadow:0 6px 0 #b8901c}
+button:active{transform:translateY(3px);box-shadow:0 3px 0 #b8901c}
+small{margin-top:14px;font-size:12px;opacity:.6}
+</style>
+</head>
+<body>
+<iframe id="game" title="Girl Theft Auto 6" src="../ringway/index.html"></iframe>
+<div id="card">
+  <h1>Girl Theft<br>Auto <span>VI</span></h1>
+  <p>A pixel-art driving game on real UK streets. It started as a copy of my Carjacking 6 Retro, so for now it plays the same; its own story and city are on the way.</p>
+  <button type="button" id="play">Play</button>
+  <small>Arrow keys or WASD to drive</small>
+</div>
+<script>
+document.getElementById('play').addEventListener('click', () => {
+  document.getElementById('card').classList.add('off');
+  const f = document.getElementById('game'); f.focus(); try { f.contentWindow.focus(); } catch (e) {}
+});
+</script>
+</body>
+</html>

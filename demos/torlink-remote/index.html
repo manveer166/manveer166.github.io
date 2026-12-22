@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torlink Remote demo</title>
+<style>
+:root{--bg:#06263a;--panel:#0c3550;--panel2:#114466;--ink:#E1EAED;--mute:#8fb3c4;--acc:#6BC8EF;--orange:#ff8a1f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+.app{display:flex;flex-direction:column;height:100%}
+header{padding:16px 16px 8px;display:flex;align-items:center;gap:9px}
+header b{font-size:18px}header small{margin-left:auto;color:var(--mute);font-size:12px}
+header .dot{width:8px;height:8px;border-radius:50%;background:#5fd39a;display:inline-block;margin-right:5px}
+main{flex:1;overflow:auto;padding:4px 14px 16px}
+nav{display:flex;border-top:1px solid #154a6c;background:#041c2b}
+nav button{flex:1;border:0;background:none;padding:10px 0 12px;color:var(--mute);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:21px;height:21px}nav button.on{color:var(--acc)}
+.search{display:flex;gap:8px}
+.search input{flex:1;border:0;border-radius:12px;background:var(--panel2);padding:11px 12px;outline:none}
+.search input:focus{box-shadow:0 0 0 2px var(--acc)}
+.search button{border:0;border-radius:12px;background:var(--acc);color:#04202f;font-weight:800;padding:0 14px}
+.note{font-size:11.5px;color:var(--mute);margin:8px 2px 0}
+.res{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid #134460;align-items:center}
+.poster{width:54px;height:78px;border-radius:7px;flex:none;display:flex;align-items:flex-end;padding:4px;font-size:8.5px;font-weight:800;line-height:1.1;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.res .t{flex:1}.res b{display:block}.res small{color:var(--mute);display:block}
+.pill{display:inline-block;font-size:10.5px;border:1px solid #2a6a8f;border-radius:999px;padding:0 6px;margin-right:4px;color:var(--mute)}
+.get{border:0;border-radius:10px;background:var(--panel2);padding:8px 10px;font-weight:700;font-size:12.5px;white-space:nowrap}
+.get.on{background:var(--acc);color:#04202f}
+.prog{height:5px;border-radius:5px;background:#0a2c42;margin-top:6px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc);transition:width .4s}
+h3{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin:16px 2px 4px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end}
+.sheet.on{display:flex}
+.sheet .in{width:100%;background:#0c3550;border-radius:18px 18px 0 0;padding:16px}
+.sheet h4{margin:0 0 10px;font-size:15px}
+.devs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.devs button{border:0;border-radius:12px;background:var(--panel2);padding:14px 8px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:4px}
+.devs button span{font-size:22px}
+.cancel{width:100%;margin-top:10px;border:0;border-radius:12px;background:none;color:var(--mute);padding:10px}
+.now{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:8px}
+.now .big{width:190px;height:274px;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.5);display:flex;align-items:flex-end;padding:12px;font-weight:900;font-size:18px;text-align:left;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.now .on{margin-top:12px;font-size:12.5px;color:var(--mute)}.now .on b{color:var(--ink)}
+.seek{width:100%;margin-top:14px}.seek input{width:100%;accent-color:var(--orange)}
+.times{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mute)}
+.ctl{display:flex;gap:14px;align-items:center;justify-content:center;margin-top:10px}
+.ctl button{border:0;border-radius:50%;width:52px;height:52px;background:var(--panel2);font-size:16px}
+.ctl .pp{width:70px;height:70px;background:var(--orange);color:#1b0d00;font-size:24px}
+.row2{display:flex;gap:8px;margin-top:14px;width:100%}
+.row2 button{flex:1;border:0;border-radius:11px;background:var(--panel2);padding:10px 0;font-weight:700;font-size:12.5px}
+.row2 button.on{background:var(--acc);color:#04202f}
+.empty{color:var(--mute);text-align:center;padding:36px 12px}
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:#04202f;border-radius:999px;padding:8px 14px;font-weight:700;font-size:12.5px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><b>Torlink Remote</b><small><span class="dot"></span>Connected to your Mac</small></header>
+  <main id="main"></main>
+  <nav><button type="button" data-tab="search" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Search</button>
+    <button type="button" data-tab="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h4v14H4zM10 5h4v14h-4zM16 6l3.5-1 3 13.5-3.5 1z"/></svg>On the Mac</button>
+    <button type="button" data-tab="playing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 5v14l12-7z"/></svg>Playing</button></nav>
+</div>
+<div class="sheet" id="sheet"><div class="in"><h4 id="sh">Play on…</h4><div class="devs">
+  <button type="button" data-dev="This phone"><span>📱</span>This phone</button><button type="button" data-dev="the TV"><span>📺</span>The TV</button>
+  <button type="button" data-dev="the Mac"><span>💻</span>The Mac</button><button type="button" data-dev="the watch"><span>⌚</span>The watch</button></div>
+  <button type="button" class="cancel" id="nope">Cancel</button></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+let tt = 0; const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2400); };
+// Films that are free to share: the Blender Foundation's open films (Creative Commons) and a public-domain classic.
+const FILMS = [
+  { id: 'bbb', t: 'Big Buck Bunny', y: 2008, len: 596, why: 'Creative Commons', c: ['#7bc96f', '#2f7d4a'], size: '355 MB · 1080p' },
+  { id: 'sintel', t: 'Sintel', y: 2010, len: 888, why: 'Creative Commons', c: ['#c9874b', '#4a2b1f'], size: '640 MB · 1080p' },
+  { id: 'tos', t: 'Tears of Steel', y: 2012, len: 734, why: 'Creative Commons', c: ['#6f8fb8', '#1d2a44'], size: '525 MB · 1080p' },
+  { id: 'ed', t: 'Elephants Dream', y: 2006, len: 654, why: 'Creative Commons', c: ['#b86f9e', '#3a1d44'], size: '410 MB · 1080p' },
+  { id: 'cl', t: 'Cosmos Laundromat', y: 2015, len: 724, why: 'Creative Commons', c: ['#e0c35a', '#5a3d1d'], size: '590 MB · 1080p' },
+  { id: 'notld', t: 'Night of the Living Dead', y: 1968, len: 5760, why: 'Public domain', c: ['#9a9a9a', '#222'], size: '1.4 GB · 720p' }];
+const poster = (f, cls) => `<div class="${cls || 'poster'}" style="background:linear-gradient(160deg,${f.c[0]},${f.c[1]})">${f.t}</div>`;
+const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+let tab = 'search', q = '', dl = { bbb: 100 }, playing = null, pos = 0, paused = false, dev = 'the TV', subs = false, vol = 60, picking = null;
+function results(){ const s = q.trim().toLowerCase(); return s ? FILMS.filter((f) => (f.t + ' ' + f.y).toLowerCase().includes(s)) : FILMS; }
+const pages = {
+  search(){
+    const r = results();
+    return `<div class="search"><input id="q" placeholder="Search on your Mac" value="${q.replace(/"/g, '&quot;')}" aria-label="Search"><button type="button" id="go">Search</button></div>
+      <p class="note">Your Mac does the searching; pick a file and it downloads there, not on the phone. In this demo the results are films that are free to share.</p>
+      ${r.length ? r.map((f) => { const d = dl[f.id]; return `<div class="res">${poster(f)}<div class="t"><b>${f.t}</b><small>${f.y} · ${mmss(f.len).replace(/:\d+$/, '')} min · ${f.size}</small><span class="pill">${f.why}</span>${d != null && d < 100 ? `<div class="prog"><i style="width:${d}%"></i></div>` : ''}</div>
+        <button type="button" class="get${d === 100 ? ' on' : ''}" data-get="${f.id}">${d === 100 ? '▶ Play' : d != null ? Math.round(d) + '%' : 'Get on Mac'}</button></div>`; }).join('') : '<div class="empty">Nothing found. Try “bunny” or “1968”.</div>'}`;
+  },
+  library(){
+    const have = FILMS.filter((f) => dl[f.id] != null);
+    return have.length ? '<h3>Films on your Mac</h3>' + have.map((f) => `<div class="res">${poster(f)}<div class="t"><b>${f.t}</b><small>${dl[f.id] === 100 ? 'Ready · ' + f.size : 'Downloading on the Mac…'}</small>${dl[f.id] < 100 ? `<div class="prog"><i style="width:${dl[f.id]}%"></i></div>` : ''}</div>${dl[f.id] === 100 ? `<button type="button" class="get on" data-get="${f.id}">▶ Play</button>` : ''}</div>`).join('')
+      : '<div class="empty">Nothing on the Mac yet. Find something in Search.</div>';
+  },
+  playing(){
+    if (!playing) return '<div class="empty">Nothing playing. Pick a film and a screen to play it on.</div>';
+    const f = FILMS.find((x) => x.id === playing);
+    return `<div class="now">${poster(f, 'big')}<div class="on">Playing on <b>${dev}</b> · in VLC</div>
+      <div class="seek"><input type="range" id="seek" min="0" max="${f.len}" value="${pos}" aria-label="Position"><div class="times"><span>${mmss(pos)}</span><span>−${mmss(f.len - pos)}</span></div></div>
+      <div class="ctl"><button type="button" data-c="back" aria-label="Back 10 seconds">−10</button><button type="button" class="pp" data-c="pp" aria-label="Play or pause">${paused ? '▶' : '⏸'}</button><button type="button" data-c="fwd" aria-label="Forward 10 seconds">+10</button></div>
+      <div class="row2"><button type="button" data-c="subs" class="${subs ? 'on' : ''}">Subtitles</button><button type="button" data-c="vdown">Vol −</button><button type="button" data-c="vup">Vol +</button><button type="button" data-c="move">Move to…</button></div>
+      <p class="note">Volume ${vol}%. ${dev === 'the watch' ? 'The watch has its own little viewer, and its crown is the volume.' : 'The watch works as this same remote.'}</p></div>`;
+  },
+};
+function paint(){
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === tab);
+  const had = document.activeElement && document.activeElement.id === 'q';
+  $('#main').innerHTML = pages[tab]();
+  if (had){ const i = $('#q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+setInterval(() => {
+  let ch = false;
+  for (const id of Object.keys(dl)) if (dl[id] < 100){ dl[id] = Math.min(100, dl[id] + 7 + Math.random() * 9); ch = true; if (dl[id] === 100) toast(FILMS.find((f) => f.id === id).t + ' is ready on your Mac'); }
+  if (playing && !paused){ const f = FILMS.find((x) => x.id === playing); pos = Math.min(f.len, pos + 1); if (tab === 'playing'){ const s = $('#seek'); if (s && document.activeElement !== s){ s.value = pos; const t = document.querySelectorAll('.times span'); t[0].textContent = mmss(pos); t[1].textContent = '−' + mmss(f.len - pos); } } }
+  if (ch && tab !== 'playing' && !(document.activeElement && document.activeElement.id === 'q')) paint();
+}, 1000);
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  const tb = t.closest('[data-tab]'); if (tb){ tab = tb.dataset.tab; paint(); return; }
+  if (t.closest('#go')){ q = $('#q').value; paint(); return; }
+  const g = t.closest('[data-get]');
+  if (g){ const id = g.dataset.get; if (dl[id] === 100){ picking = id; $('#sh').textContent = 'Play ' + FILMS.find((f) => f.id === id).t + ' on…'; $('#sheet').classList.add('on'); } else if (dl[id] == null){ dl[id] = 1; toast('Downloading on your Mac'); paint(); } return; }
+  const d = t.closest('[data-dev]');
+  if (d){ $('#sheet').classList.remove('on'); dev = d.dataset.dev; if (picking){ if (playing !== picking) pos = 0; playing = picking; picking = null; paused = false; } tab = 'playing'; paint(); toast('Playing on ' + dev); return; }
+  if (t.closest('#nope') || t.id === 'sheet'){ $('#sheet').classList.remove('on'); picking = null; return; }
+  const c = t.closest('[data-c]');
+  if (c){ const a = c.dataset.c, f = FILMS.find((x) => x.id === playing);
+    if (a === 'pp') paused = !paused; if (a === 'back') pos = Math.max(0, pos - 10); if (a === 'fwd') pos = Math.min(f.len, pos + 10);
+    if (a === 'subs') subs = !subs; if (a === 'vup') vol = Math.min(100, vol + 10); if (a === 'vdown') vol = Math.max(0, vol - 10);
+    if (a === 'move'){ picking = playing; $('#sh').textContent = 'Move it to…'; $('#sheet').classList.add('on'); return; }
+    paint(); }
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'seek') pos = +e.target.value; if (e.target.id === 'q'){ q = e.target.value; const k = q; setTimeout(() => { if (q === k) paint(); }, 250); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'q'){ q = e.target.value; paint(); } });
+paint();
+</script>
+</body>
+</html>
