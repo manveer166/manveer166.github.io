@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Macro Manv app demo</title>
+<link rel="icon" href="../singh.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#F6F1E4;--paper:#FBF8F0;--ink:#14202E;--mute:#5B6170;--line:#DDD4BF;--navy:#1E3A6E;--red:#B32316;--ok:#1D5B2E;--c:#2F6B5E}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{display:grid;grid-template:auto minmax(0,1fr) auto/216px minmax(0,1fr);background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:Lora,Georgia,serif;margin:0;line-height:1.15;font-weight:600;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}p{margin:0}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.who{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--paper);border-bottom:1px solid var(--line);overflow-x:auto}
+.who>span{font-size:14px;color:var(--mute);white-space:nowrap;margin-right:4px}
+.who button{flex:none;display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 14px 4px 5px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:left;line-height:1.2}
+.who button[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 -3px 0 var(--c);background:#fff}
+.who b{display:block;font-size:15px}.who small{font-size:13px;color:var(--mute)}
+.mono{flex:none;width:34px;height:34px;border-radius:7px;background:var(--c);color:#fff;display:grid;place-items:center;font:700 14px Lora,serif}
+nav{background:var(--navy);color:#F6F1E4;border-right:4px solid var(--red);padding:14px 8px;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:0 8px 14px}.brand b{font:600 17px/1.15 Lora,serif;display:block}.brand small{font-size:13px;opacity:.8}
+nav button{display:flex;align-items:center;width:100%;min-height:42px;border:0;background:none;text-align:left;padding:6px 10px;border-radius:7px}
+nav button:hover{background:rgba(255,255,255,.08)}nav button[aria-current]{background:rgba(255,255,255,.16);font-weight:700}
+nav :focus-visible{outline-color:#fff;outline-offset:-3px}
+nav i{margin-left:auto;font:700 13px "Source Sans 3";background:var(--red);border-radius:99px;padding:1px 8px}
+main{overflow:auto;padding:22px clamp(16px,3vw,34px) 34px}
+main:focus{outline:0}
+.top{display:flex;gap:14px;align-items:start;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:30px}.sub{color:var(--mute);margin-top:4px;max-width:64ch}
+h2{font-size:20px;margin:26px 0 10px}
+.btn{min-height:44px;padding:0 18px;border-radius:6px;border:2px solid var(--ink);background:none;font-weight:700;white-space:nowrap}
+.btn.r{background:var(--red);border-color:var(--red);color:#fff}.btn:disabled{opacity:.55;cursor:default}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:24px 6em 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);color:var(--mute)}
+.steps li:last-child{border:0}.steps li b{color:var(--ink)}
+.steps li::before{content:"";width:15px;height:15px;margin-top:4px;border-radius:50%;border:2px solid var(--line)}
+.steps li.on::before{border-color:var(--red);border-right-color:transparent;animation:sp .8s linear infinite}
+.steps li.ok::before{background:var(--ok);border-color:var(--ok)}.steps li.you::before{background:var(--red);border-color:var(--red)}
+.steps li:not(.on,.ok,.you) b{opacity:.65}
+.steps em{display:block;font-style:normal;color:var(--red);font-weight:600}
+@keyframes sp{to{transform:rotate(1turn)}}
+.item{display:flex;width:100%;gap:14px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:13px 16px;margin-bottom:8px}
+button.item:hover{border-color:var(--mute)}.item>div{flex:1}.item b{font:600 18px/1.25 Lora,serif;display:block}.item small{font-size:15px;color:var(--mute)}
+.item img{width:44px;height:44px;border-radius:10px}
+.pill{flex:none;font-weight:700;font-size:14px;padding:3px 11px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.pill.w{background:#F6E2DA;border-color:#F6E2DA;color:#96190E}.pill.g{background:#E2EFE3;border-color:#E2EFE3;color:var(--ok)}
+.week{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);border-top:3px solid var(--navy)}
+.week li{padding:10px 12px 0 0;font-size:15px;color:var(--mute)}.week b{display:block;color:var(--ink)}
+.read{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(250px,1fr);gap:20px;align-items:start}
+.note{background:#fff;border:1px solid var(--line);border-top:5px solid var(--c);border-radius:4px;padding:clamp(18px,3vw,34px)}
+.note h2{font-size:29px;margin:4px 0 8px}.note .st{font-size:18px;color:var(--mute);margin-bottom:14px}.note p.t{margin:0 0 13px;font-size:17.5px;line-height:1.6}
+.pubn{font-weight:700;color:var(--c);font-size:15px}
+.f{border:0;background:#EFE7D2;border-bottom:2px solid var(--c);padding:0 3px;font-weight:600;line-height:1.3;border-radius:2px}
+.f.on{background:var(--c);color:#fff}.f.new{background:#CFE6D2}
+.src{display:block;font-size:15px;padding:9px 12px;margin:0 0 13px;background:var(--bg);border-left:4px solid var(--c)}
+figure{margin:18px 0}figcaption{font-weight:700}figcaption span{display:block;font-weight:400;color:var(--mute);font-size:14.5px}svg text{font:600 14px "Source Sans 3",sans-serif}
+.callb{border:1px solid var(--line);border-left:4px solid var(--red);padding:12px 14px;margin-top:16px}.callb dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:6px 0 0}.callb dt{color:var(--mute)}.callb dd{margin:0}
+.panel{display:grid;gap:12px;position:sticky;top:0}.panel h3{font-size:18px;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.chips button{min-height:40px;padding:4px 13px;border:1px solid var(--mute);border-radius:99px;background:none;font-size:15px;text-align:left}.chips button:hover{border-color:var(--red)}
+.ask{display:flex;gap:7px}.ask input{flex:1;min-height:44px;border:1px solid var(--mute);border-radius:6px;padding:0 11px;font:inherit;background:#fff}
+.said{margin-top:9px;padding:9px 12px;background:var(--bg);border-left:4px solid var(--navy);font-size:15.5px}.said button,.lnk{border:0;background:none;padding:4px 0;text-decoration:underline;font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:8px}.acts .btn{flex:1}
+.warn{border-left:4px solid var(--red)}
+.chk{list-style:none;margin:0;padding:0;font-size:15.5px}.chk li{padding:4px 0 4px 24px;position:relative}.chk li::before{content:"✓";position:absolute;left:2px;color:var(--ok);font-weight:700}.chk .no::before{content:"!";color:var(--red);left:6px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;background:var(--paper)}th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mute);border-bottom:2px solid var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.two ul{margin:6px 0 0;padding-left:20px}
+.quote{border-left:4px solid var(--c);padding:4px 0 4px 14px;margin:8px 0}
+.files{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.files span{font-size:14px;border:1px solid var(--line);background:var(--bg);border-radius:5px;padding:3px 9px}
+.go{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 16px;background:var(--ink);color:#F6F1E4;padding:10px 16px}
+.go .n{font-weight:700;white-space:nowrap}.go p{font-size:16px;line-height:1.35}.go small{grid-column:1/-1;font-size:13.5px;opacity:.8}
+.go :focus-visible{outline-color:#fff}
+@media(max-width:900px){.read{grid-template-columns:1fr}.panel{position:static}}
+@media(max-width:700px){
+ body{grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr)}
+ .who>span{display:none}.who button{min-height:44px;padding-right:11px}.who small{display:none}
+ nav{display:flex;gap:2px;border-right:0;border-bottom:4px solid var(--red);padding:5px 8px;overflow-x:auto}.brand{display:none}nav button{width:auto;flex:none;gap:7px}
+ main{padding-top:16px}h1{font-size:26px}.week{grid-template-columns:1fr;border:0}.week li{display:flex;gap:12px;padding:5px 0}.week b{width:2.6em}.two{grid-template-columns:1fr}
+ .steps li{grid-template-columns:24px 1fr}.steps li span{grid-column:2}.item{flex-wrap:wrap}.go{grid-template-columns:1fr auto;padding:9px 12px}.go .n{display:none}.go p{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="who" id="who" role="group" aria-label="Choose a writer"></div>
+<nav id="nav" aria-label="App"></nav>
+<main id="main" tabindex="-1"></main>
+<div class="go" id="go"></div>
+<script src="writers.js"></script>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const embedded=window.parent!==window, slow=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fresh=()=>({page:'home',ran:-1,step:0,variant:'body',extra:false,upd:false,fig:null,said:'',hist:[],status:'none',confirm:false,replied:false,noted:false,lib:null,timer:0});
+const ST={}; WRITERS.forEach(w=>ST[w.id]=fresh());
+let W=WRITERS.find(w=>w.id===location.hash.slice(1))||WRITERS[0], S=ST[W.id];
+const STEPS=[['Pull','pull'],['Screen','screen'],['Analyse','analyse'],['Review','review'],['Write','write'],['Check','caught'],['Approve',''],['Track','']];
+const LABEL={none:'',wait:'Waiting for you',draft:'Substack draft',live:'Published',killed:'Killed'};
+const val=k=>S.upd&&W.stale.set[k]||W.figs[k][0];
+const plain=t=>esc(t).replace(/\{(\w+)\}/g,(_,k)=>val(k));
+const rich=t=>esc(t).replace(/\{(\w+)\}/g,(_,k)=>`<button type="button" class="f${S.fig===k?' on':''}${S.upd&&W.stale.set[k]?' new':''}" data-f="${k}" aria-expanded="${S.fig===k}">${val(k)}</button>`);
+const paras=()=>W[S.variant].concat(S.extra?[W.extra[1]]:[]);
+const words=()=>[W.title,W.stand,...paras()].join(' ').replace(/\{(\w+)\}/g,(_,k)=>val(k)).split(/\s+/).length;
+const NOW=()=>S.upd&&W.stale.now||W.call.now;
+
+function chart(){
+  const c=W.chart,A=c.a[1].slice(),B=c.b&&c.b[1]; if(S.upd&&W.stale.last!=null)A[A.length-1]=W.stale.last;
+  const all=A.concat(B||[]),lo0=Math.min(...all),hi0=Math.max(...all),pad=(hi0-lo0)*.14,lo=lo0-pad,hi=hi0+pad;
+  const x=i=>44+i*(436/(A.length-1)),y=v=>180-(v-lo)/(hi-lo)*165,line=v=>v.map((n,i)=>(i?'L':'M')+x(i)+' '+y(n)).join('');
+  const f=v=>Number.isInteger(v)&&hi0>20?v:v.toFixed(1);
+  const ticks=[lo0,(lo0+hi0)/2,hi0].map(v=>`<line x1="44" x2="480" y1="${y(v)}" y2="${y(v)}" stroke="#DDD4BF"/><text x="36" y="${y(v)+5}" text-anchor="end" fill="#5B6170">${hi0>20?Math.round(v):v.toFixed(1)}</text>`).join('');
+  const end=(s,col)=>`<circle cx="${x(11)}" cy="${y(s[1][11])}" r="4.5" fill="${col}"/><text x="490" y="${y(s[1][11])+5}" fill="${col}">${s[0]} ${f(s[1][11])}</text>`;
+  return `<figure><figcaption>${c.title}<span>${c.unit}. Made-up data.</span></figcaption><svg viewBox="0 0 590 208" width="100%" role="img" aria-label="${c.title}. ${c.a[0]} goes from ${A[0]} to ${A[11]}.">${ticks}${B?`<path d="${line(B)}" fill="none" stroke="#5B6170" stroke-width="2.5"/>`+end([c.b[0],B],'#5B6170'):''}<path d="${line(A)}" fill="none" stroke="${W.c}" stroke-width="3.5"/>${end([c.a[0],A],W.c)}<text x="44" y="204" fill="#5B6170">12 readings ago</text><text x="480" y="204" text-anchor="end" fill="#5B6170">Latest</text></svg></figure>`;
+}
+const P={
+home(){
+  const run=S.ran>=0, busy=run&&S.ran<6;
+  const li=STEPS.map(([n,k],i)=>{
+    const cls=!run?'':i<S.ran?'ok':i===S.ran?(i===6?'you':i===7?'ok':'on'):'';
+    const done=run&&i<S.ran; let t='';
+    if(k==='caught')t=done?`<em>${W.run.caught[0]}</em>${W.run.caught[1]}`:'Every figure is matched to its source';
+    else if(k)t=done?W.run[k]:{pull:'Reads your sources',screen:'Ranks what moved',analyse:'Finds the story in the numbers',review:'A second model argues back',write:'Drafts in your voice'}[k];
+    else if(i===6)t=S.status==='none'?'You read it, change it, then publish or kill it':S.status==='wait'?'Waiting for you':`${LABEL[S.status]} by you`;
+    else t=S.ran>6&&S.status!=='killed'?'Added to your forecasts':'Your forecast goes in the record';
+    if(i===7&&S.status==='killed')t='Nothing to track';
+    return `<li class="${cls}"><b>${n}</b><span>${t}</span></li>`}).join('');
+  return `<div class="top"><div><h1>Good morning, ${W.name.split(' ')[0]}</h1><p class="sub">${W.use}</p></div><button type="button" class="btn r" data-run ${busy?'disabled':''}>${busy?'Running…':run?'Run it again':'Run this morning'}</button></div>
+  ${S.status!=='none'?`<h2 style="margin-top:0">${S.status==='wait'?'Waiting for you':'Today'}</h2><button type="button" class="item" data-p="note"><div><b>${W.title}</b><small>${W.stand}</small></div><span class="pill ${S.status==='wait'?'w':S.status==='killed'?'':'g'}">${LABEL[S.status]}</span></button>`:''}
+  <h2>${run?'How this morning ran':'What happens when you press Run'}</h2><div class="box"><ol class="steps" aria-live="polite">${li}</ol></div>
+  <h2>The rest of the week</h2><ul class="week">${W.week.map(([d,t])=>`<li><b>${d}</b>${t}</li>`).join('')}</ul>`},
+note(){
+  if(S.status==='none')return `<h1>Notes</h1><p class="sub">Nothing is written yet. Run the morning and the draft lands here.</p><p style="margin-top:16px"><button type="button" class="btn r" data-run>Run this morning</button></p>`;
+  const L=+/(\d+) words/.exec(W.rules[2])[1], open=S.status==='wait';
+  return `<div class="top"><h1>Today\u2019s note</h1><span class="pill ${open?'w':S.status==='killed'?'':'g'}">${LABEL[S.status]}</span></div>
+  <div class="read"><article class="note"><span class="pubn">${esc(W.pub)}</span><h2>${W.title}</h2><p class="st">${W.stand}</p>
+  ${paras().map((t,i)=>`<p class="t">${rich(t)}</p>${S.fig&&t.includes('{'+S.fig+'}')&&paras().findIndex(q=>q.includes('{'+S.fig+'}'))===i?`<span class="src"><b>${val(S.fig)}</b> · ${W.figs[S.fig][1]}</span>`:''}`+(i===0?chart():'')).join('')}
+  <div class="callb"><b>The forecast: ${W.call.t}</b><dl><dt>Now</dt><dd>${NOW()}</dd><dt>Expected</dt><dd>${W.call.aim}</dd><dt>I\u2019m wrong if</dt><dd>${W.call.wrong}</dd></dl></div></article>
+  <div class="panel">
+  ${open&&!S.upd?`<section class="box warn"><h3>A figure has moved</h3><p>${W.stale.say}</p><p style="margin:4px 0 10px">${Object.entries(W.stale.set).map(([k,v])=>`<s>${W.figs[k][0]}</s> <b>${v}</b>`).join(', ')}</p><button type="button" class="btn" data-upd>Update the note</button></section>`:''}
+  ${open?`<section class="box"><h3>Ask for a change</h3><div class="chips"><button type="button" data-c="short">Make it shorter</button><button type="button" data-c="plain">Write it for a general reader</button><button type="button" data-c="why">Why do you say that?</button><button type="button" data-c="extra">${W.extra[0]}</button></div>
+   <form class="ask" id="ask"><input name="q" aria-label="Type a change" placeholder="Or type it" autocomplete="off"><button class="btn">Ask</button></form><div aria-live="polite">${S.said?`<div class="said">${S.said}${S.hist.length?' <button type="button" data-undo>Undo last change</button>':''}</div>`:''}</div></section>`:''}
+  <section class="box"><h3>Checks</h3><ul class="chk"><li>${Object.keys(W.figs).length} of ${Object.keys(W.figs).length} figures match their source</li><li>${words()} words, limit ${L}</li><li>${W.alike[1]}% like your closest post, “${W.alike[0]}”</li>${S.upd||!open?'':'<li class="no">One source has changed since the draft</li>'}</ul></section>
+  ${open?(S.confirm?`<section class="box warn"><h3>Publish to ${esc(W.pub)}?</h3><p style="margin-bottom:10px">In the app this goes to your Substack. Here, nothing is sent.</p><div class="acts"><button type="button" class="btn r" data-s="live">Yes, publish</button><button type="button" class="btn" data-no>Not yet</button></div></section>`
+   :`<div class="acts"><button type="button" class="btn r" data-pub>Publish</button><button type="button" class="btn" data-s="draft">Save as draft</button><button type="button" class="btn" data-s="killed">Kill it</button></div>`)
+   :`<section class="box"><p>${S.status==='killed'?'Killed. Nothing went out and nobody was told.':'The forecast is now in your record, marked against what happens next.'}</p><button type="button" class="lnk" data-reopen>Open it again</button></section>`}
+  </div></div>`},
+calls(){
+  const on=S.status==='live'||S.status==='draft';
+  return `<h1>Forecasts</h1><p class="sub">Everything ${W.name.split(' ')[0]} has put a number on, kept where readers can hold the writer to it. Misses stay in.</p><div class="scroll" style="margin-top:16px"><table><tr><th>Forecast</th><th>Result</th><th>What happened</th></tr>
+  ${on?`<tr><td><b>${W.call.t}</b></td><td><span class="pill w">Open</span></td><td>Now ${NOW()}. Wrong if: ${W.call.wrong.charAt(0).toLowerCase()+W.call.wrong.slice(1)}.</td></tr>`:''}
+  ${W.past.map(p=>`<tr><td>${p[0]}</td><td><span class="pill ${p[1]==='Hit'?'g':''}">${p[1]}</span></td><td>${p[2]}</td></tr>`).join('')}</table></div>${on?'':'<p class="sub" style="margin-top:12px">Publish today\u2019s note and its forecast joins the list.</p>'}`},
+readers(){
+  return `<h1>Readers</h1><p class="sub">After a piece goes out, the app helps with the conversation. Replies and Notes wait for you too.</p>
+  <h2>A comment to answer</h2><div class="box"><p><b>${W.comment[0]}</b> on “${W.title}”</p><p class="quote">${W.comment[1]}</p><p><b>Drafted reply</b></p><p class="quote" style="border-color:var(--navy)">${plain(W.comment[2])}</p><button type="button" class="btn${S.replied?'':' r'}" data-reply ${S.replied?'disabled':''}>${S.replied?'Reply approved':'Approve the reply'}</button></div>
+  <h2>A short Note to share it</h2><div class="box"><p class="quote">${plain(W.note)}</p><button type="button" class="btn" data-notey ${S.noted?'disabled':''}>${S.noted?'Copied for Substack Notes':'Copy for Substack Notes'}</button></div>
+  <h2>Someone turned the emails off</h2><div class="box"><p>A follow-up is drafted: two lines asking what they\u2019d rather get, sent from your own address if you say so.</p></div>`},
+library(){
+  return `<h1>Library</h1><p class="sub">Your old posts, papers, PDFs and screenshots, in your own Drive folder. Ask a question and it answers from those files and names them.</p><h2>Ask</h2><div class="chips">${W.lib.map((q,i)=>`<button type="button" data-l="${i}">${q[0]}</button>`).join('')}</div>
+  <div aria-live="polite">${S.lib!=null?`<div class="box"><b>${W.lib[S.lib][0]}</b><p style="margin-top:6px">${W.lib[S.lib][1]}</p><div class="files">${W.lib[S.lib][2].map(f=>`<span>${f}</span>`).join('')}</div></div>`:''}</div>`},
+setup(){
+  return `<h1>How it\u2019s set up for ${W.name.split(' ')[0]}</h1><p class="sub">The app is the same for everyone. The sources, the rules and the agents switched on are what change.</p>
+  <h2>Agents switched on</h2>${W.agents.map(([k,d,t])=>`<div class="item"><img src="../icons/${k}.png" alt=""><div><b>${{singh:'Singh',pulse:'Pulse',librarian:'Librarian',postmortem:'Post Mortem',auctioneer:'Auctioneer',shield:'Shield',watcher:'Watcher',weekahead:'Weekly',roi:'ROI'}[k]}</b><small>${d}</small></div><span class="pill">${t}</span></div>`).join('')}
+  <div class="two" style="margin-top:18px"><div class="box"><h3>What it reads</h3><ul>${W.sources.map(s=>`<li>${s}</li>`).join('')}</ul></div><div class="box"><h3>House rules</h3><ul>${W.rules.map(s=>`<li>${s}</li>`).join('')}<li>Nothing goes out without ${W.name.split(' ')[0]}\u2019s yes</li></ul></div></div>`}
+};
+const NAV=[['home','Overview'],['note','Today\u2019s note'],['calls','Forecasts'],['readers','Readers'],['library','Library'],['setup','Set-up']];
+// The guided route. Each stop says what to look at; Next does it for you.
+const TOUR=[
+ ['Start the morning. The agents pull, screen, argue, write and check.','Run it',()=>run()],
+ ['The draft is ready. Read it, and press any figure to see its source.','Open the note',()=>{S.page='note';S.fig=Object.keys(W.figs)[0];S.step=2}],
+ ['A number moved after the draft. Update it and every place that uses it changes.','Update it',()=>{S.page='note';update()}],
+ ['Tell it what to change, in plain words.','Make it shorter',()=>{S.page='note';change('short')}],
+ ['You decide what goes out.','Publish',()=>{S.page='note';decide('live')}],
+ ['The forecast is on the record, next to the hits and misses.','See forecasts',()=>{S.page='calls';S.step=6}],
+ ['Now the readers: a reply and a Note, drafted from the same figures.','See readers',()=>{S.page='readers';S.step=7}],
+ ['Ask your own archive a question.','Open the library',()=>{S.page='library';S.lib=0;S.step=8}],
+ ['See what was switched on to make this work.','See the set-up',()=>{S.page='setup';S.step=9}],
+];
+function goBar(){
+  const busy=S.ran>=0&&S.ran<6, i=S.step, nx=WRITERS[(WRITERS.indexOf(W)+1)%WRITERS.length];
+  const foot='<small>Example only. The writers, readers and every figure are made up, and nothing is sent.</small>';
+  if(i<TOUR.length)return `<span class="n">${i+1} of ${TOUR.length}</span><p>${busy?'Working through the steps…':TOUR[i][0]}</p><button type="button" class="btn r" data-next ${busy?'disabled':''}>${TOUR[i][1]}</button>${foot}`;
+  return `<span class="n">Done</span><p>That\u2019s ${W.name.split(' ')[0]}\u2019s morning. See ${nx.name}\u2019s, or ask about one for your publication.</p><span class="acts"><button type="button" class="btn" data-w="${nx.id}" style="border-color:#F6F1E4">${nx.name.split(' ')[0]}\u2019s morning</button><button type="button" class="btn r" data-contact>Set up mine</button></span>${foot}`;
+}
+function paint(top){
+  document.documentElement.style.setProperty('--c',W.c);
+  const m=$('#main'),y=m.scrollTop,a=document.activeElement,key=a&&a.closest('button')&&[...a.attributes].filter(t=>t.name.startsWith('data-')).map(t=>`[${t.name}="${t.value}"]`)[0], zone=a&&a.closest('#who,#nav,#main,#go');
+  $('#who').innerHTML='<span>Whose morning?</span>'+WRITERS.map(w=>`<button type="button" data-w="${w.id}" aria-pressed="${w===W}" style="--c:${w.c}"><span class="mono">${w.mono}</span><span><b>${w.name}</b><small>${w.kind}</small></span></button>`).join('');
+  $('#nav').innerHTML=`<div class="brand"><span class="mono" style="border:1px solid rgba(255,255,255,.4)">${W.mono}</span><div><b>${esc(W.pub)}</b><small>in Macro Manv</small></div></div>`+NAV.map(([k,l])=>`<button type="button" data-p="${k}"${S.page===k?' aria-current="page"':''}>${l}${k==='note'&&S.status==='wait'?'<i>1</i>':''}</button>`).join('');
+  m.innerHTML=P[S.page](); $('#go').innerHTML=goBar(); m.scrollTop=top?0:y;
+  if(zone&&key){const b=$('#'+zone.id+' '+key); if(b&&!b.disabled)b.focus({preventScroll:true}); else m.focus({preventScroll:true})}
+}
+function run(){
+  const s=S,id=W.id; clearTimeout(s.timer); Object.assign(s,fresh(),{page:'home',ran:0});
+  const tick=()=>{ s.ran++; if(s.ran===6){s.status='wait';s.step=1} if(W.id===id)paint(); if(s.ran<6)s.timer=setTimeout(tick,s.ran===5?1500:850)};
+  s.timer=setTimeout(tick,slow?850:200);
+}
+const push=()=>S.hist.push({variant:S.variant,extra:S.extra,upd:S.upd,step:S.step});
+function update(){push();S.upd=true;S.fig=null;S.step=Math.max(S.step,3);S.said='Updated. The changed figures are in green'+(W.stale.last!=null?', and the chart has moved with them.':'.')}
+function change(c){
+  if(c==='why'){S.said=plain(W.why);}
+  else if(c==='extra'){ if(S.extra)S.said='That\u2019s already in the note.'; else{push();S.extra=true;S.said='Added as the last paragraph.'} }
+  else if(S.variant===c)S.said=c==='short'?'It\u2019s already the short version.':'It\u2019s already written that way.';
+  else{const n=words();push();S.variant=c;S.said=c==='short'?`Cut from ${n} words to ${words()}. No figure in it is new.`:'Rewritten for a general reader. The figures and the forecast are the same.'}
+  S.fig=null; S.step=Math.max(S.step,4);
+}
+function decide(s){S.status=s;S.confirm=false;S.ran=7;S.step=Math.max(S.step,s==='killed'?7:5)}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||b.disabled)return; const d=b.dataset; let top=false;
+  if('w'in d){W=WRITERS.find(w=>w.id===d.w);S=ST[W.id];top=true;try{history.replaceState(null,'','#'+W.id)}catch(_){}}
+  else if('p'in d){S.page=d.p;top=true}
+  else if('run'in d){run();top=true}
+  else if('next'in d){const was=S.page;TOUR[S.step][2]();top=was!==S.page||S.page==='home'||S.status==='live'}
+  else if('f'in d){S.fig=S.fig===d.f?null:d.f;S.step=Math.max(S.step,2)}
+  else if('upd'in d)update();
+  else if('c'in d)change(d.c);
+  else if('undo'in d){Object.assign(S,S.hist.pop());S.said='Put back.'}
+  else if('pub'in d)S.confirm=true;
+  else if('no'in d)S.confirm=false;
+  else if('s'in d)decide(d.s);
+  else if('reopen'in d){S.status='wait';S.ran=6;S.step=Math.min(S.step,4)}
+  else if('reply'in d)S.replied=true;
+  else if('notey'in d)S.noted=true;
+  else if('l'in d)S.lib=+d.l;
+  else if('contact'in d){if(embedded)parent.postMessage('mm-contact',location.origin);else location.href='../#contact';return}
+  else return;
+  paint(top);
+});
+document.addEventListener('submit',e=>{e.preventDefault();const q=e.target.q.value.toLowerCase();if(!q.trim())return;
+  if(/short|cut|trim|brief/.test(q))change('short');else if(/plain|simpl|general|jargon|reader/.test(q))change('plain');else if(/why|how do you know|source|evidence/.test(q))change('why');
+  else S.said='This demo only knows the four changes above. The app takes any request, and any number it adds has to be in your data or your message.';
+  paint();const i=$('#ask input');if(i)i.focus({preventScroll:true})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&embedded)parent.postMessage('mm-close',location.origin)});
+paint(true);
+</script>
+</body>
+</html>
